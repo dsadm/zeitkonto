@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Einstellungen: überarbeitete Gliederung -->
+    <string name="einst_abschnitt_daten">Daten</string>
+    <string name="einst_abschnitt_pausen">Pausen und Höchstarbeitszeit</string>
+    <string name="einst_abschnitt_benachrichtigung">Erinnerung und Schutz</string>
+
+    <string name="einst_modell_status_aktuell">Aktuell · seit %1$s</string>
+    <string name="einst_modell_status_geplant">Geplant · ab %1$s</string>
+    <string name="einst_modell_status_frueher">%1$s – %2$s</string>
+    <string name="einst_modell_woche">%1$s Std. pro Woche</string>
+    <string name="einst_modell_je">%1$s je %2$s</string>
+    <string name="einst_modell_frei">Keine Arbeitstage</string>
+    <string name="einst_modell_loeschen">Modell löschen</string>
+    <string name="einst_modell_loeschen_frage">Arbeitszeitmodell löschen?</string>
+    <string name="einst_modell_loeschen_text">Das Modell ab %1$s wird entfernt. Die betroffenen Tage werden danach mit dem angrenzenden Modell berechnet.</string>
+
+    <string name="einst_pausenstufe_kurz">über %1$s → %2$d min</string>
+    <string name="einst_max_wert">%1$s Std. pro Tag</string>
+    <string name="einst_stichtag_wert">%1$s · ab hier zählt das Zeitkonto</string>
+    <string name="einst_obergrenze_wert">Warnung ab %1$s Std.</string>
+    <string name="einst_anspruch_wert">%1$s pro Jahr</string>
+    <string name="einst_eintritt_leer">Nicht gesetzt – nur bei Eintritt im laufenden Jahr nötig</string>
+    <string name="einst_tag_eins">1 Tag</string>
+    <string name="einst_tage">%1$s Tage</string>
+    <string name="einst_wert_automatisch">%1$s · automatisch</string>
+    <string name="einst_wert_manuell">%1$s · manuell</string>
+    <string name="einst_jahr_titel">Urlaubskonto %1$d</string>
+    <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), hier eintragen.</string>
+    <string name="einst_genommen_wert">%1$s vor dem Stichtag</string>
+    <string name="einst_erinnerung_um">Täglich um %1$s</string>
+    <string name="einst_app_sperre_kurz">Fingerabdruck oder PIN beim Öffnen und nach 1 Min. im Hintergrund. Widget und Kachel stempeln weiter.</string>
+</resources>

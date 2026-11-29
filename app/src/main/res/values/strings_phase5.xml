@@ -17,9 +17,7 @@
     <string name="kachel_hinweis_gehen">Tippen für Gehen</string>
     <string name="kachel_hinweis_oeffnen">Tippen öffnet die App</string>
     <!-- App-Sperre -->
-    <string name="einst_abschnitt_schutz">Datenschutz</string>
     <string name="einst_app_sperre">App-Sperre</string>
-    <string name="einst_app_sperre_hinweis">Beim Öffnen und nach 1 Minute im Hintergrund Fingerabdruck oder Geräte-PIN verlangen. Widget und Kachel stempeln weiter.</string>
     <string name="einst_app_sperre_fehlt">Auf dem Gerät ist keine Displaysperre eingerichtet. Bitte zuerst in den Android-Einstellungen eine PIN, ein Muster oder einen Fingerabdruck festlegen.</string>
     <string name="sperre_einschalten_prompt">App-Sperre einschalten</string>
     <string name="sperre_prompt_titel">Zeitkonto entsperren</string>

@@ -55,19 +55,13 @@
     <string name="einst_abschnitt_feiertage">Feiertage</string>
     <string name="einst_abschnitt_zeitkonto">Zeitkonto</string>
     <string name="einst_abschnitt_urlaub">Urlaub</string>
-    <string name="einst_abschnitt_erinnerung">Erinnerung</string>
-    <string name="einst_abschnitt_sicherung">Sicherung und Export</string>
-    <string name="einst_abschnitt_ueber">Über</string>
     <string name="einst_modell_ab">Gültig ab %1$s</string>
-    <string name="einst_modell_ab_aktuell">Gültig ab %1$s (aktuell)</string>
-    <string name="einst_modell_beschreibung">%1$s pro Woche · %2$s</string>
     <string name="einst_modell_neu">Neues Arbeitszeitmodell</string>
     <string name="einst_modell_gueltig_ab">Gültig ab %1$s</string>
     <string name="einst_modell_hinweis">Ein neues Modell gilt ab dem gewählten Datum. Frühere Tage werden weiter mit dem alten Modell berechnet.</string>
     <string name="einst_pausenautomatik">Pausen automatisch abziehen</string>
     <string name="einst_pausenautomatik_hinweis">Nach ArbZG, wenn zu wenig Pause gestempelt ist</string>
     <string name="einst_pausenstufen">Pausenregel</string>
-    <string name="einst_pausenstufe">ab %1$s: %2$d min</string>
     <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Default: 6:00 / 30, 9:00 / 45).</string>
     <string name="einst_stufe_ab">mehr als</string>
     <string name="einst_stufe_minuten">Minuten</string>
@@ -85,7 +79,6 @@
     <string name="einst_obergrenze_hinweis">Nur Warnung, keine Kappung. Leer lassen = aus.</string>
     <string name="einst_aus">Aus</string>
     <string name="einst_eintritt">Eintrittsdatum</string>
-    <string name="einst_kein_eintritt">Kein Eintritt im laufenden Zeitraum</string>
     <string name="einst_eintritt_entfernen">Eintrittsdatum entfernen</string>
     <string name="einst_verfall">Resturlaub verfällt am</string>
     <string name="einst_verfall_wert">%1$02d.%2$02d. des Folgejahres</string>
@@ -94,8 +87,6 @@
         <item quantity="one">%d Tag vorher</item>
         <item quantity="other">%d Tage vorher</item>
     </plurals>
-    <string name="einst_jahreswerte">Werte für %1$d</string>
-    <string name="einst_berechnet">berechnet</string>
     <string name="einst_leer_berechnet">Leer lassen = automatisch berechnen.</string>
     <string name="einst_jahr_anspruch">Anspruch %1$d</string>
     <string name="einst_jahr_uebertrag">Übertrag in %1$d</string>
