@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Benachrichtigungssymbol (einfarbig, wird vom System eingefärbt) -->
+<!-- Benachrichtigungs-, Kachel- und Widget-Symbol (einfarbig, wird vom System eingefärbt):
+     Logo-Motiv auf 24 dp, Skala halbtransparent, Füllstand und Zeiger deckend. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2A10,10 0,1 0,22 12,10 10,0 0,0 12,2ZM12,20a8,8 0,1 1,8 -8,8 8,0 0,1 -8,8ZM12.5,7H11v6l5.2,3.2 0.8,-1.3 -4.5,-2.7Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.45"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M6.34,18.66 A8,8 0 1,1 17.66,18.66" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M6.34,18.66 A8,8 0 1,1 18.55,8.41" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M12,13 L15.69,10.42" />
 </vector>

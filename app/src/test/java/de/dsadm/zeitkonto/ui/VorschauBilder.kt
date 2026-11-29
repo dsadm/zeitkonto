@@ -1,0 +1,132 @@
+package de.dsadm.zeitkonto.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.domain.rechner.StempelStatus
+import de.dsadm.zeitkonto.ui.heute.BuchungZeile
+import de.dsadm.zeitkonto.ui.heute.HeuteScreen
+import de.dsadm.zeitkonto.ui.heute.HeuteUiState
+import de.dsadm.zeitkonto.ui.theme.ZeitkontoTheme
+import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoScreen
+import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoUiState
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * Erzeugt Vorschaubilder für die Design-Abstimmung, nur wenn die Umgebungsvariable
+ * ZK_VORSCHAU auf ein Verzeichnis zeigt (sonst übersprungen).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class VorschauBilder {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val ziel: File? = System.getenv("ZK_VORSCHAU")?.let(::File)
+
+    private fun bild(name: String, inhalt: @Composable () -> Unit) {
+        assumeTrue(ziel != null)
+        compose.setContent(inhalt)
+        compose.waitForIdle()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        ziel!!.mkdirs()
+        File(ziel, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private val heute = HeuteUiState(
+        laden = false,
+        datum = LocalDate.of(2026, 11, 25),
+        ist = Duration.ofMinutes(4 * 60 + 12),
+        soll = Duration.ofHours(8),
+        fortschritt = 0.525f,
+        tagessaldo = Duration.ofMinutes(-228),
+        status = StempelStatus.ARBEITET,
+        gehenUm = LocalTime.of(16, 42),
+        buchungen = listOf(
+            BuchungZeile("1", BuchungsTyp.ARBEIT, LocalTime.of(7, 48), null, Duration.ofMinutes(252), laeuft = true),
+        ),
+    )
+
+    @Composable
+    private fun Rahmen(dunkel: Boolean, inhalt: @Composable () -> Unit) {
+        ZeitkontoTheme(dunkel = dunkel) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { inhalt() }
+        }
+    }
+
+    @Test
+    fun heuteHell() = bild("heute-hell") { Rahmen(false) { HeuteScreen(heute, {}, {}, {}, {}) } }
+
+    @Test
+    fun heuteDunkel() = bild("heute-dunkel") { Rahmen(true) { HeuteScreen(heute, {}, {}, {}, {}) } }
+
+    @Test
+    fun zeitkontoHell() = bild("zeitkonto-hell") {
+        Rahmen(false) {
+            ZeitkontoScreen(
+                ZeitkontoUiState(laden = false, saldo = Duration.ofMinutes(750), saldoVortag = Duration.ofMinutes(690), gleittage = 1.56),
+                {}, {}, {}, {},
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h400dp-xxhdpi")
+    fun logo() = bild("logo") {
+        Row(Modifier.background(Color(0xFFF7F7F6)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            listOf(CircleShape, RoundedCornerShape(28.dp)).forEach { form ->
+                // Launcher zeigen 72 von 108 dp des Adaptive Icons -> Vordergrund 1,5-fach, mittig beschnitten
+                Box(Modifier.size(192.dp).clip(form).background(Color(0xFF1E1F23)), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(288.dp))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(90.dp).clip(CircleShape).background(Color(0xFFFFE2D1))) {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_monochrome), null, Modifier.fillMaxSize(),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF5C2A08)),
+                    )
+                }
+                Box(Modifier.size(90.dp).background(Color(0xFF1E1F23)).padding(25.dp)) {
+                    Image(painterResource(R.drawable.ic_stat_zeitkonto), null, Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+}

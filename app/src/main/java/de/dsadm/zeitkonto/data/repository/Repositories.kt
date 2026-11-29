@@ -38,6 +38,9 @@ interface ZeitbuchungRepository {
     suspend fun speichern(buchung: Zeitbuchung)
     suspend fun loeschen(id: String)
 
+    /** Macht ein [loeschen] rückgängig (Soft-Delete aufheben). */
+    suspend fun wiederherstellen(id: String)
+
     /**
      * Beendet eine offene (z. B. vergessene) Arbeitsbuchung zum Zeitpunkt [ende]. Ebenfalls
      * offene Pausen erhalten die Mindestpause der Pausenregel (höchstens bis [ende]);

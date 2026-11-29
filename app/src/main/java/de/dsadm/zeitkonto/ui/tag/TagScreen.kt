@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +50,7 @@ import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
+import de.dsadm.zeitkonto.ui.common.Flaeche
 
 @Composable
 fun TagRoute(viewModel: TagViewModel = hiltViewModel()) {
@@ -70,7 +70,7 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            Flaeche(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(Formatierung.datumLang(state.datum), style = MaterialTheme.typography.titleMedium)
                     state.feiertag?.let { Text(stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)), color = MaterialTheme.colorScheme.primary) }

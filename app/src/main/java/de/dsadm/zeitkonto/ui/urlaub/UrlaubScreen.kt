@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +44,8 @@ import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
+import de.dsadm.zeitkonto.ui.common.Flaeche
+import de.dsadm.zeitkonto.ui.common.Abschnitt
 
 @Composable
 fun UrlaubRoute(viewModel: UrlaubViewModel = hiltViewModel()) {
@@ -99,7 +100,7 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
                     )
                 }
             }
-            item { Text(stringResource(R.string.url_abwesenheiten), style = MaterialTheme.typography.titleMedium) }
+            item { Abschnitt(stringResource(R.string.url_abwesenheiten)) }
             if (state.bloecke.isEmpty()) {
                 item { Text(stringResource(R.string.url_keine), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -149,7 +150,7 @@ private fun JahrWahl(state: UrlaubUiState, aktionen: UrlaubAktionen) {
 
 @Composable
 private fun KontoKarte(konto: UrlaubsKonto) {
-    Card(Modifier.fillMaxWidth()) {
+    Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.url_rest), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -188,7 +189,7 @@ private fun BlockZeile(block: AbwesenheitsBlock, onLoeschen: () -> Unit) {
         if (block.inZukunft) add(stringResource(R.string.url_markierung_geplant))
         block.notiz?.let(::add)
     }.joinToString(" · ")
-    Card(Modifier.fillMaxWidth()) {
+    Flaeche(Modifier.fillMaxWidth()) {
         ListItem(
             supportingContent = { Text(details) },
             trailingContent = {

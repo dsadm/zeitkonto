@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +62,8 @@ import de.dsadm.zeitkonto.ui.common.TextDialog
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
+import de.dsadm.zeitkonto.ui.common.Flaeche
+import de.dsadm.zeitkonto.ui.common.ListenAbschnitt
 
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 private enum class Dialog {
@@ -188,7 +189,7 @@ fun EinstellungenScreen(
         ) { Text(stringResource(R.string.einst_export)) }
 
         Abschnitt(R.string.einst_abschnitt_ueber)
-        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Flaeche(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.ueber_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.ueber_hinweis_privat), modifier = Modifier.testTag("hinweis_privat"))
@@ -416,17 +417,7 @@ private fun modellBeschreibung(stunden: Map<java.time.DayOfWeek, java.time.Durat
 }
 
 @Composable
-private fun Abschnitt(titel: Int) {
-    Column {
-        HorizontalDivider(Modifier.padding(top = 16.dp))
-        Text(
-            stringResource(titel),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-        )
-    }
-}
+private fun Abschnitt(titel: Int) = ListenAbschnitt(titel)
 
 @Composable
 private fun Eintrag(titel: Int, wert: String, onClick: () -> Unit) {

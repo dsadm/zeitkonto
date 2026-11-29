@@ -59,6 +59,7 @@ import de.dsadm.zeitkonto.data.backup.FehlerInfo
 import de.dsadm.zeitkonto.data.backup.ZielTyp
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.TextDialog
+import de.dsadm.zeitkonto.ui.common.ListenAbschnitt
 
 @Composable
 fun SicherungRoute(viewModel: SicherungViewModel = hiltViewModel()) {
@@ -438,17 +439,7 @@ private fun FremdImportDialog(z: FremdImportZustand, vm: SicherungViewModel) {
 }
 
 @Composable
-private fun Ueberschrift(titel: Int) {
-    Column {
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-        Text(
-            stringResource(titel),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-        )
-    }
-}
+private fun Ueberschrift(titel: Int) = ListenAbschnitt(titel)
 
 @Composable
 private fun Schalter(titel: Int, hinweis: Int, wert: Boolean, onAendern: (Boolean) -> Unit) {

@@ -1,5 +1,9 @@
 package de.dsadm.zeitkonto.ui.einrichtung
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -52,6 +55,7 @@ import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.einstellungen.RegionaleFeiertageSchalter
 import java.time.DayOfWeek
+import de.dsadm.zeitkonto.ui.common.Flaeche
 
 @Composable
 fun EinrichtungRoute(onFertig: () -> Unit, viewModel: EinrichtungViewModel = hiltViewModel()) {
@@ -127,9 +131,26 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
 
 @Composable
 private fun Willkommen() {
+    Logo()
     Text(stringResource(R.string.einr_willkommen_titel), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.einr_willkommen_text))
-    Card { Text(stringResource(R.string.ueber_hinweis_privat), modifier = Modifier.padding(16.dp)) }
+    Flaeche { Text(stringResource(R.string.ueber_hinweis_privat), modifier = Modifier.padding(16.dp)) }
+}
+
+/** App-Logo wie im Launcher: Vordergrund des Adaptive Icons auf Graphit, mittig beschnitten. */
+@Composable
+private fun Logo() {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(72.dp).clip(MaterialTheme.shapes.large)
+            .background(androidx.compose.ui.res.colorResource(R.color.ic_launcher_background)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(108.dp),
+        )
+    }
 }
 
 @Composable
@@ -303,7 +324,7 @@ private fun Zusammenfassung(state: EinrichtungUiState) {
     val f = state.formular
     val v = state.vorschau
     Text(stringResource(R.string.einr_zusammenfassung_titel), style = MaterialTheme.typography.titleLarge)
-    Card(Modifier.fillMaxWidth()) {
+    Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Zeile(stringResource(R.string.einr_wochenstunden), v?.let { Formatierung.dauer(it.wochenstunden) } ?: "–")
             Zeile(stringResource(R.string.einr_arbeitstage), f.modell.arbeitstage.sorted().joinToString(", ") { wochentagKurz(it) })

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1F5F8B</color>
+    <!-- Logo-Hintergrund (Graphit) -->
+    <color name="ic_launcher_background">#1E1F23</color>
+    <!-- Fensterhintergrund vor dem ersten Compose-Frame (= surface), vermeidet hellen Blitz im Dunkelmodus -->
+    <color name="fenster_hintergrund">#F7F7F6</color>
 </resources>

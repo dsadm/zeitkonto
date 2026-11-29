@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +45,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import de.dsadm.zeitkonto.ui.common.Flaeche
 
 @Composable
 fun KalenderRoute(onTag: (LocalDate) -> Unit, viewModel: KalenderViewModel = hiltViewModel()) {
@@ -98,7 +98,7 @@ fun KalenderScreen(
                 woche.forEach { tag -> TagZelle(tag, Modifier.weight(1f)) { onTag(tag.datum) } }
             }
         }
-        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Flaeche(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.kal_monatssumme), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.zk_soll_ist, Formatierung.dauer(state.sollMonat), Formatierung.dauer(state.istMonat)))

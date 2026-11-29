@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,6 +47,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
+import de.dsadm.zeitkonto.ui.common.Flaeche
 
 enum class ExportArt(val mime: String) {
     HOMEOFFICE_CSV("text/csv"),
@@ -130,7 +130,7 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
                 modifier = Modifier.testTag("export_status"),
             )
         }
-        Card(Modifier.fillMaxWidth()) {
+        Flaeche(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Wahl(state.jahr.toString(), { onJahr(-1) }, { onJahr(1) })
                 Text(stringResource(R.string.exp_homeoffice_titel), style = MaterialTheme.typography.titleMedium)
@@ -145,7 +145,7 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
+        Flaeche(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Wahl(state.monat.format(MONAT).replaceFirstChar { it.uppercase() }, { onMonat(-1) }, { onMonat(1) })
                 Text(stringResource(R.string.exp_arbeitszeit_monat_titel), style = MaterialTheme.typography.titleMedium)

@@ -191,6 +191,17 @@ class RepositoryTest {
     }
 
     @Test
+    fun `Geloeschte Buchung laesst sich wiederherstellen, auch ohne Dauer`() = runTest {
+        buchungen.kommen()
+        buchungen.gehen() // gleiche Uhrzeit: Dauer 0 – speichern() würde das ablehnen
+        val id = buchungen.alle.first().single().id
+        buchungen.loeschen(id)
+        assertThat(buchungen.alle.first()).isEmpty()
+        buchungen.wiederherstellen(id)
+        assertThat(buchungen.alle.first().map { it.id }).containsExactly(id)
+    }
+
+    @Test
     fun `Einrichtung abschliessen ersetzt vorhandene Modelle`() = runTest {
         konfig.speichereModell(modell)
         val neu = modell.copy(id = "m2", gueltigAb = LocalDate.of(2026, 7, 1))

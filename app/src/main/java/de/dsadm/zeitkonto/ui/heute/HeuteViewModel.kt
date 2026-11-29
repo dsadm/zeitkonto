@@ -142,6 +142,14 @@ class HeuteViewModel @Inject constructor(
 
     fun gehen() = stempeln { buchungen.gehen() }
 
+    fun loeschen(id: String) {
+        viewModelScope.launch { buchungen.loeschen(id) }
+    }
+
+    fun wiederherstellen(id: String) {
+        viewModelScope.launch { buchungen.wiederherstellen(id) }
+    }
+
     fun setzeHomeoffice(an: Boolean) {
         viewModelScope.launch { konfiguration.setzeHomeoffice(zeit.heute(), an) }
     }

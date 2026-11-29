@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -30,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +42,9 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
 import java.time.Duration
 import java.time.LocalDate
+import de.dsadm.zeitkonto.ui.common.Flaeche
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import de.dsadm.zeitkonto.ui.common.Abschnitt
 
 @Composable
 fun ZeitkontoRoute(onTag: (LocalDate) -> Unit = {}, viewModel: ZeitkontoViewModel = hiltViewModel()) {
@@ -81,7 +82,7 @@ fun ZeitkontoScreen(
             if (state.obergrenzeUeberschritten && state.obergrenze != null) {
                 item { HinweisKarte(stringResource(R.string.zk_obergrenze, Formatierung.dauer(state.obergrenze))) }
             }
-            item { Text(stringResource(R.string.zk_wochen), style = MaterialTheme.typography.titleMedium) }
+            item { Abschnitt(stringResource(R.string.zk_wochen)) }
             if (state.wochen.isEmpty()) {
                 item { Text(stringResource(R.string.zk_keine_wochen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -101,7 +102,7 @@ fun ZeitkontoScreen(
 
 @Composable
 private fun SaldoKarte(state: ZeitkontoUiState) {
-    Card(Modifier.fillMaxWidth()) {
+    Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.zk_saldo), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -123,7 +124,7 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
 @Composable
 private fun WochenKarte(woche: WocheZeile, onTag: (LocalDate) -> Unit) {
     var offen by rememberSaveable(woche.jahr, woche.kw) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    Flaeche(Modifier.fillMaxWidth()) {
         Column {
             Row(
                 Modifier.fillMaxWidth().clickable { offen = !offen }.padding(16.dp),
@@ -178,8 +179,3 @@ private fun TagesZeile(tag: TagZeile, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun saldoFarbe(saldo: Duration): Color = when {
-    saldo.isNegative -> MaterialTheme.colorScheme.error
-    else -> MaterialTheme.colorScheme.onSurface
-}

@@ -31,6 +31,9 @@ interface ZeitbuchungDao {
     @Query("UPDATE zeitbuchung SET deleted_at = :jetzt, updated_at = :jetzt WHERE id = :id")
     suspend fun loesche(id: String, jetzt: Instant)
 
+    @Query("UPDATE zeitbuchung SET deleted_at = NULL, updated_at = :jetzt WHERE id = :id")
+    suspend fun wiederherstellen(id: String, jetzt: Instant)
+
     @Query("SELECT COUNT(*) FROM zeitbuchung WHERE deleted_at IS NULL")
     suspend fun anzahl(): Int
     // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---

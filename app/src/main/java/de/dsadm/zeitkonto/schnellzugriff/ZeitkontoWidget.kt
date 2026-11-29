@@ -45,6 +45,9 @@ import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.ui.MainActivity
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.theme.DunklesSchema
+import de.dsadm.zeitkonto.ui.theme.HellesSchema
+import androidx.glance.material3.ColorProviders
 
 /** Homescreen-Widget: Status, Zeit heute, Saldo, Kommen/Gehen und Pause. */
 class ZeitkontoWidget : GlanceAppWidget() {
@@ -55,11 +58,13 @@ class ZeitkontoWidget : GlanceAppWidget() {
         val anfang = aktionen.status()
         provideContent {
             val status by aktionen.statusFlow.collectAsState(anfang)
-            GlanceTheme { WidgetInhalt(status) }
+            GlanceTheme(colors = WIDGET_FARBEN) { WidgetInhalt(status) }
         }
     }
 
     companion object {
+        /** Dieselbe Palette wie die App statt der Wallpaper-Farben. */
+        val WIDGET_FARBEN = ColorProviders(light = HellesSchema, dark = DunklesSchema)
         val KLEIN = DpSize(110.dp, 48.dp)
         val MITTEL = DpSize(180.dp, 110.dp)
     }

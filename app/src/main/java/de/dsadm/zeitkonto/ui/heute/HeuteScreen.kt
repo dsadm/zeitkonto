@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.heute
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Work
@@ -25,24 +30,35 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,14 +68,20 @@ import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.ui.bezeichnung
+import de.dsadm.zeitkonto.ui.common.Abschnitt
+import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Formatierung
-import java.time.LocalDate
+import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import kotlinx.coroutines.launch
 import java.time.Duration
+import java.time.LocalDate
 
 @Composable
 fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, viewModel: HeuteViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel) {
         viewModel.meldungen.collect { meldung ->
             val text = when (meldung) {
@@ -78,6 +100,17 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
         onGehen = viewModel::gehen,
         onHomeoffice = viewModel::setzeHomeoffice,
         onKorrigieren = onKorrigieren,
+        onLoeschen = { id ->
+            viewModel.loeschen(id)
+            scope.launch {
+                val r = snackbar.showSnackbar(
+                    resources.getString(R.string.heute_buchung_geloescht),
+                    actionLabel = resources.getString(R.string.rueckgaengig),
+                    duration = SnackbarDuration.Long,
+                )
+                if (r == SnackbarResult.ActionPerformed) viewModel.wiederherstellen(id)
+            }
+        },
     )
 }
 
@@ -90,6 +123,7 @@ fun HeuteScreen(
     onHomeoffice: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onKorrigieren: (LocalDate) -> Unit = {},
+    onLoeschen: (String) -> Unit = {},
 ) {
     if (state.laden) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -114,84 +148,110 @@ fun HeuteScreen(
             item { HinweisKarte(stringResource(R.string.heute_warnung_abwesenheit)) }
         }
         item { StempelKnoepfe(state, onKommen, onPause, onGehen) }
+        item { Abschnitt(stringResource(R.string.heute_buchungen)) }
         item {
-            ListItem(
-                trailingContent = {
-                    Switch(
-                        checked = state.homeoffice,
-                        onCheckedChange = onHomeoffice,
-                        modifier = Modifier.testTag("homeoffice"),
+            Flaeche(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { onHomeoffice(!state.homeoffice) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.heute_homeoffice), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = state.homeoffice, onCheckedChange = onHomeoffice, modifier = Modifier.testTag("homeoffice"))
+                }
+                if (state.buchungen.isEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(
+                        stringResource(R.string.heute_keine_buchungen),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
                     )
-                },
-            ) { Text(stringResource(R.string.heute_homeoffice)) }
-        }
-        item {
-            Text(stringResource(R.string.heute_buchungen), style = MaterialTheme.typography.titleMedium)
-        }
-        if (state.buchungen.isEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.heute_keine_buchungen),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                }
+                state.buchungen.forEach { zeile ->
+                    // Schlüssel je Buchung: sonst erbt nach dem Löschen die nächste Zeile den Wisch-Zustand
+                    key(zeile.id) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        BuchungsZeile(zeile, onOeffnen = { onKorrigieren(state.datum) }, onLoeschen = { onLoeschen(zeile.id) })
+                    }
+                }
             }
         }
-        items(state.buchungen, key = { it.id }) { BuchungsZeile(it) }
     }
 }
 
 @Composable
 private fun ZeitKarte(state: HeuteUiState) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(Formatierung.datumLang(state.datum), style = MaterialTheme.typography.titleMedium)
-            state.feiertag?.let {
-                Text(stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)), color = MaterialTheme.colorScheme.primary)
-            }
-            state.abwesenheit?.let {
-                val name = stringResource(it.bezeichnung)
-                Text(
-                    if (state.abwesenheitUmfang == Umfang.HALB) stringResource(R.string.heute_abwesenheit_halb, name) else name,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+    val laufend = state.buchungen.lastOrNull { it.laeuft && (it.typ == BuchungsTyp.PAUSE) == (state.status == StempelStatus.IN_PAUSE) }
+    val freierTag = state.soll.isZero && state.ist.isZero
+    Flaeche(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = statusText(state.status),
+                Formatierung.datumLang(state.datum),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            StatusZeile(state.status, laufend?.beginn?.let(Formatierung::uhrzeit))
+            val besonderheit = listOfNotNull(
+                state.feiertag?.let { stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)) },
+                state.abwesenheit?.let {
+                    val name = stringResource(it.bezeichnung)
+                    if (state.abwesenheitUmfang == Umfang.HALB) stringResource(R.string.heute_abwesenheit_halb, name) else name
+                },
+            )
+            besonderheit.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     Formatierung.dauer(state.ist),
                     style = MaterialTheme.typography.displayLarge,
                     modifier = Modifier.testTag("ist"),
                 )
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    stringResource(R.string.heute_ist_von_soll, Formatierung.dauer(state.soll)),
+                    if (freierTag) stringResource(R.string.heute_freier_tag) else stringResource(R.string.heute_ist_von_soll, Formatierung.dauer(state.soll)),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 10.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
-            LinearProgressIndicator(progress = { state.fortschritt }, modifier = Modifier.fillMaxWidth().height(8.dp))
-            Text(stringResource(R.string.heute_tagessaldo, Formatierung.dauer(state.tagessaldo, vorzeichen = true)))
-            when {
-                state.gehenUm != null -> Text(
-                    stringResource(R.string.heute_gehen_um, Formatierung.uhrzeit(state.gehenUm)),
-                    style = MaterialTheme.typography.titleSmall,
+            if (!state.soll.isZero) {
+                LinearProgressIndicator(
+                    progress = { state.fortschritt },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).testTag("fortschritt"),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
-                state.soll > Duration.ZERO && state.ist >= state.soll ->
-                    Text(stringResource(R.string.heute_soll_erreicht), style = MaterialTheme.typography.titleSmall)
+            }
+            if (!freierTag) {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Kennzahl(
+                        stringResource(R.string.heute_tagessaldo_label),
+                        Formatierung.dauer(state.tagessaldo, vorzeichen = true),
+                        Modifier.weight(1f),
+                        // Während der Arbeit ist ein Minus normal – erst danach farbig werten
+                        farbe = if (state.status == StempelStatus.NICHT_ANWESEND) saldoFarbe(state.tagessaldo) else MaterialTheme.colorScheme.onSurface,
+                    )
+                    when {
+                        state.gehenUm != null -> Kennzahl(
+                            stringResource(R.string.heute_soll_um_label),
+                            Formatierung.uhrzeit(state.gehenUm),
+                            Modifier.weight(1f).testTag("gehen_um"),
+                        )
+                        state.soll > Duration.ZERO && state.ist >= state.soll -> Kennzahl(
+                            stringResource(R.string.heute_soll_um_label),
+                            stringResource(R.string.heute_soll_erreicht_kurz),
+                            Modifier.weight(1f),
+                        )
+                    }
+                }
             }
             if (state.pauseGesamt > Duration.ZERO) {
                 Text(
                     if (state.pauseAutomatisch > Duration.ZERO) {
-                        stringResource(
-                            R.string.heute_pause_info,
-                            Formatierung.dauer(state.pauseGesamt),
-                            Formatierung.dauer(state.pauseAutomatisch),
-                        )
+                        stringResource(R.string.heute_pause_info, Formatierung.dauer(state.pauseGesamt), Formatierung.dauer(state.pauseAutomatisch))
                     } else {
                         stringResource(R.string.heute_pause_info_ohne_auto, Formatierung.dauer(state.pauseGesamt))
                     },
@@ -200,6 +260,26 @@ private fun ZeitKarte(state: HeuteUiState) {
                 )
             }
         }
+    }
+}
+
+/** Punkt + Text: orange, solange gearbeitet wird; grau in Pause und abwesend. */
+@Composable
+private fun StatusZeile(status: StempelStatus, seit: String?) {
+    val farbe = when (status) {
+        StempelStatus.ARBEITET -> MaterialTheme.colorScheme.primary
+        StempelStatus.IN_PAUSE -> MaterialTheme.colorScheme.secondary
+        StempelStatus.NICHT_ANWESEND -> MaterialTheme.colorScheme.outline
+    }
+    val text = when {
+        status == StempelStatus.ARBEITET && seit != null -> stringResource(R.string.heute_status_arbeitet_seit, seit)
+        status == StempelStatus.IN_PAUSE && seit != null -> stringResource(R.string.heute_status_pause_seit, seit)
+        else -> statusText(status)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).background(farbe, CircleShape))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("status"))
     }
 }
 
@@ -212,51 +292,99 @@ private fun statusText(status: StempelStatus): String = stringResource(
     },
 )
 
+/**
+ * Nur die gerade sinnvollen Aktionen, die naheliegende hervorgehoben: abwesend → Kommen;
+ * bei der Arbeit → Pause (tonal) und Gehen (betont); in der Pause → Pause beenden (betont) und Gehen.
+ */
 @Composable
 private fun StempelKnoepfe(state: HeuteUiState, onKommen: () -> Unit, onPause: () -> Unit, onGehen: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val hoehe = Modifier.weight(1f).height(64.dp)
-        Button(onClick = onKommen, enabled = state.kommenMoeglich, modifier = hoehe.testTag("kommen")) {
-            KnopfInhalt(Icons.AutoMirrored.Outlined.Login, stringResource(R.string.heute_kommen))
+    val hoehe = 60.dp
+    when (state.status) {
+        StempelStatus.NICHT_ANWESEND -> Button(
+            onClick = onKommen,
+            modifier = Modifier.fillMaxWidth().height(hoehe).testTag("kommen"),
+        ) { KnopfInhalt(Icons.AutoMirrored.Outlined.Login, stringResource(R.string.heute_kommen)) }
+        StempelStatus.ARBEITET -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilledTonalButton(onClick = onPause, modifier = Modifier.weight(1f).height(hoehe).testTag("pause")) {
+                KnopfInhalt(Icons.Outlined.Coffee, stringResource(R.string.heute_pause))
+            }
+            Button(onClick = onGehen, modifier = Modifier.weight(1f).height(hoehe).testTag("gehen")) {
+                KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
+            }
         }
-        val inPause = state.status == StempelStatus.IN_PAUSE
-        FilledTonalButton(onClick = onPause, enabled = state.pauseMoeglich, modifier = hoehe.testTag("pause")) {
-            KnopfInhalt(
-                if (inPause) Icons.Outlined.PlayArrow else Icons.Outlined.Coffee,
-                stringResource(if (inPause) R.string.heute_pause_beenden else R.string.heute_pause),
-            )
-        }
-        OutlinedButton(onClick = onGehen, enabled = state.gehenMoeglich, modifier = hoehe.testTag("gehen")) {
-            KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
+        StempelStatus.IN_PAUSE -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onPause, modifier = Modifier.weight(1f).height(hoehe).testTag("pause")) {
+                KnopfInhalt(Icons.Outlined.PlayArrow, stringResource(R.string.heute_pause_beenden))
+            }
+            OutlinedButton(onClick = onGehen, modifier = Modifier.weight(1f).height(hoehe).testTag("gehen")) {
+                KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
+            }
         }
     }
 }
 
 @Composable
 private fun KnopfInhalt(icon: ImageVector, text: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = null)
-        Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
+/** Buchung: Tippen öffnet die Tagesansicht, nach links wischen löscht (mit Rückgängig). */
 @Composable
-private fun BuchungsZeile(zeile: BuchungZeile) {
+private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen: () -> Unit) {
     val typ = stringResource(if (zeile.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause)
     val ende = zeile.ende?.let(Formatierung::uhrzeit) ?: stringResource(R.string.buchung_laeuft)
-    ListItem(
-        leadingContent = {
-            Icon(if (zeile.typ == BuchungsTyp.ARBEIT) Icons.Outlined.Work else Icons.Outlined.Coffee, contentDescription = null)
+    val loeschenText = stringResource(R.string.heute_buchung_loeschen)
+    val wisch = rememberSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state = wisch,
+        enableDismissFromStartToEnd = false,
+        // Laufende Buchungen werden über Gehen/Pause beendet, nicht weggewischt
+        gesturesEnabled = !zeile.laeuft,
+        onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) onLoeschen() },
+        backgroundContent = {
+            Row(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer) }
         },
-        supportingContent = { Text(typ) },
-        trailingContent = { Text(Formatierung.dauer(zeile.dauer), style = MaterialTheme.typography.titleMedium) },
-    ) { Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(zeile.beginn), ende)) }
+        modifier = Modifier.testTag("buchung_${zeile.id}"),
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben.current.flaeche)
+                .clickable(onClick = onOeffnen)
+                .semantics {
+                    if (!zeile.laeuft) customActions = listOf(CustomAccessibilityAction(loeschenText) { onLoeschen(); true })
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (zeile.typ == BuchungsTyp.ARBEIT) Icons.Outlined.Work else Icons.Outlined.Coffee,
+                contentDescription = null,
+                tint = if (zeile.laeuft) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(zeile.beginn), ende), style = MaterialTheme.typography.bodyLarge)
+                Text(typ, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(Formatierung.dauer(zeile.dauer), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 @Composable
 fun HinweisKarte(text: String, modifier: Modifier = Modifier, aktion: Pair<String, () -> Unit>? = null) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,

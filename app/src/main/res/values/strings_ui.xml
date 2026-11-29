@@ -21,8 +21,6 @@
     <string name="heute_pause">Pause</string>
     <string name="heute_pause_beenden">Pause beenden</string>
     <string name="heute_gehen">Gehen</string>
-    <string name="heute_gehen_um">Tagessoll erreicht um %1$s</string>
-    <string name="heute_soll_erreicht">Tagessoll erreicht</string>
     <string name="heute_tagessaldo">Tagessaldo %1$s</string>
     <string name="heute_pause_info">Pause %1$s, davon %2$s automatisch</string>
     <string name="heute_pause_info_ohne_auto">Pause %1$s</string>
@@ -32,6 +30,15 @@
     <string name="heute_status_nicht_anwesend">Nicht eingestempelt</string>
     <string name="heute_status_arbeitet">Eingestempelt</string>
     <string name="heute_status_pause">In Pause</string>
+    <string name="heute_status_arbeitet_seit">Anwesend seit %1$s</string>
+    <string name="heute_status_pause_seit">Pause seit %1$s</string>
+    <string name="heute_freier_tag">Freier Tag</string>
+    <string name="heute_tagessaldo_label">Tagessaldo</string>
+    <string name="heute_soll_um_label">Soll erreicht um</string>
+    <string name="heute_soll_erreicht_kurz">✓ erreicht</string>
+    <string name="heute_buchung_geloescht">Buchung gelöscht</string>
+    <string name="heute_buchung_loeschen">Buchung löschen</string>
+    <string name="rueckgaengig">Rückgängig</string>
     <string name="heute_feiertag">Feiertag: %1$s</string>
     <string name="heute_abwesenheit_halb">%1$s (halber Tag)</string>
     <string name="heute_warnung_hoechst">Mehr als %1$s Arbeitszeit heute</string>

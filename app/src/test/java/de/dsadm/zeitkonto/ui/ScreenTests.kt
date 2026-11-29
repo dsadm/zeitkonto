@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.semantics.SemanticsActions
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.ui.heute.BuchungZeile
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
@@ -64,12 +67,80 @@ class ScreenTests {
             }
         }
         compose.onNodeWithTag("ist").assertTextEquals("4:10")
-        compose.onNodeWithText("Tagessoll erreicht um 16:30").assertIsDisplayed()
+        compose.onNodeWithText("Soll erreicht um").assertIsDisplayed()
+        compose.onNodeWithText("16:30").assertIsDisplayed()
         compose.onNodeWithText("Mehr als 10:00 Arbeitszeit heute").assertIsDisplayed()
-        compose.onNodeWithTag("kommen").assertIsNotEnabled()
+        // Bei der Arbeit nur Pause und Gehen
+        compose.onNodeWithTag("kommen").assertDoesNotExist()
+        compose.onNodeWithTag("pause").assertIsEnabled()
         compose.onNodeWithTag("gehen").assertIsEnabled().performClick()
         assertTrue(gegangen)
         assertTrue(!gekommen)
+    }
+
+    @Test
+    fun `Heute ohne Anwesenheit zeigt nur Kommen, an freien Tagen ohne Balken`() {
+        var gekommen = false
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(laden = false, datum = LocalDate.of(2026, 11, 29), status = StempelStatus.NICHT_ANWESEND),
+                    onKommen = { gekommen = true }, onPause = {}, onGehen = {}, onHomeoffice = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Freier Tag").assertIsDisplayed()
+        compose.onNodeWithTag("fortschritt").assertDoesNotExist()
+        compose.onNodeWithText("Tagessaldo").assertDoesNotExist()
+        compose.onNodeWithTag("pause").assertDoesNotExist()
+        compose.onNodeWithTag("gehen").assertDoesNotExist()
+        compose.onNodeWithTag("kommen").performClick()
+        assertTrue(gekommen)
+    }
+
+    @Test
+    fun `Heute in der Pause zeigt Pause seit und Pause beenden`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 25),
+                        soll = Duration.ofHours(8),
+                        status = StempelStatus.IN_PAUSE,
+                        buchungen = listOf(
+                            BuchungZeile("a", BuchungsTyp.ARBEIT, LocalTime.of(8, 0), null, Duration.ofHours(4), laeuft = true),
+                            BuchungZeile("p", BuchungsTyp.PAUSE, LocalTime.of(12, 0), null, Duration.ofMinutes(5), laeuft = true),
+                        ),
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("status").assertTextEquals("Pause seit 12:00")
+        compose.onNodeWithText("Pause beenden").assertIsDisplayed()
+        compose.onNodeWithTag("gehen").assertIsEnabled()
+    }
+
+    @Test
+    fun `Abgeschlossene Buchung laesst sich ueber die Bedienhilfe loeschen`() {
+        var geloescht: String? = null
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 25),
+                        buchungen = listOf(BuchungZeile("b1", BuchungsTyp.ARBEIT, LocalTime.of(8, 0), LocalTime.of(8, 0), Duration.ZERO, laeuft = false)),
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                    onLoeschen = { geloescht = it },
+                )
+            }
+        }
+        val aktionen = compose.onNodeWithText("08:00 – 08:00").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { aktionen.single { it.label == "Buchung löschen" }.action() }
+        assertTrue(geloescht == "b1")
     }
 
     @Test

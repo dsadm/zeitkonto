@@ -83,6 +83,8 @@ class ZeitbuchungRepositoryImpl @Inject constructor(
 
     override suspend fun loeschen(id: String) = dao.loesche(id, zeit.jetzt())
 
+    override suspend fun wiederherstellen(id: String) = dao.wiederherstellen(id, zeit.jetzt())
+
     override suspend fun beenden(id: String, ende: Instant) = db.withTransaction {
         val arbeit = dao.nachId(id) ?: return@withTransaction
         require(ende.isAfter(arbeit.beginn)) { "Ende muss nach Beginn liegen" }

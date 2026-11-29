@@ -1,0 +1,80 @@
+package de.dsadm.zeitkonto.ui.common
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
+import java.time.Duration
+import java.util.Locale
+
+/*
+ * Gemeinsame Bausteine für ein ruhiges, einheitliches Layout: Inhalte liegen auf hellen
+ * Flächen mit feiner Kontur (keine Schatten), Abschnitte haben kleine Versal-Überschriften.
+ */
+
+/** Inhaltsfläche (ersetzt die graue Standard-Card). */
+@Composable
+fun Flaeche(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val z = LocalZusatzFarben.current
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = z.flaeche, contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(1.dp, z.flaecheRand),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        content = content,
+    )
+}
+
+/** Kleine Abschnittsüberschrift in Versalien. */
+@Composable
+fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
+    Text(
+        titel.uppercase(Locale.GERMANY),
+        style = AbschnittStil,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp).testTag("abschnitt"),
+    )
+}
+
+/** Abschnittsüberschrift für Listen ohne Außenabstand (Einstellungen, Sicherung). */
+@Composable
+fun ListenAbschnitt(titel: Int) {
+    Abschnitt(stringResource(titel), Modifier.padding(start = 12.dp, top = 16.dp, bottom = 4.dp))
+}
+
+/** Plus dezent grün, Minus dezent rot, null neutral. */
+@Composable
+fun saldoFarbe(saldo: Duration): Color {
+    val z = LocalZusatzFarben.current
+    return when {
+        saldo.isNegative -> z.negativ
+        saldo.isZero -> MaterialTheme.colorScheme.onSurface
+        else -> z.positiv
+    }
+}
+
+/** Kurze Beschriftung über einem Wert (z. B. „Tagessaldo“ über „-3:48“). */
+@Composable
+fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: Color = Color.Unspecified) {
+    androidx.compose.foundation.layout.Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            wert,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+            color = if (farbe == Color.Unspecified) MaterialTheme.colorScheme.onSurface else farbe,
+        )
+    }
+}
