@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget und Schnelleinstellungs-Kachel -->
+    <string name="widget_beschreibung">Status, Arbeitszeit heute und Saldo – mit Kommen, Gehen und Pause</string>
+    <string name="schnell_einrichten">Zeitkonto einrichten</string>
+    <string name="schnell_vergessen">Ausstempeln vergessen? In der App korrigieren</string>
+    <string name="schnell_anwesend_seit">Anwesend seit %1$s</string>
+    <string name="schnell_pause_seit">Pause seit %1$s</string>
+    <string name="schnell_nicht_anwesend">Nicht anwesend</string>
+    <string name="schnell_heute">Heute %1$s von %2$s (Stand %3$s)</string>
+    <string name="schnell_gehen_um">Soll erreicht um %1$s</string>
+    <string name="schnell_saldo_vortag">Saldo bis gestern %1$s</string>
+    <string name="kachel_titel">Arbeitszeit</string>
+    <string name="kachel_seit">Seit %1$s</string>
+    <string name="kachel_pause_seit">Pause seit %1$s</string>
+    <string name="kachel_hinweis_kommen">Tippen für Kommen</string>
+    <string name="kachel_hinweis_gehen">Tippen für Gehen</string>
+    <string name="kachel_hinweis_oeffnen">Tippen öffnet die App</string>
+</resources>

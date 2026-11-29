@@ -18,7 +18,7 @@ Urlaub und Abwesenheiten.
 | 2 | Screens Heute, Zeitkonto, Urlaub | ✅ |
 | 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | ✅ |
 | 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | ✅ |
-| 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | offen |
+| 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | ✅ |
 | 6 | optional: Geofencing-Hinweis „Kommen stempeln?“ | später |
 
 ## Technik
@@ -55,6 +55,7 @@ app/      Android-App
   erinnerung/      WorkManager-Worker, Planer und Benachrichtigung „Ausstempeln vergessen?“
   data/backup/     Backup-Format, Schema-Migration, Verschlüsselung, Ziele (SAF, WebDAV, lokal), Worker
   data/fremdimport/ Import aus WorkingHours (JSON)
+  schnellzugriff/  Homescreen-Widget (Glance) und Schnelleinstellungs-Kachel
   export/          CSV- und PDF-Export
     navigation/                Bottom Navigation, Menü, NavHost
     common/                    Formatierung (h:mm, Tage, Datum), Ticker für Live-Anzeigen
@@ -297,6 +298,23 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
 - **CSV-Format:** Semikolon, UTF-8 mit BOM, deutsche Zahlen, also direkt in Excel oder LibreOffice
   zu öffnen
 - **Speicherort:** frei wählbar über das System (Storage Access Framework)
+
+## Widget und Schnelleinstellungs-Kachel
+
+- **Widget (Glance):**
+  - Zeigt den Status („Anwesend seit 07:30“, „Pause seit …“, „Nicht anwesend“), die Arbeitszeit
+    von heute mit Soll und Stand, die Uhrzeit, zu der das Soll erreicht ist, und den Saldo bis gestern.
+  - Knöpfe Kommen/Gehen und Pause; Tippen auf das Widget öffnet die App.
+  - Klein (ab 2×1): nur Status und Kommen/Gehen.
+- **Kachel „Arbeitszeit“:**
+  - Tippen stempelt Kommen bzw. Gehen (eine laufende Pause wird mit beendet); bei gesperrtem
+    Gerät wird zuerst entsperrt. Langes Drücken öffnet die App.
+  - Aktiv, solange man anwesend ist; der Untertitel zeigt „Seit 07:30“ bzw. „Pause seit …“.
+- **Keine Abkürzung an den Regeln vorbei:** Vor der Einrichtung und bei einer vergessenen offenen
+  Buchung vom Vortag stempeln Widget und Kachel nicht, sondern öffnen die App.
+- **Aktualisierung:** sofort nach jeder Datenänderung (auch in der App, bei Import und
+  Wiederherstellung), sonst alle 30 Minuten. Angezeigt werden bevorzugt Werte, die nicht veralten;
+  die Arbeitszeit von heute trägt ihren Stand mit.
 
 ## Datenbank-Migrationen
 

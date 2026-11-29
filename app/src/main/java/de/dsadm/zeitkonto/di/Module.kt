@@ -28,6 +28,8 @@ import de.dsadm.zeitkonto.BuildConfig
 import de.dsadm.zeitkonto.data.backup.AppInfo
 import de.dsadm.zeitkonto.data.backup.GeheimnisSpeicher
 import de.dsadm.zeitkonto.data.backup.KeystoreGeheimnisSpeicher
+import de.dsadm.zeitkonto.schnellzugriff.SchnellzugriffAktualisierer
+import de.dsadm.zeitkonto.schnellzugriff.SystemAktualisierer
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -103,4 +105,5 @@ abstract class RepositoryModule {
     @Binds abstract fun konfiguration(impl: KonfigurationRepositoryImpl): KonfigurationRepository
     @Binds abstract fun konto(impl: KontoRepositoryImpl): KontoRepository
     @Binds abstract fun geheimnisse(impl: KeystoreGeheimnisSpeicher): GeheimnisSpeicher
+    @Binds abstract fun schnellzugriff(impl: SystemAktualisierer): SchnellzugriffAktualisierer
 }

@@ -30,7 +30,39 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Langes Drücken auf die Schnelleinstellungs-Kachel öffnet die App -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
+
+        <!-- Homescreen-Widget (Glance) -->
+        <receiver
+            android:name=".schnellzugriff.ZeitkontoWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zeitkonto_widget_info" />
+        </receiver>
+
+        <!-- Schnelleinstellungs-Kachel Kommen/Gehen -->
+        <service
+            android:name=".schnellzugriff.StempelKachel"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_zeitkonto"
+            android:label="@string/kachel_titel"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
 
         <!-- WorkManager wird über Hilt (Configuration.Provider in ZeitkontoApp) initialisiert -->
         <provider

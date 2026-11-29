@@ -11,6 +11,7 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.di.AppScope
 import de.dsadm.zeitkonto.erinnerung.Benachrichtigungen
 import de.dsadm.zeitkonto.erinnerung.ErinnerungPlaner
+import de.dsadm.zeitkonto.schnellzugriff.SchnellzugriffAktualisierer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -29,6 +30,7 @@ class ZeitkontoApp : Application(), Configuration.Provider {
     @Inject lateinit var sicherungPrefs: SicherungPreferences
     @Inject lateinit var sicherungPlaner: SicherungPlaner
     @Inject lateinit var konto: KontoRepository
+    @Inject lateinit var schnellzugriff: SchnellzugriffAktualisierer
     @Inject @AppScope lateinit var appScope: CoroutineScope
 
     override val workManagerConfiguration: Configuration
@@ -56,6 +58,10 @@ class ZeitkontoApp : Application(), Configuration.Provider {
             konto.kontoDaten.filterNotNull().drop(1).collect {
                 sicherungPlaner.nachAenderung(sicherungPrefs.konfig.first())
             }
+        }
+        // Widget und Kachel bei Start und nach jeder Datenänderung (auch Einrichtung, Wiederherstellung) aktualisieren
+        appScope.launch {
+            konto.kontoDaten.collect { schnellzugriff.aktualisieren() }
         }
     }
 }
