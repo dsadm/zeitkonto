@@ -17,8 +17,8 @@ android {
         applicationId = "de.dsadm.zeitkonto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -43,11 +43,18 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        // Optimiert wie release (R8, nicht debuggable), aber mit dem lokalen Debug-Schlüssel signiert:
-        // für den Alltag auf dem eigenen Gerät, ersetzt die Debug-Installation ohne Datenverlust.
+        // Eigene App-ID: läuft neben der echten App (anderer Schlüssel, eigene Daten), sodass
+        // Debug- und Gerätetests nie die Alltagsdaten anfassen.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        // Optimiert und signiert wie release, aber per installLokal direkt aufs eigene Gerät:
+        // passt zu den über App Distribution verteilten Builds, Updates behalten die Daten.
+        // Ohne Release-Schlüssel (fremder Klon) mit dem Debug-Schlüssel, damit der Build läuft.
         create("lokal") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
     }
