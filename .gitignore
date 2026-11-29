@@ -1,0 +1,27 @@
+# Gradle / Build
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Lokale Konfiguration (SDK-Pfad, Signierung)
+local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+*.hprof
+
+# Room-Schemas (app/schemas) werden bewusst versioniert!

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup bis Android 11: Datenbank und DataStore einschließen.
+     Der verlässliche Sicherungsweg ist das app-eigene Backup (Phase 4). -->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="file" path="datastore/" />
+</full-backup-content>

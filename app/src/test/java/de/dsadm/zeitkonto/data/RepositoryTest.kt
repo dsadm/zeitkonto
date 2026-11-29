@@ -1,0 +1,184 @@
+package de.dsadm.zeitkonto.data
+
+import com.google.common.truth.Truth.assertThat
+import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
+import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.StempelErgebnis
+import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
+import de.dsadm.zeitkonto.domain.model.Bundesland
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Einstellungen
+import de.dsadm.zeitkonto.domain.model.Jahreskonfig
+import de.dsadm.zeitkonto.domain.model.PausenRegel
+import de.dsadm.zeitkonto.domain.model.PausenStufe
+import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
+import de.dsadm.zeitkonto.domain.model.Sondertagregel
+import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.MonthDay
+
+@RunWith(RobolectricTestRunner::class)
+class RepositoryTest {
+    private lateinit var db: ZeitkontoDatabase
+    private val zeit = TestZeitgeber()
+    private val ids = TestIds()
+    private lateinit var buchungen: ZeitbuchungRepositoryImpl
+    private lateinit var abwesenheiten: AbwesenheitRepositoryImpl
+    private lateinit var konfig: KonfigurationRepositoryImpl
+    private lateinit var konto: KontoRepositoryImpl
+
+    private val einstellungen = Einstellungen(stichtag = LocalDate.of(2026, 1, 1))
+    private val modell = Arbeitszeitmodell.gleichverteilt(
+        "m1", LocalDate.of(2026, 1, 1), Duration.ofHours(40),
+        setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+    )
+
+    @Before
+    fun setUp() {
+        db = inMemoryDb()
+        buchungen = ZeitbuchungRepositoryImpl(db, zeit, ids)
+        abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
+        konfig = KonfigurationRepositoryImpl(db, zeit, ids)
+        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten)
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `Kommen, Pause, Gehen ergibt korrekte Buchungen`() = runTest {
+        assertThat(buchungen.kommen()).isInstanceOf(StempelErgebnis.Ok::class.java)
+        assertThat(buchungen.kommen()).isEqualTo(StempelErgebnis.BereitsAnwesend)
+        zeit.vor(Duration.ofHours(4))
+        assertThat(buchungen.pauseStarten()).isInstanceOf(StempelErgebnis.Ok::class.java)
+        assertThat(buchungen.pauseStarten()).isEqualTo(StempelErgebnis.BereitsInPause)
+        zeit.vor(Duration.ofMinutes(45))
+        buchungen.pauseBeenden()
+        zeit.vor(Duration.ofHours(4))
+        assertThat(buchungen.gehen()).isInstanceOf(StempelErgebnis.Ok::class.java)
+        assertThat(buchungen.gehen()).isEqualTo(StempelErgebnis.NichtAnwesend)
+
+        val alle = buchungen.alle.first()
+        assertThat(alle.map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
+        assertThat(alle.none { it.offen }).isTrue()
+        assertThat(alle.first().zeitzone).isEqualTo(BERLIN)
+    }
+
+    @Test
+    fun `Gehen schliesst offene Pause`() = runTest {
+        buchungen.kommen()
+        zeit.vor(Duration.ofHours(3))
+        buchungen.pauseStarten()
+        zeit.vor(Duration.ofMinutes(20))
+        buchungen.gehen()
+        assertThat(buchungen.offene.first()).isEmpty()
+    }
+
+    @Test
+    fun `Pause ohne Kommen wird abgelehnt`() = runTest {
+        assertThat(buchungen.pauseStarten()).isEqualTo(StempelErgebnis.NichtAnwesend)
+        assertThat(buchungen.pauseBeenden()).isEqualTo(StempelErgebnis.KeinePause)
+    }
+
+    @Test
+    fun `Soft-Delete blendet Buchung aus, Datensatz bleibt erhalten`() = runTest {
+        val ok = buchungen.kommen() as StempelErgebnis.Ok
+        buchungen.loeschen(ok.buchung.id)
+        assertThat(buchungen.alle.first()).isEmpty()
+        val roh = db.zeitbuchungDao().nachId(ok.buchung.id)
+        assertThat(roh).isNotNull()
+        assertThat(roh!!.deletedAt).isNotNull()
+    }
+
+    @Test
+    fun `Bearbeiten behaelt createdAt und setzt updatedAt`() = runTest {
+        val ok = buchungen.kommen() as StempelErgebnis.Ok
+        val erstellt = db.zeitbuchungDao().nachId(ok.buchung.id)!!.createdAt
+        zeit.vor(Duration.ofHours(1))
+        buchungen.speichern(ok.buchung.copy(notiz = "korrigiert", ende = zeit.jetzt()))
+        val neu = db.zeitbuchungDao().nachId(ok.buchung.id)!!
+        assertThat(neu.createdAt).isEqualTo(erstellt)
+        assertThat(neu.updatedAt).isEqualTo(zeit.jetzt())
+        assertThat(neu.notiz).isEqualTo("korrigiert")
+    }
+
+    @Test
+    fun `Einstellungen werden vollstaendig gespeichert und gelesen`() = runTest {
+        assertThat(konfig.einstellungen.first()).isNull()
+        val e = Einstellungen(
+            bundesland = Bundesland.SACHSEN,
+            regionaleFeiertage = RegionaleFeiertage(false, true, true),
+            sondertagregel = Sondertagregel.FREI,
+            pausenRegel = PausenRegel(
+                aktiv = false,
+                stufen = listOf(PausenStufe(Duration.ofHours(6), Duration.ofMinutes(30)), PausenStufe(Duration.ofHours(9), Duration.ofMinutes(45))),
+            ),
+            maxTagesarbeitszeit = Duration.ofHours(11),
+            saldoObergrenze = Duration.ofHours(60),
+            startsaldo = Duration.ofMinutes(-95),
+            stichtag = LocalDate.of(2026, 7, 15),
+            urlaubsanspruchJahr = 28.5,
+            eintrittsdatum = LocalDate.of(2026, 7, 15),
+            verfallResturlaub = MonthDay.of(6, 30),
+            verfallHinweisVorlaufTage = 30,
+        )
+        konfig.speichereEinstellungen(e)
+        assertThat(konfig.einstellungen.first()).isEqualTo(e)
+    }
+
+    @Test
+    fun `Abwesenheit fuer Zeitraum laesst Wochenende und Feiertage aus`() = runTest {
+        konfig.speichereEinstellungen(einstellungen)
+        konfig.speichereModell(modell)
+        // 30.05.–07.06.2026, Fronleichnam 04.06. in BW
+        val neu = abwesenheiten.eintragen(LocalDate.of(2026, 5, 30), LocalDate.of(2026, 6, 7), AbwesenheitsTyp.URLAUB)
+        assertThat(neu.map { it.datum.dayOfMonth }).containsExactly(1, 2, 3, 5).inOrder()
+        assertThat(neu.map { it.blockId }.toSet()).hasSize(1)
+
+        abwesenheiten.loescheBlock(neu.first().blockId!!)
+        assertThat(abwesenheiten.alle.first()).isEmpty()
+    }
+
+    @Test
+    fun `Homeoffice und Jahreskonfig ueberschreiben bestehende Zeile`() = runTest {
+        val tag = LocalDate.of(2026, 11, 25)
+        konfig.setzeHomeoffice(tag, true)
+        konfig.setzeHomeoffice(tag, false)
+        konfig.setzeHomeoffice(tag, true)
+        assertThat(konfig.tagesinfos.first()).hasSize(1)
+        assertThat(konfig.tagesinfos.first().single().homeoffice).isTrue()
+
+        konfig.speichereJahreskonfig(Jahreskonfig(2026, bereitsGenommen = 3.0))
+        konfig.speichereJahreskonfig(Jahreskonfig(2026, uebertragVorjahr = 2.5, bereitsGenommen = 4.0))
+        assertThat(konfig.jahreskonfigs.first()).containsExactly(Jahreskonfig(2026, null, 2.5, 4.0))
+    }
+
+    @Test
+    fun `KontoDaten liefern berechenbaren Saldo`() = runTest {
+        assertThat(konto.kontoDaten.first()).isNull()
+        konfig.speichereEinstellungen(einstellungen.copy(stichtag = LocalDate.of(2026, 11, 25), startsaldo = Duration.ofHours(5)))
+        konfig.speichereModell(modell)
+        buchungen.kommen()
+        zeit.vor(Duration.ofHours(10)) // 10 h brutto -> 9:15 netto
+        buchungen.gehen()
+        abwesenheiten.eintragen(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 11, 26), AbwesenheitsTyp.GLEITTAG, Umfang.GANZ)
+
+        val k = Zeitkonto(konto.kontoDaten.first()!!)
+        assertThat(k.saldo(LocalDate.of(2026, 11, 25)).saldo).isEqualTo(Duration.ofHours(5).plusMinutes(75))
+        assertThat(k.saldo(LocalDate.of(2026, 11, 26)).saldo).isEqualTo(Duration.ofHours(-3).plusMinutes(75))
+    }
+}

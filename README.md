@@ -1,0 +1,175 @@
+# Zeitkonto
+
+Android-App zur privaten Aufzeichnung von Arbeitszeit, Überstunden (Zeitkonto mit Abfeiern),
+Urlaub und Abwesenheiten.
+
+> **Hinweis:** Zeitkonto ist eine private Aufzeichnung und ersetzt keine offizielle
+> Zeiterfassung des Arbeitgebers.
+
+- Alle Daten bleiben lokal auf dem Gerät. Keine Cloud-Dienste, keine Tracker, kein Analytics.
+- Sicherung nur an Ziele, die der Nutzer selbst wählt (Ordner über Storage Access Framework, WebDAV).
+- Ausgelegt für die Nutzung auf einem Gerät; die Sicherung dient Gerätewechsel und Wiederherstellung.
+
+## Stand
+
+| Phase | Inhalt | Status |
+|---|---|---|
+| 1 | Projekt-Setup, Datenmodell, Domain-Schicht + Tests, Room, Repositories | ✅ |
+| 2 | Screens Heute, Zeitkonto, Urlaub | offen |
+| 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | offen |
+| 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | offen |
+| 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | offen |
+| 6 | optional: Geofencing-Hinweis „Kommen stempeln?“ | später |
+
+## Technik
+
+- Kotlin, Jetpack Compose, Material 3 (Dynamic Color, Dark Mode), Navigation Compose
+- MVVM mit Repository-Pattern, Hilt, Coroutines/Flow
+- Room (Buchungen, Abwesenheiten, Konfiguration) mit exportierten Schemas und versionierten
+  Migrationen – niemals destruktiver Fallback
+- DataStore für einfache technische Einstellungen
+- `java.time` für alle Zeitberechnungen
+- Gradle Kotlin DSL mit Version Catalog (`gradle/libs.versions.toml`)
+- minSdk 26, compileSdk 37.2, targetSdk 37
+
+### Module und Pakete
+
+```
+domain/   reines Kotlin/JVM-Modul ohne Android-Abhängigkeiten – gesamte Berechnungslogik
+  model/       Datenklassen und Enums (Zeitbuchung, Abwesenheit, Arbeitszeitmodell, Einstellungen …)
+  feiertage/   Osterformel, Feiertage aller 16 Bundesländer
+  rechner/     Soll, Pausen, Tagesbewertung, Saldo, Urlaub, Zeitraumplanung, Stempelstatus
+app/      Android-App
+  data/db/         Room-Entities, DAOs, Converter, Mapper
+  data/repository/ Repository-Interfaces und -Implementierungen
+  data/prefs/      DataStore
+  di/              Hilt-Module
+  ui/              Compose-UI, Theme, ViewModels
+```
+
+## Build
+
+Voraussetzungen: JDK 17 oder neuer (getestet mit JDK 21), Android SDK mit Platform 37.2.
+Den SDK-Pfad in `local.properties` eintragen (`sdk.dir=…`) oder `ANDROID_HOME` setzen.
+
+```bash
+./gradlew :domain:test            # Domain-Unit-Tests (JUnit 6)
+./gradlew :app:testDebugUnitTest  # Room-/Repository-/Migrationstests (Robolectric)
+./gradlew test                    # alle Unit-Tests
+./gradlew assembleDebug           # Debug-APK: app/build/outputs/apk/debug/
+```
+
+Unter Windows: `gradlew.bat` statt `./gradlew`.
+
+## Fachliche Regeln
+
+Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
+
+### Arbeitszeit und Zeitkonto
+
+- **Soll pro Tag** aus dem Arbeitszeitmodell: Stunden je Wochentag (Default 40 h, Mo–Fr à 8 h).
+- **Historisiertes Arbeitszeitmodell:** Jedes Modell gilt ab einem Datum bis zum nächsten. Eine
+  Änderung verfälscht den Saldo der Vergangenheit nicht.
+- **Saldo** = Startsaldo + Σ(Ist − Soll) ab dem Stichtag (Einstieg in die App). Keine Kappung,
+  der Saldo läuft über den Jahreswechsel weiter. Eine optionale Obergrenze erzeugt nur eine Warnung.
+- **Umrechnung in Gleittage:** Saldo ÷ durchschnittliches Tagessoll (Wochenstunden ÷ Arbeitstage).
+- **Saldo und Resturlaub werden nie gespeichert**, sondern immer aus den Buchungen berechnet.
+- **Pausen nach ArbZG (gleitender Abzug, abschaltbar):**
+  - Bei mehr als 6 h Arbeitszeit mindestens 30 min Pause, bei mehr als 9 h mindestens 45 min.
+  - Fehlende Pause wird automatisch abgezogen. Gestempelte Pausen werden auf diese Mindestwerte aufgefüllt.
+  - Der Abzug ist gleitend: Die Pause wird nur so weit aufgefüllt, dass die Nettoarbeitszeit nicht
+    unter die Schwelle fällt.
+  - Die Schwellen beziehen sich auf die Nettoarbeitszeit.
+  - Beispiele ohne gestempelte Pause:
+
+    | Anwesenheit | angerechnete Arbeitszeit |
+    |---|---|
+    | 6:00 | 6:00 |
+    | 6:10 | 6:00 |
+    | 6:40 | 6:10 |
+    | 9:20 | 8:50 |
+    | 9:40 | 9:00 |
+    | 10:00 | 9:15 |
+- **Warnung** bei mehr als 10 h Arbeitszeit am Tag.
+- **Tageszuordnung:** Eine Buchung zählt zu dem Tag, an dem sie beginnt. Dauern werden über UTC-Instants
+  berechnet, Tage mit Zeitumstellung (23 h / 25 h) sind korrekt.
+- **Offene Buchungen** zählen in der Bilanz nicht und werden gemeldet („Ausstempeln vergessen?“).
+- **Homeoffice-Kennzeichen** pro Tag.
+
+### Feiertage und Sondertage
+
+- Die Feiertage werden für das eingestellte Bundesland berechnet und nicht gespeichert. Ein Feiertag
+  hat Soll = 0. Default ist Baden-Württemberg.
+- Ostersonntag wird mit der Gauß'schen Osterformel berechnet (ergänzte Form nach Lichtenberg).
+- Alle 16 Bundesländer sind abgedeckt, auch diese Sonderfälle:
+  - Buß- und Bettag (SN)
+  - Reformationstag: BB, MV, SN, ST, TH; seit 2018 auch HB, HH, NI, SH; 2017 einmalig bundesweit
+  - Frauentag: BE seit 2019, MV seit 2023
+  - Weltkindertag (TH seit 2019)
+  - Oster- und Pfingstsonntag (BB)
+  - Tag der Befreiung (BE, nur 2020 und 2025)
+- Regionale Feiertage sind abschaltbar:
+  - Mariä Himmelfahrt in Bayern (Default an)
+  - Augsburger Friedensfest (Default aus)
+  - Fronleichnam in Teilen Sachsens und Thüringens (Default aus)
+- **24.12. und 31.12.:** wahlweise halber Tag (Default, Soll = halbes Tagessoll), ganzer Arbeitstag
+  oder frei. Fällt der Tag auf ein Wochenende oder einen freien Wochentag, ist das Soll 0.
+
+### Abwesenheiten
+
+| Typ | Wirkung | Urlaubsverbrauch |
+|---|---|---|
+| URLAUB | Tag gilt als erfüllt (Ist = Soll), ganz oder halb | ja (1 bzw. 0,5) |
+| GLEITTAG | Soll bleibt, keine Gutschrift → reduziert den Saldo | nein |
+| KRANK | Tag gilt als erfüllt | nein |
+| KIND_KRANK, SONDERURLAUB | Tag gilt als erfüllt | nein |
+| DIENSTREISE, SCHULUNG | zählt als Arbeitszeit; Stunden erfassbar, sonst Tagessoll | nein |
+
+- **Vorrang**, wenn mehrere Abwesenheiten auf einem Tag liegen:
+  KRANK > KIND_KRANK > SONDERURLAUB > URLAUB > GLEITTAG > DIENSTREISE > SCHULUNG.
+  Gewertet wird nur die Abwesenheit mit dem höchsten Rang. Krank an einem Urlaubstag verbraucht
+  deshalb keinen Urlaub (§ 9 BUrlG).
+- **Gestempelte Arbeit an einem erfüllten Abwesenheitstag** zählt zusätzlich, und die App zeigt
+  einen Hinweis.
+- **Halber Sondertag (24./31.12.):** Er ist die kleinste Urlaubseinheit. Ganzer wie halber Urlaub
+  zählen dort 0,5 Urlaubstage.
+- **Zeiträume:** Beim Eintragen werden Wochenenden, freie Wochentage und Feiertage ausgelassen.
+  Alle Tage eines Zeitraums teilen eine `blockId`.
+
+### Urlaub
+
+- Der **Anspruch** (Default 30) zählt in Arbeitstagen des Nutzers, nicht in Kalendertagen.
+- **Eintritt mitten im Jahr:** 1/12 des Anspruchs je vollem Beschäftigungsmonat. Bruchteile ab
+  0,5 werden auf volle Tage aufgerundet (§ 5 Abs. 2 BUrlG). Der Wert ist manuell überschreibbar.
+- **Übertrag:**
+  - Der Resturlaub geht ins Folgejahr. Ein negativer Rest wird ebenfalls übertragen.
+  - Der Übertrag ist manuell überschreibbar.
+  - Er wird zuerst verbraucht. Was bis zum Verfallsdatum (Default 31.03.) nicht genommen ist, verfällt.
+  - Ab 42 Tagen vor dem Verfall erscheint ein Hinweis.
+- **Einstieg:** Bereits genommener Urlaub im laufenden Jahr ist erfassbar. Urlaubstage vor dem
+  Stichtag werden nicht zusätzlich gezählt.
+- **Rest** = Anspruch + Übertrag − verfallener Übertrag − genommen − geplant.
+
+## Datenmodell
+
+- Alle Entitäten haben eine UUID als Primärschlüssel, dazu `created_at`/`updated_at` als UTC-Instant
+  und Soft-Delete über `deleted_at`. Die UI blendet gelöschte Einträge aus.
+- **Zeitbuchung:** Beginn und Ende als Instant plus Zeitzone, Typ ARBEIT oder PAUSE, Notiz.
+- **Abwesenheit:** Datum, Typ, Umfang (GANZ/HALB), Stunden (nur Dienstreise/Schulung), Notiz, blockId.
+- **Tagesinfo:** Datum (eindeutig), Homeoffice.
+- **Arbeitszeitmodell:** gültig ab, Minuten je Wochentag. Die Wochenstunden werden daraus abgeleitet.
+- **Jahreskonfig:** Jahr (eindeutig), Urlaubsanspruch und Übertrag (je `null` = berechnen),
+  bereits genommen.
+- **Einstellungen (Room, eine Zeile):** alle fachlichen Werte:
+  - Bundesland, regionale Feiertage, Regel 24./31.12.
+  - Pausenregel, Höchstarbeitszeit, Obergrenze
+  - Startsaldo, Stichtag
+  - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf
+- **DataStore:** Uhrzeit der Erinnerung, Android Auto Backup an/aus.
+
+## Datenbank-Migrationen
+
+1. Entität ändern und `ZeitkontoDatabase.VERSION` erhöhen.
+2. Eine `Migration(n, n+1)` zu `ZeitkontoDatabase.MIGRATIONS` hinzufügen.
+3. Bauen: Das neue Schema landet in `app/schemas/` und wird mit eingecheckt.
+4. `MigrationTest` prüft automatisch alle Pfade von jeder alten Version zur aktuellen.

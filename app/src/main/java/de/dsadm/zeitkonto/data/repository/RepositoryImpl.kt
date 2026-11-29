@@ -1,0 +1,212 @@
+package de.dsadm.zeitkonto.data.repository
+
+import androidx.room.withTransaction
+import de.dsadm.zeitkonto.data.db.TagesinfoEntity
+import de.dsadm.zeitkonto.data.db.JahreskonfigEntity
+import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
+import de.dsadm.zeitkonto.data.db.toDomain
+import de.dsadm.zeitkonto.data.db.toEntity
+import de.dsadm.zeitkonto.domain.model.Abwesenheit
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Einstellungen
+import de.dsadm.zeitkonto.domain.model.Jahreskonfig
+import de.dsadm.zeitkonto.domain.model.Tagesinfo
+import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.model.Zeitbuchung
+import de.dsadm.zeitkonto.domain.rechner.KontoDaten
+import de.dsadm.zeitkonto.domain.rechner.SollRechner
+import de.dsadm.zeitkonto.domain.rechner.ZeitraumPlaner
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.time.Duration
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class ZeitbuchungRepositoryImpl @Inject constructor(
+    private val db: ZeitkontoDatabase,
+    private val zeit: Zeitgeber,
+    private val ids: IdGenerator,
+) : ZeitbuchungRepository {
+    private val dao = db.zeitbuchungDao()
+
+    override val alle: Flow<List<Zeitbuchung>> = dao.beobachteAlle().map { l -> l.map { it.toDomain() } }
+    override val offene: Flow<List<Zeitbuchung>> = dao.beobachteOffene().map { l -> l.map { it.toDomain() } }
+
+    override suspend fun kommen(): StempelErgebnis = db.withTransaction {
+        if (dao.offene().any { it.typ == BuchungsTyp.ARBEIT }) return@withTransaction StempelErgebnis.BereitsAnwesend
+        neu(BuchungsTyp.ARBEIT)
+    }
+
+    override suspend fun pauseStarten(): StempelErgebnis = db.withTransaction {
+        val offen = dao.offene()
+        when {
+            offen.none { it.typ == BuchungsTyp.ARBEIT } -> StempelErgebnis.NichtAnwesend
+            offen.any { it.typ == BuchungsTyp.PAUSE } -> StempelErgebnis.BereitsInPause
+            else -> neu(BuchungsTyp.PAUSE)
+        }
+    }
+
+    override suspend fun pauseBeenden(): StempelErgebnis = db.withTransaction {
+        val pause = dao.offene().firstOrNull { it.typ == BuchungsTyp.PAUSE }
+            ?: return@withTransaction StempelErgebnis.KeinePause
+        val jetzt = zeit.jetzt()
+        val geschlossen = pause.copy(ende = jetzt, updatedAt = jetzt)
+        dao.speichere(geschlossen)
+        StempelErgebnis.Ok(geschlossen.toDomain())
+    }
+
+    override suspend fun gehen(): StempelErgebnis = db.withTransaction {
+        val offen = dao.offene()
+        val arbeit = offen.lastOrNull { it.typ == BuchungsTyp.ARBEIT }
+            ?: return@withTransaction StempelErgebnis.NichtAnwesend
+        val jetzt = zeit.jetzt()
+        offen.filter { it.typ == BuchungsTyp.PAUSE }.forEach { dao.speichere(it.copy(ende = jetzt, updatedAt = jetzt)) }
+        val geschlossen = arbeit.copy(ende = jetzt, updatedAt = jetzt)
+        dao.speichere(geschlossen)
+        StempelErgebnis.Ok(geschlossen.toDomain())
+    }
+
+    override suspend fun speichern(buchung: Zeitbuchung) {
+        val ende = buchung.ende
+        require(ende == null || ende.isAfter(buchung.beginn)) { "Ende muss nach Beginn liegen" }
+        val jetzt = zeit.jetzt()
+        val alt = dao.nachId(buchung.id)
+        dao.speichere(buchung.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt))
+    }
+
+    override suspend fun loeschen(id: String) = dao.loesche(id, zeit.jetzt())
+
+    private suspend fun neu(typ: BuchungsTyp): StempelErgebnis {
+        val jetzt = zeit.jetzt()
+        val buchung = Zeitbuchung(ids.neu(), jetzt, null, zeit.zone(), typ)
+        dao.speichere(buchung.toEntity(jetzt, jetzt))
+        return StempelErgebnis.Ok(buchung)
+    }
+}
+
+@Singleton
+class AbwesenheitRepositoryImpl @Inject constructor(
+    private val db: ZeitkontoDatabase,
+    private val zeit: Zeitgeber,
+    private val ids: IdGenerator,
+) : AbwesenheitRepository {
+    private val dao = db.abwesenheitDao()
+
+    override val alle: Flow<List<Abwesenheit>> = dao.beobachteAlle().map { l -> l.map { it.toDomain() } }
+
+    override suspend fun eintragen(
+        von: LocalDate,
+        bis: LocalDate,
+        typ: AbwesenheitsTyp,
+        umfang: Umfang,
+        stunden: Duration?,
+        notiz: String?,
+    ): List<Abwesenheit> = db.withTransaction {
+        val einstellungen = db.einstellungenDao().lade()?.toDomain()
+            ?: error("Einstellungen fehlen – Einrichtung nicht abgeschlossen")
+        val modelle = db.arbeitszeitmodellDao().beobachteAlle().first().map { it.toDomain() }
+        val tage = ZeitraumPlaner.arbeitstage(von, bis, SollRechner(einstellungen, modelle))
+        val blockId = ids.neu()
+        val jetzt = zeit.jetzt()
+        val neu = tage.map { Abwesenheit(ids.neu(), it, typ, umfang, stunden, notiz, blockId) }
+        dao.speichere(neu.map { it.toEntity(jetzt, jetzt) })
+        neu
+    }
+
+    override suspend fun speichern(abwesenheit: Abwesenheit) {
+        val jetzt = zeit.jetzt()
+        val alt = dao.nachId(abwesenheit.id)
+        dao.speichere(listOf(abwesenheit.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt)))
+    }
+
+    override suspend fun loeschen(id: String) = dao.loesche(id, zeit.jetzt())
+    override suspend fun loescheBlock(blockId: String) = dao.loescheBlock(blockId, zeit.jetzt())
+}
+
+@Singleton
+class KonfigurationRepositoryImpl @Inject constructor(
+    private val db: ZeitkontoDatabase,
+    private val zeit: Zeitgeber,
+    private val ids: IdGenerator,
+) : KonfigurationRepository {
+    override val einstellungen: Flow<Einstellungen?> = db.einstellungenDao().beobachte().map { it?.toDomain() }
+    override val modelle: Flow<List<Arbeitszeitmodell>> =
+        db.arbeitszeitmodellDao().beobachteAlle().map { l -> l.map { it.toDomain() } }
+    override val jahreskonfigs: Flow<List<Jahreskonfig>> =
+        db.jahreskonfigDao().beobachteAlle().map { l -> l.map { it.toDomain() } }
+    override val tagesinfos: Flow<List<Tagesinfo>> =
+        db.tagesinfoDao().beobachteAlle().map { l -> l.map { it.toDomain() } }
+
+    override suspend fun speichereEinstellungen(einstellungen: Einstellungen) {
+        val dao = db.einstellungenDao()
+        val jetzt = zeit.jetzt()
+        val alt = dao.lade()
+        dao.speichere(einstellungen.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt))
+    }
+
+    override suspend fun speichereModell(modell: Arbeitszeitmodell) {
+        val dao = db.arbeitszeitmodellDao()
+        val jetzt = zeit.jetzt()
+        val alt = dao.nachId(modell.id)
+        dao.speichere(modell.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt))
+    }
+
+    override suspend fun loescheModell(id: String) = db.arbeitszeitmodellDao().loesche(id, zeit.jetzt())
+
+    override suspend fun speichereJahreskonfig(konfig: Jahreskonfig) = db.withTransaction {
+        val dao = db.jahreskonfigDao()
+        val jetzt = zeit.jetzt()
+        val alt = dao.nachJahr(konfig.jahr)
+        dao.speichere(
+            JahreskonfigEntity(
+                id = alt?.id ?: ids.neu(),
+                jahr = konfig.jahr,
+                urlaubsanspruch = konfig.urlaubsanspruch,
+                uebertragVorjahr = konfig.uebertragVorjahr,
+                bereitsGenommen = konfig.bereitsGenommen,
+                createdAt = alt?.createdAt ?: jetzt,
+                updatedAt = jetzt,
+                deletedAt = null,
+            ),
+        )
+    }
+
+    override suspend fun setzeHomeoffice(datum: LocalDate, homeoffice: Boolean) = db.withTransaction {
+        val dao = db.tagesinfoDao()
+        val jetzt = zeit.jetzt()
+        val alt = dao.nachDatum(datum)
+        dao.speichere(
+            TagesinfoEntity(
+                id = alt?.id ?: ids.neu(),
+                datum = datum,
+                homeoffice = homeoffice,
+                createdAt = alt?.createdAt ?: jetzt,
+                updatedAt = jetzt,
+                deletedAt = null,
+            ),
+        )
+    }
+}
+
+@Singleton
+class KontoRepositoryImpl @Inject constructor(
+    konfiguration: KonfigurationRepository,
+    buchungen: ZeitbuchungRepository,
+    abwesenheiten: AbwesenheitRepository,
+) : KontoRepository {
+    override val kontoDaten: Flow<KontoDaten?> = combine(
+        konfiguration.einstellungen,
+        konfiguration.modelle,
+        buchungen.alle,
+        abwesenheiten.alle,
+        combine(konfiguration.tagesinfos, konfiguration.jahreskonfigs) { t, j -> t to j },
+    ) { einst, modelle, b, a, (tagesinfos, jahreskonfigs) ->
+        einst?.let { KontoDaten(it, modelle, b, a, tagesinfos, jahreskonfigs) }
+    }
+}

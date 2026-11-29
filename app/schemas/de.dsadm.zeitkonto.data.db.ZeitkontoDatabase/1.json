@@ -1,0 +1,551 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "6aecfa2d56bbbab1c2cc52d5f78001f2",
+    "entities": [
+      {
+        "tableName": "zeitbuchung",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `beginn` INTEGER NOT NULL, `ende` INTEGER, `zeitzone` TEXT NOT NULL, `typ` TEXT NOT NULL, `notiz` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "beginn",
+            "columnName": "beginn",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ende",
+            "columnName": "ende",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "zeitzone",
+            "columnName": "zeitzone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "typ",
+            "columnName": "typ",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notiz",
+            "columnName": "notiz",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_zeitbuchung_beginn",
+            "unique": false,
+            "columnNames": [
+              "beginn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_zeitbuchung_beginn` ON `${TABLE_NAME}` (`beginn`)"
+          },
+          {
+            "name": "index_zeitbuchung_ende",
+            "unique": false,
+            "columnNames": [
+              "ende"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_zeitbuchung_ende` ON `${TABLE_NAME}` (`ende`)"
+          }
+        ]
+      },
+      {
+        "tableName": "abwesenheit",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `datum` TEXT NOT NULL, `typ` TEXT NOT NULL, `umfang` TEXT NOT NULL, `stunden_minuten` INTEGER, `notiz` TEXT, `block_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datum",
+            "columnName": "datum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "typ",
+            "columnName": "typ",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "umfang",
+            "columnName": "umfang",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stundenMinuten",
+            "columnName": "stunden_minuten",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notiz",
+            "columnName": "notiz",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "blockId",
+            "columnName": "block_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_abwesenheit_datum",
+            "unique": false,
+            "columnNames": [
+              "datum"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_abwesenheit_datum` ON `${TABLE_NAME}` (`datum`)"
+          },
+          {
+            "name": "index_abwesenheit_block_id",
+            "unique": false,
+            "columnNames": [
+              "block_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_abwesenheit_block_id` ON `${TABLE_NAME}` (`block_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "tagesinfo",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `datum` TEXT NOT NULL, `homeoffice` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datum",
+            "columnName": "datum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "homeoffice",
+            "columnName": "homeoffice",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tagesinfo_datum",
+            "unique": true,
+            "columnNames": [
+              "datum"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_tagesinfo_datum` ON `${TABLE_NAME}` (`datum`)"
+          }
+        ]
+      },
+      {
+        "tableName": "arbeitszeitmodell",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `gueltig_ab` TEXT NOT NULL, `mo_minuten` INTEGER NOT NULL, `di_minuten` INTEGER NOT NULL, `mi_minuten` INTEGER NOT NULL, `do_minuten` INTEGER NOT NULL, `fr_minuten` INTEGER NOT NULL, `sa_minuten` INTEGER NOT NULL, `so_minuten` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gueltigAb",
+            "columnName": "gueltig_ab",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moMinuten",
+            "columnName": "mo_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diMinuten",
+            "columnName": "di_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "miMinuten",
+            "columnName": "mi_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "doMinuten",
+            "columnName": "do_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "frMinuten",
+            "columnName": "fr_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "saMinuten",
+            "columnName": "sa_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "soMinuten",
+            "columnName": "so_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_arbeitszeitmodell_gueltig_ab",
+            "unique": false,
+            "columnNames": [
+              "gueltig_ab"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_arbeitszeitmodell_gueltig_ab` ON `${TABLE_NAME}` (`gueltig_ab`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jahreskonfig",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `jahr` INTEGER NOT NULL, `urlaubsanspruch` REAL, `uebertrag_vorjahr` REAL, `bereits_genommen` REAL NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jahr",
+            "columnName": "jahr",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urlaubsanspruch",
+            "columnName": "urlaubsanspruch",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "uebertragVorjahr",
+            "columnName": "uebertrag_vorjahr",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "bereitsGenommen",
+            "columnName": "bereits_genommen",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jahreskonfig_jahr",
+            "unique": true,
+            "columnNames": [
+              "jahr"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jahreskonfig_jahr` ON `${TABLE_NAME}` (`jahr`)"
+          }
+        ]
+      },
+      {
+        "tableName": "einstellungen",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bundesland` TEXT NOT NULL, `mariae_himmelfahrt_bayern` INTEGER NOT NULL, `augsburger_friedensfest` INTEGER NOT NULL, `fronleichnam_sachsen_thueringen` INTEGER NOT NULL, `sondertagregel` TEXT NOT NULL, `pausenautomatik` INTEGER NOT NULL, `pause1_ab_minuten` INTEGER NOT NULL, `pause1_minuten` INTEGER NOT NULL, `pause2_ab_minuten` INTEGER NOT NULL, `pause2_minuten` INTEGER NOT NULL, `max_tagesarbeitszeit_minuten` INTEGER NOT NULL, `saldo_obergrenze_minuten` INTEGER, `startsaldo_minuten` INTEGER NOT NULL, `stichtag` TEXT NOT NULL, `urlaubsanspruch_jahr` REAL NOT NULL, `eintrittsdatum` TEXT, `verfall_monat` INTEGER NOT NULL, `verfall_tag` INTEGER NOT NULL, `verfall_hinweis_vorlauf_tage` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bundesland",
+            "columnName": "bundesland",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mariaeHimmelfahrtBayern",
+            "columnName": "mariae_himmelfahrt_bayern",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "augsburgerFriedensfest",
+            "columnName": "augsburger_friedensfest",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fronleichnamSachsenThueringen",
+            "columnName": "fronleichnam_sachsen_thueringen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sondertagregel",
+            "columnName": "sondertagregel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pausenautomatik",
+            "columnName": "pausenautomatik",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pause1AbMinuten",
+            "columnName": "pause1_ab_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pause1Minuten",
+            "columnName": "pause1_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pause2AbMinuten",
+            "columnName": "pause2_ab_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pause2Minuten",
+            "columnName": "pause2_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxTagesarbeitszeitMinuten",
+            "columnName": "max_tagesarbeitszeit_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "saldoObergrenzeMinuten",
+            "columnName": "saldo_obergrenze_minuten",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startsaldoMinuten",
+            "columnName": "startsaldo_minuten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stichtag",
+            "columnName": "stichtag",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "urlaubsanspruchJahr",
+            "columnName": "urlaubsanspruch_jahr",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eintrittsdatum",
+            "columnName": "eintrittsdatum",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verfallMonat",
+            "columnName": "verfall_monat",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verfallTag",
+            "columnName": "verfall_tag",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verfallHinweisVorlaufTage",
+            "columnName": "verfall_hinweis_vorlauf_tage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6aecfa2d56bbbab1c2cc52d5f78001f2')"
+    ]
+  }
+}
