@@ -15,7 +15,7 @@ Urlaub und Abwesenheiten.
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 | Projekt-Setup, Datenmodell, Domain-Schicht + Tests, Room, Repositories | ✅ |
-| 2 | Screens Heute, Zeitkonto, Urlaub | offen |
+| 2 | Screens Heute, Zeitkonto, Urlaub | ✅ |
 | 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | offen |
 | 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | offen |
 | 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | offen |
@@ -31,6 +31,9 @@ Urlaub und Abwesenheiten.
 - `java.time` für alle Zeitberechnungen
 - Gradle Kotlin DSL mit Version Catalog (`gradle/libs.versions.toml`)
 - minSdk 26, compileSdk 37.2, targetSdk 37
+- Das Domain-Modul wird gegen die JDK-8-API kompiliert (`-Xjdk-release=1.8`). Das entspricht
+  `java.time` auf Android 8. Neuere Methoden wie `Duration.toSeconds()` fallen so schon beim
+  Kompilieren auf und nicht erst als Absturz auf alten Geräten.
 
 ### Module und Pakete
 
@@ -45,7 +48,34 @@ app/      Android-App
   data/prefs/      DataStore
   di/              Hilt-Module
   ui/              Compose-UI, Theme, ViewModels
+    heute/ zeitkonto/ urlaub/   je ViewModel (UiState) + zustandsloser Screen + Route
+    abwesenheit/               gemeinsamer Dialog „Abwesenheit eintragen“ / „Gleittag planen“
+    navigation/                Bottom Navigation, Menü, NavHost
+    common/                    Formatierung (h:mm, Tage, Datum), Ticker für Live-Anzeigen
 ```
+
+Die Composables enthalten keine Fachlogik. Sie zeigen den UiState an und melden Aktionen an das
+ViewModel. Berechnet wird ausschließlich in der Domain, aufbereitet im ViewModel.
+
+## Screens
+
+- **Heute:**
+  - große Ist-Anzeige mit Soll und Fortschrittsbalken, Tagessaldo, voraussichtliche Gehen-Zeit
+    (mit noch fälliger Pause)
+  - Knöpfe Kommen / Pause / Gehen, Homeoffice-Schalter, Liste der heutigen Buchungen
+  - Hinweise bei mehr als 10 h und bei offenen Buchungen vom Vortag
+- **Zeitkonto:**
+  - Saldo live inklusive heute und Stand Ende gestern, umgerechnet in Gleittage, Obergrenzen-Warnung
+  - Wochenübersicht der letzten 12 KW, aufklappbar bis auf Tagesebene
+  - „Gleittag planen“
+- **Urlaub:**
+  - Jahresauswahl; Rest, Anspruch, Übertrag, verfallen, genommen, geplant; Verfallshinweis
+  - Liste der Abwesenheitsblöcke mit Löschen
+  - Abwesenheit für einen Zeitraum eintragen, mit Vorschau der Arbeitstage und Urlaubstage
+- **Kalender** und **Einstellungen:** Platzhalter, folgen in Phase 3.
+
+Bis zum Einrichtungsassistenten (Phase 3) legt die App beim ersten Start Default-Werte an:
+40 h, Mo–Fr, Baden-Württemberg, Stichtag = Tag des ersten Starts.
 
 ## Build
 
@@ -54,7 +84,7 @@ Den SDK-Pfad in `local.properties` eintragen (`sdk.dir=…`) oder `ANDROID_HOME`
 
 ```bash
 ./gradlew :domain:test            # Domain-Unit-Tests (JUnit 6)
-./gradlew :app:testDebugUnitTest  # Room-/Repository-/Migrationstests (Robolectric)
+./gradlew :app:testDebugUnitTest  # Room-, Repository-, Migrations-, ViewModel- und Compose-Tests (Robolectric)
 ./gradlew test                    # alle Unit-Tests
 ./gradlew assembleDebug           # Debug-APK: app/build/outputs/apk/debug/
 ```

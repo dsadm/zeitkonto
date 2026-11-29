@@ -1,0 +1,85 @@
+package de.dsadm.zeitkonto.ui.abwesenheit
+
+import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import java.time.Duration
+import java.time.LocalDate
+
+enum class FormularFehler { KEIN_ZEITRAUM, ENDE_VOR_BEGINN, KEINE_ARBEITSTAGE, STUNDEN_UNGUELTIG }
+
+data class AbwesenheitVorschau(
+    /** Anzahl der Tage, die eingetragen werden (ohne Wochenenden, freie Tage, Feiertage). */
+    val arbeitstage: Int,
+    /** Verbrauchte Urlaubstage (nur bei URLAUB). */
+    val urlaubstage: Double,
+    /** Summe des Solls dieser Tage (z. B. Wirkung eines Gleittags auf den Saldo). */
+    val soll: Duration,
+)
+
+/** Zustand des Dialogs „Abwesenheit eintragen“ bzw. „Gleittag planen“. */
+data class AbwesenheitFormular(
+    val typ: AbwesenheitsTyp,
+    val von: LocalDate? = null,
+    val bis: LocalDate? = null,
+    val umfang: Umfang = Umfang.GANZ,
+    val stundenText: String = "",
+    val notiz: String = "",
+    /** false: Typ ist fest vorgegeben (z. B. „Gleittag planen“). */
+    val typWaehlbar: Boolean = true,
+    val vorschau: AbwesenheitVorschau? = null,
+    val fehler: FormularFehler? = null,
+) {
+    val stundenErfassbar: Boolean get() = typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT
+    val speicherbar: Boolean get() = fehler == null && vorschau != null && vorschau.arbeitstage > 0
+}
+
+/** Reine Logik des Formulars: Validierung, Vorschau und Speichern. */
+object AbwesenheitFormularLogik {
+
+    fun aktualisiere(formular: AbwesenheitFormular, konto: Zeitkonto?): AbwesenheitFormular {
+        val von = formular.von
+        val bis = formular.bis ?: von
+        val stundenOk = !formular.stundenErfassbar || runCatching { Formatierung.parseStunden(formular.stundenText) }.isSuccess
+        val fehler = when {
+            von == null || bis == null -> FormularFehler.KEIN_ZEITRAUM
+            bis.isBefore(von) -> FormularFehler.ENDE_VOR_BEGINN
+            !stundenOk -> FormularFehler.STUNDEN_UNGUELTIG
+            else -> null
+        }
+        if (konto == null || von == null || bis == null || bis.isBefore(von)) {
+            return formular.copy(vorschau = null, fehler = fehler)
+        }
+        val tage = konto.arbeitstageImZeitraum(von, bis)
+        val sollRechner = konto.sollRechner
+        var urlaub = 0.0
+        var soll = Duration.ZERO
+        for (tag in tage) {
+            val s = sollRechner.soll(tag)
+            val anteil = if (s.halberTag) 1.0 else formular.umfang.faktor
+            soll += s.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
+            if (formular.typ.verbrauchtUrlaub) urlaub += if (s.halberTag) 0.5 else formular.umfang.faktor
+        }
+        return formular.copy(
+            vorschau = AbwesenheitVorschau(tage.size, urlaub, soll),
+            fehler = fehler ?: if (tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
+        )
+    }
+
+    /** Speichert das Formular; gibt die Anzahl angelegter Tage zurück. */
+    suspend fun speichere(formular: AbwesenheitFormular, repository: AbwesenheitRepository): Int {
+        check(formular.speicherbar) { "Formular ist nicht speicherbar" }
+        val von = formular.von!!
+        val stunden = if (formular.stundenErfassbar) Formatierung.parseStunden(formular.stundenText) else null
+        return repository.eintragen(
+            von = von,
+            bis = formular.bis ?: von,
+            typ = formular.typ,
+            umfang = formular.umfang,
+            stunden = stunden,
+            notiz = formular.notiz.trim().ifEmpty { null },
+        ).size
+    }
+}

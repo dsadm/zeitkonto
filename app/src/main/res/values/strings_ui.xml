@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation -->
+    <string name="nav_heute">Heute</string>
+    <string name="nav_zeitkonto">Zeitkonto</string>
+    <string name="nav_urlaub">Urlaub</string>
+    <string name="nav_kalender">Kalender</string>
+    <string name="menue_einstellungen">Einstellungen</string>
+    <string name="menue_mehr">Weitere Optionen</string>
+    <string name="zurueck">Zurück</string>
+
+    <!-- Allgemein -->
+    <string name="speichern">Speichern</string>
+    <string name="abbrechen">Abbrechen</string>
+    <string name="loeschen">Löschen</string>
+    <string name="ok">OK</string>
+
+    <!-- Heute -->
+    <string name="heute_ist_von_soll">von %1$s Soll</string>
+    <string name="heute_kommen">Kommen</string>
+    <string name="heute_pause">Pause</string>
+    <string name="heute_pause_beenden">Pause beenden</string>
+    <string name="heute_gehen">Gehen</string>
+    <string name="heute_gehen_um">Tagessoll erreicht um %1$s</string>
+    <string name="heute_soll_erreicht">Tagessoll erreicht</string>
+    <string name="heute_tagessaldo">Tagessaldo %1$s</string>
+    <string name="heute_pause_info">Pause %1$s, davon %2$s automatisch</string>
+    <string name="heute_pause_info_ohne_auto">Pause %1$s</string>
+    <string name="heute_homeoffice">Homeoffice</string>
+    <string name="heute_buchungen">Buchungen heute</string>
+    <string name="heute_keine_buchungen">Noch keine Buchungen</string>
+    <string name="heute_status_nicht_anwesend">Nicht eingestempelt</string>
+    <string name="heute_status_arbeitet">Eingestempelt</string>
+    <string name="heute_status_pause">In Pause</string>
+    <string name="heute_feiertag">Feiertag: %1$s</string>
+    <string name="heute_abwesenheit_halb">%1$s (halber Tag)</string>
+    <string name="heute_warnung_hoechst">Mehr als %1$s Arbeitszeit heute</string>
+    <string name="heute_warnung_abwesenheit">Gearbeitet an einem Abwesenheitstag – die Zeit wird zusätzlich gutgeschrieben</string>
+    <string name="heute_vergessen">Offene Buchung vom %1$s – Ausstempeln vergessen? Bitte im Kalender korrigieren.</string>
+    <string name="buchung_arbeit">Arbeit</string>
+    <string name="buchung_pause">Pause</string>
+    <string name="buchung_laeuft">läuft</string>
+    <string name="buchung_zeitraum">%1$s – %2$s</string>
+    <string name="meldung_bereits_anwesend">Du bist bereits eingestempelt.</string>
+    <string name="meldung_nicht_anwesend">Du bist nicht eingestempelt.</string>
+    <string name="meldung_bereits_in_pause">Die Pause läuft bereits.</string>
+    <string name="meldung_keine_pause">Es läuft keine Pause.</string>
+
+    <!-- Zeitkonto -->
+    <string name="zk_saldo">Saldo</string>
+    <string name="zk_gleittage">≈ %1$s Gleittage</string>
+    <string name="zk_vortag">Stand Ende gestern: %1$s</string>
+    <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
+    <string name="zk_wochen">Wochenübersicht</string>
+    <string name="zk_kw">KW %1$d</string>
+    <string name="zk_soll_ist">Soll %1$s · Ist %2$s</string>
+    <string name="zk_gleittag_planen">Gleittag planen</string>
+    <string name="zk_keine_wochen">Noch keine Daten seit dem Stichtag</string>
+
+    <!-- Urlaub -->
+    <string name="url_jahr">Urlaub %1$d</string>
+    <string name="url_vorjahr">Vorjahr</string>
+    <string name="url_folgejahr">Folgejahr</string>
+    <string name="url_anspruch">Anspruch</string>
+    <string name="url_uebertrag">Übertrag</string>
+    <string name="url_verfallen">Verfallen</string>
+    <string name="url_genommen">Genommen</string>
+    <string name="url_geplant">Geplant</string>
+    <string name="url_rest">Rest</string>
+    <string name="url_verfall_droht">%1$s Tage Übertrag verfallen am %2$s, wenn sie nicht vorher genommen werden.</string>
+    <string name="url_abwesenheiten">Abwesenheiten</string>
+    <string name="url_keine">Keine Abwesenheiten eingetragen</string>
+    <string name="url_eintragen">Abwesenheit eintragen</string>
+    <string name="url_urlaubstage">%1$s Urlaubstage</string>
+    <string name="url_markierung_geplant">geplant</string>
+    <string name="url_loeschen_titel">Abwesenheit löschen?</string>
+    <string name="url_loeschen_text">%1$s, %2$s wird gelöscht.</string>
+    <plurals name="tage">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+
+    <!-- Formular Abwesenheit -->
+    <string name="abw_titel_eintragen">Abwesenheit eintragen</string>
+    <string name="abw_titel_gleittag">Gleittag planen</string>
+    <string name="abw_art">Art</string>
+    <string name="abw_zeitraum">Zeitraum</string>
+    <string name="abw_zeitraum_waehlen">Zeitraum wählen</string>
+    <string name="abw_umfang">Umfang</string>
+    <string name="abw_stunden">Stunden (leer = Tagessoll)</string>
+    <string name="abw_notiz">Notiz</string>
+    <string name="abw_vorschau_urlaub">Verbraucht %1$s Urlaubstage</string>
+    <string name="abw_vorschau_saldo">Wirkung auf den Saldo: %1$s</string>
+    <string name="abw_hinweis_auslassen">Wochenenden, freie Tage und Feiertage werden ausgelassen.</string>
+    <plurals name="abw_vorschau_tage">
+        <item quantity="one">%d Arbeitstag wird eingetragen</item>
+        <item quantity="other">%d Arbeitstage werden eingetragen</item>
+    </plurals>
+    <string name="fehler_kein_zeitraum">Bitte einen Zeitraum wählen.</string>
+    <string name="fehler_ende_vor_beginn">Das Ende liegt vor dem Beginn.</string>
+    <string name="fehler_keine_arbeitstage">Der Zeitraum enthält keinen Arbeitstag.</string>
+    <string name="fehler_stunden">Stunden bitte als 7,5 oder 7:30 eingeben.</string>
+
+    <!-- Platzhalter für spätere Phasen -->
+    <string name="kalender_folgt">Kalender und Bearbeitung folgen in Phase 3.</string>
+    <string name="einstellungen_folgt">Einstellungen und Einrichtungsassistent folgen in Phase 3.</string>
+</resources>

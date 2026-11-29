@@ -1,0 +1,155 @@
+package de.dsadm.zeitkonto.ui.zeitkonto
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.data.repository.KontoRepository
+import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.rechner.KontoDaten
+import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
+import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
+import de.dsadm.zeitkonto.ui.common.ticker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import javax.inject.Inject
+
+data class TagZeile(
+    val datum: LocalDate,
+    val soll: Duration,
+    val ist: Duration,
+    val saldo: Duration,
+    val feiertag: FeiertagArt?,
+    val abwesenheit: AbwesenheitsTyp?,
+    val homeoffice: Boolean,
+)
+
+data class WocheZeile(
+    val jahr: Int,
+    val kw: Int,
+    val von: LocalDate,
+    val bis: LocalDate,
+    val soll: Duration,
+    val ist: Duration,
+    val saldo: Duration,
+    val tage: List<TagZeile>,
+)
+
+data class ZeitkontoUiState(
+    val laden: Boolean = true,
+    /** Saldo inklusive des laufenden Tages (live). */
+    val saldo: Duration = Duration.ZERO,
+    /** Saldo zum Ende des Vortags. */
+    val saldoVortag: Duration = Duration.ZERO,
+    val gleittage: Double = 0.0,
+    val obergrenze: Duration? = null,
+    val obergrenzeUeberschritten: Boolean = false,
+    val wochen: List<WocheZeile> = emptyList(),
+    val formular: AbwesenheitFormular? = null,
+)
+
+@HiltViewModel
+class ZeitkontoViewModel @Inject constructor(
+    kontoRepository: KontoRepository,
+    private val abwesenheiten: AbwesenheitRepository,
+    private val zeit: Zeitgeber,
+) : ViewModel() {
+
+    private val konto: StateFlow<Zeitkonto?> = kontoRepository.kontoDaten.filterNotNull()
+        .map { Zeitkonto(it) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val formular = MutableStateFlow<AbwesenheitFormular?>(null)
+
+    val uiState: StateFlow<ZeitkontoUiState> =
+        combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit, 60_000), formular) { daten, jetzt, f ->
+            berechne(daten, jetzt).copy(formular = f)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZeitkontoUiState())
+
+    private fun berechne(daten: KontoDaten, jetzt: Instant): ZeitkontoUiState {
+        val heute = jetzt.atZone(zeit.zone()).toLocalDate()
+        val k = Zeitkonto(daten)
+        val stand = k.saldo(heute, jetzt)
+        val vortag = k.saldo(heute.minusDays(1))
+        val stichtag = daten.einstellungen.stichtag
+        val ab = maxOf(stichtag, heute.minusWeeks(WOCHEN_ANZAHL - 1L))
+        val wochen = if (heute.isBefore(stichtag)) {
+            emptyList()
+        } else {
+            k.wochen(ab, heute, jetzt).mapNotNull { w ->
+                val tage = w.tage.filter { !it.datum.isAfter(heute) && !it.datum.isBefore(stichtag) }
+                if (tage.isEmpty()) return@mapNotNull null
+                val soll = tage.fold(Duration.ZERO) { a, t -> a + t.soll.soll }
+                val ist = tage.fold(Duration.ZERO) { a, t -> a + t.ist }
+                WocheZeile(
+                    jahr = w.jahr,
+                    kw = w.kw,
+                    von = tage.first().datum,
+                    bis = tage.last().datum,
+                    soll = soll,
+                    ist = ist,
+                    saldo = ist - soll,
+                    tage = tage.map {
+                        TagZeile(it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice)
+                    },
+                )
+            }.reversed()
+        }
+        return ZeitkontoUiState(
+            laden = false,
+            saldo = stand.saldo,
+            saldoVortag = vortag.saldo,
+            gleittage = stand.gleittage,
+            obergrenze = daten.einstellungen.saldoObergrenze,
+            obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
+            wochen = wochen,
+        )
+    }
+
+    fun gleittagPlanen() {
+        val morgen = zeit.heute().plusDays(1)
+        formular.value = AbwesenheitFormularLogik.aktualisiere(
+            AbwesenheitFormular(typ = AbwesenheitsTyp.GLEITTAG, von = morgen, bis = morgen, typWaehlbar = false),
+            konto.value,
+        )
+    }
+
+    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
+        formular.update { f -> f?.let { AbwesenheitFormularLogik.aktualisiere(aenderung(it), konto.value) } }
+    }
+
+    fun formularSchliessen() {
+        formular.value = null
+    }
+
+    fun formularSpeichern() {
+        val f = formular.value ?: return
+        if (!f.speicherbar) return
+        viewModelScope.launch {
+            AbwesenheitFormularLogik.speichere(f, abwesenheiten)
+            formular.value = null
+        }
+    }
+
+    companion object {
+        const val WOCHEN_ANZAHL = 12
+    }
+}

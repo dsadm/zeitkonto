@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Zeitkonto</string>
-    <string name="platzhalter_phase1">Zeitkonto – Datenbasis bereit</string>
 
     <!-- Bundesländer -->
     <string name="bl_baden_wuerttemberg">Baden-Württemberg</string>

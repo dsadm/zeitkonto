@@ -1,0 +1,180 @@
+package de.dsadm.zeitkonto.ui
+
+import com.google.common.truth.Truth.assertThat
+import de.dsadm.zeitkonto.data.BERLIN
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Zeitbuchung
+import de.dsadm.zeitkonto.domain.rechner.StempelStatus
+import de.dsadm.zeitkonto.ui.heute.HeuteMeldung
+import de.dsadm.zeitkonto.ui.heute.HeuteViewModel
+import de.dsadm.zeitkonto.ui.urlaub.UrlaubViewModel
+import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+
+@RunWith(RobolectricTestRunner::class)
+class HeuteViewModelTest : ViewModelTestBasis() {
+
+    private fun vm() = HeuteViewModel(konto, buchungen, konfig, zeit)
+
+    @Test
+    fun `Startzustand am Arbeitstag`() {
+        val s = vm().uiState.warteAuf { !it.laden }
+        assertThat(s.datum).isEqualTo(LocalDate.of(2026, 11, 25))
+        assertThat(s.soll).isEqualTo(Duration.ofHours(8))
+        assertThat(s.ist).isEqualTo(Duration.ZERO)
+        assertThat(s.status).isEqualTo(StempelStatus.NICHT_ANWESEND)
+        assertThat(s.kommenMoeglich).isTrue()
+        assertThat(s.gehenMoeglich).isFalse()
+    }
+
+    @Test
+    fun `Live-Zeit, Fortschritt und voraussichtliches Gehen`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b1", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 12)
+        val s = vm().uiState.warteAuf { !it.laden }
+        assertThat(s.status).isEqualTo(StempelStatus.ARBEITET)
+        assertThat(s.ist).isEqualTo(Duration.ofHours(4))
+        assertThat(s.fortschritt).isWithin(0.001f).of(0.5f)
+        assertThat(s.gehenUm).isEqualTo(LocalTime.of(16, 30))
+        assertThat(s.buchungen.single().laeuft).isTrue()
+    }
+
+    @Test
+    fun `Kommen, Pause, Gehen ueber das ViewModel`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.kommen()
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 12)
+        vm.pause()
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        zeit.aktuell = um(25, 12, 30)
+        vm.pause()
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 17)
+        vm.gehen()
+        val s = vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND && it.buchungen.size == 2 }
+        assertThat(s.ist).isEqualTo(Duration.ofMinutes(510)) // 9 h – 30 min Pause
+        assertThat(s.tagessaldo).isEqualTo(Duration.ofMinutes(30))
+    }
+
+    @Test
+    fun `Fehlermeldung beim Gehen ohne Kommen`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.gehen()
+        val meldung = runBlocking { withTimeout(10_000) { vm.meldungen.first() } }
+        assertThat(meldung).isEqualTo(HeuteMeldung.NICHT_ANWESEND)
+    }
+
+    @Test
+    fun `Homeoffice umschalten`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.setzeHomeoffice(true)
+        assertThat(vm.uiState.warteAuf { it.homeoffice }.homeoffice).isTrue()
+    }
+
+    @Test
+    fun `Offene Buchung vom Vortag wird gemeldet`() {
+        blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        val s = vm().uiState.warteAuf { !it.laden }
+        assertThat(s.vergesseneTage).containsExactly(LocalDate.of(2026, 11, 24))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class ZeitkontoViewModelTest : ViewModelTestBasis() {
+
+    private fun vm() = ZeitkontoViewModel(konto, abwesenheiten, zeit)
+
+    @Test
+    fun `Saldo und Wochenuebersicht seit Stichtag`() {
+        blockierend {
+            konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = LocalDate.of(2026, 11, 23), startsaldo = Duration.ofHours(10)))
+            val modell = konfig.modelle.first().single()
+            konfig.speichereModell(modell.copy(gueltigAb = LocalDate.of(2026, 11, 1)))
+            buchungen.speichern(Zeitbuchung("b1", um(23, 8), um(23, 18), BERLIN, BuchungsTyp.ARBEIT)) // 9:15 netto
+        }
+        zeit.aktuell = um(25, 20)
+        val s = vm().uiState.warteAuf { !it.laden }
+        // Start 10:00; 23.: +1:15; 24.: -8:00; 25.: -8:00 (ohne Buchung)
+        assertThat(s.saldoVortag).isEqualTo(Duration.ofMinutes(195))
+        assertThat(s.saldo).isEqualTo(Duration.ofMinutes(-285))
+        assertThat(s.gleittage).isWithin(0.001).of(-285.0 / 480.0)
+        assertThat(s.wochen).hasSize(1)
+        assertThat(s.wochen.single().kw).isEqualTo(48)
+        assertThat(s.wochen.single().tage.map { it.datum.dayOfMonth }).containsExactly(23, 24, 25).inOrder()
+    }
+
+    @Test
+    fun `Gleittag planen und speichern`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.gleittagPlanen()
+        val f = vm.uiState.warteAuf { it.formular != null }.formular!!
+        assertThat(f.typ).isEqualTo(AbwesenheitsTyp.GLEITTAG)
+        assertThat(f.von).isEqualTo(LocalDate.of(2026, 11, 26))
+        assertThat(f.vorschau?.soll).isEqualTo(Duration.ofHours(8))
+        vm.formularSpeichern()
+        vm.uiState.warteAuf { it.formular == null }
+        val gespeichert = runBlocking { abwesenheiten.alle.first() }
+        assertThat(gespeichert.map { it.typ to it.datum }).containsExactly(AbwesenheitsTyp.GLEITTAG to LocalDate.of(2026, 11, 26))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class UrlaubViewModelTest : ViewModelTestBasis() {
+
+    private fun vm() = UrlaubViewModel(konto, abwesenheiten, zeit)
+
+    @Test
+    fun `Urlaub eintragen, anzeigen und loeschen`() {
+        val vm = vm()
+        val start = vm.uiState.warteAuf { !it.laden }
+        assertThat(start.jahr).isEqualTo(2026)
+        assertThat(start.konto?.rest).isEqualTo(30.0)
+        assertThat(start.vorjahrMoeglich).isFalse()
+
+        vm.abwesenheitEintragen()
+        vm.formularAendern { it.copy(von = LocalDate.of(2026, 12, 14), bis = LocalDate.of(2026, 12, 18)) }
+        val f = vm.uiState.warteAuf { it.formular?.vorschau != null }.formular!!
+        assertThat(f.vorschau?.urlaubstage).isEqualTo(5.0)
+        vm.formularSpeichern()
+
+        val s = vm.uiState.warteAuf { it.bloecke.isNotEmpty() && it.formular == null }
+        val block = s.bloecke.single()
+        assertThat(block.anzahlTage).isEqualTo(5)
+        assertThat(block.urlaubstage).isEqualTo(5.0)
+        assertThat(block.inZukunft).isTrue()
+        assertThat(s.konto?.geplant).isEqualTo(5.0)
+        assertThat(s.konto?.rest).isEqualTo(25.0)
+
+        vm.loeschenAnfragen(block)
+        vm.uiState.warteAuf { it.loeschenBestaetigen != null }
+        vm.loeschenBestaetigen()
+        val nachher = vm.uiState.warteAuf { it.bloecke.isEmpty() && it.loeschenBestaetigen == null }
+        assertThat(nachher.konto?.rest).isEqualTo(30.0)
+    }
+
+    @Test
+    fun `Jahreswechsel in der Anzeige`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.folgejahr()
+        val s = vm.uiState.warteAuf { it.jahr == 2027 }
+        assertThat(s.vorjahrMoeglich).isTrue()
+        assertThat(s.konto?.uebertrag).isEqualTo(30.0) // nichts genommen
+        vm.vorjahr()
+        assertThat(vm.uiState.warteAuf { it.jahr == 2026 }.jahr).isEqualTo(2026)
+    }
+}
