@@ -1,6 +1,17 @@
 package de.dsadm.zeitkonto.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import de.dsadm.zeitkonto.R
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -76,5 +87,16 @@ fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: 
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
             color = if (farbe == Color.Unspecified) MaterialTheme.colorScheme.onSurface else farbe,
         )
+    }
+}
+
+/** App-Logo wie im Launcher: Vordergrund des Adaptive Icons (108 dp, sichtbar 72 dp) auf Graphit. */
+@Composable
+fun AppLogo(groesse: Dp = 72.dp) {
+    Box(
+        Modifier.size(groesse).clip(MaterialTheme.shapes.large).background(colorResource(R.color.ic_launcher_background)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(groesse * 1.5f))
     }
 }

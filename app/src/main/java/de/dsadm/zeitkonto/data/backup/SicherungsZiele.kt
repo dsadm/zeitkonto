@@ -31,7 +31,7 @@ interface SicherungsZiel {
 }
 
 /** Gründe für Sicherungsfehler; die Texte liefert die UI aus strings.xml. */
-enum class FehlerGrund { KEIN_ZUGRIFF, NICHT_ERREICHBAR, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNBEKANNT }
+enum class FehlerGrund { KEIN_ZUGRIFF, NICHT_ERREICHBAR, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS, UNBEKANNT }
 
 class SicherungsFehler(val grund: FehlerGrund, val detail: String? = null, cause: Throwable? = null) :
     IOException(listOfNotNull(grund.name, detail).joinToString(": "), cause)
@@ -53,6 +53,29 @@ data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
             return FehlerInfo(grund, teile.getOrNull(1) ?: if (grund == FehlerGrund.UNBEKANNT) text else null)
         }
     }
+}
+
+/** Obergrenze für gelesene Dateien und Server-Antworten (Schutz vor Speicherüberlauf). */
+const val MAX_DATEI_BYTES = 20 * 1024 * 1024
+
+/** Liest höchstens [max] Bytes; größere Dateien werden mit [FehlerGrund.ZU_GROSS] abgelehnt. */
+fun java.io.InputStream.lesenBegrenzt(max: Int = MAX_DATEI_BYTES): ByteArray {
+    val puffer = java.io.ByteArrayOutputStream()
+    val block = ByteArray(64 * 1024)
+    var gesamt = 0L
+    while (true) {
+        val n = read(block)
+        if (n < 0) break
+        gesamt += n
+        if (gesamt > max) throw SicherungsFehler(FehlerGrund.ZU_GROSS, "${max / (1024 * 1024)} MB")
+        puffer.write(block, 0, n)
+    }
+    return puffer.toByteArray()
+}
+
+/** Nur verschlüsselte WebDAV-Verbindungen; Zugangsdaten gehen nie im Klartext über das Netz. */
+fun pruefeHttps(url: String) {
+    if (!url.trim().startsWith("https://", ignoreCase = true)) throw SicherungsFehler(FehlerGrund.UNSICHER)
 }
 
 /** Dateinamen: zeitkonto-YYYYMMDD-HHMMSS-<geraet>.json (Zeit in UTC). */
@@ -114,7 +137,7 @@ class SafZiel(private val context: Context, private val ordnerUri: Uri) : Sicher
 
     override suspend fun lesen(name: String): ByteArray = withContext(Dispatchers.IO) {
         val datei = ordner().findFile(name) ?: throw SicherungsFehler(FehlerGrund.DATEI, name)
-        context.contentResolver.openInputStream(datei.uri)?.use { it.readBytes() } ?: throw SicherungsFehler(FehlerGrund.DATEI)
+        context.contentResolver.openInputStream(datei.uri)?.use { it.lesenBegrenzt() } ?: throw SicherungsFehler(FehlerGrund.DATEI)
     }
 
     override suspend fun loeschen(name: String) {
@@ -172,12 +195,12 @@ class WebDavZiel(
     override suspend fun auflisten(): List<String> = ausfuehren(propfind(basis, tiefe = 1)) { r ->
         if (r.code == 404) return@ausfuehren emptyList()
         pruefe(r)
-        hrefs(r.body.string()).mapNotNull { href -> href.trimEnd('/').substringAfterLast('/').let(::dekodiere) }
+        hrefs(r.body.byteStream().lesenBegrenzt().toString(Charsets.UTF_8)).mapNotNull { href -> href.trimEnd('/').substringAfterLast('/').let(::dekodiere) }
             .filter(BackupDateiname::istBackup)
     }
 
     override suspend fun lesen(name: String): ByteArray =
-        ausfuehren(anfrage(datei(name)).get().build()) { r -> pruefe(r); r.body.bytes() }
+        ausfuehren(anfrage(datei(name)).get().build()) { r -> pruefe(r); r.body.byteStream().lesenBegrenzt() }
 
     override suspend fun loeschen(name: String) {
         ausfuehren(anfrage(datei(name)).delete().build()) { r -> pruefe(r, 404) }

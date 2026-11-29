@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.zeitkonto.data.backup.SicherungsAnlass
 import de.dsadm.zeitkonto.data.backup.SicherungsDienst
+import de.dsadm.zeitkonto.data.backup.lesenBegrenzt
 import de.dsadm.zeitkonto.data.db.ZeitbuchungEntity
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.repository.IdGenerator
@@ -148,7 +149,7 @@ class WorkingHoursImport @Inject constructor(
     private val ids: IdGenerator,
 ) {
     suspend fun lesen(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        context.contentResolver.openInputStream(uri)?.use { it.lesenBegrenzt() }
             ?: throw IOException("Datei konnte nicht gelesen werden")
     }
 

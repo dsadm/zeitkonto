@@ -66,13 +66,17 @@ open class SicherungsZielFabrik @Inject constructor(
         ZielTyp.ORDNER -> k.ordnerUri?.let { SafZiel(context, it.toUri()) }
         ZielTyp.WEBDAV -> {
             val url = k.webdavUrl ?: return null
+            pruefeHttps(url) // auch für früher gespeicherte http-Adressen
             val passwort = k.webdavPasswortGeheim?.let { geheimnisse.entschluesseln(it) }?.toString(Charsets.UTF_8)
                 ?: throw SicherungsFehler(FehlerGrund.WEBDAV_PASSWORT)
             WebDavZiel(url, k.webdavBenutzer.orEmpty(), passwort, client)
         }
     }
 
-    open fun webDav(url: String, benutzer: String, passwort: String) = WebDavZiel(url, benutzer, passwort, client)
+    open fun webDav(url: String, benutzer: String, passwort: String): WebDavZiel {
+        pruefeHttps(url)
+        return WebDavZiel(url, benutzer, passwort, client)
+    }
 
     open fun lokal(): SicherungsZiel = LokalesZiel(File(context.filesDir, "sicherheitskopien"))
 }

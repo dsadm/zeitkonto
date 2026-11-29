@@ -51,9 +51,7 @@ data class WebDavFormular(
     val testet: Boolean = false,
     val urlUngueltig: Boolean = false,
     val fehler: FehlerInfo? = null,
-) {
-    val unsicher: Boolean get() = url.trim().startsWith("http://", ignoreCase = true)
-}
+)
 
 enum class PasswortFehler { ZU_KURZ, UNGLEICH }
 
@@ -147,7 +145,7 @@ class SicherungViewModel @Inject constructor(
     fun webDavSpeichern(passwort: String) {
         val f = lokal.value.webdav ?: return
         val url = f.url.trim()
-        if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) {
+        if (!url.startsWith("https://", true)) {
             lokal.update { it.copy(webdav = f.copy(urlUngueltig = true)) }
             return
         }

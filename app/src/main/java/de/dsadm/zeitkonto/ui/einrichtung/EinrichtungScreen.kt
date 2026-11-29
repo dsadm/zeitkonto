@@ -55,6 +55,7 @@ import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.einstellungen.RegionaleFeiertageSchalter
 import java.time.DayOfWeek
+import de.dsadm.zeitkonto.ui.common.AppLogo
 import de.dsadm.zeitkonto.ui.common.Flaeche
 
 @Composable
@@ -131,27 +132,12 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
 
 @Composable
 private fun Willkommen() {
-    Logo()
+    AppLogo()
     Text(stringResource(R.string.einr_willkommen_titel), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.einr_willkommen_text))
     Flaeche { Text(stringResource(R.string.ueber_hinweis_privat), modifier = Modifier.padding(16.dp)) }
 }
 
-/** App-Logo wie im Launcher: Vordergrund des Adaptive Icons auf Graphit, mittig beschnitten. */
-@Composable
-private fun Logo() {
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(72.dp).clip(MaterialTheme.shapes.large)
-            .background(androidx.compose.ui.res.colorResource(R.color.ic_launcher_background)),
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier.requiredSize(108.dp),
-        )
-    }
-}
 
 @Composable
 private fun Fehler(sichtbar: Boolean, text: Int) {

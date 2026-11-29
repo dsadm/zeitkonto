@@ -114,6 +114,14 @@ class Benachrichtigungen @Inject constructor(
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, KANAL_ERINNERUNG)
+                    .setSmallIcon(R.drawable.ic_stat_zeitkonto)
+                    .setContentTitle(context.getString(R.string.app_name))
+                    .setContentText(context.getString(R.string.benachrichtigung_oeffentlich))
+                    .build(),
+            )
             .build()
         try {
             NotificationManagerCompat.from(context).notify(ID_VERGESSEN, benachrichtigung)

@@ -44,11 +44,12 @@
     <string name="sich_webdav_url_hinweis">z. B. https://nas.local:5006/home/zeitkonto</string>
     <string name="sich_webdav_benutzer">Benutzer</string>
     <string name="sich_webdav_passwort">Passwort</string>
-    <string name="sich_webdav_unsicher">Ohne https werden Daten und Passwort unverschlüsselt übertragen.</string>
     <string name="sich_webdav_keystore">Die Zugangsdaten werden mit dem Android Keystore verschlüsselt gespeichert.</string>
     <string name="sich_webdav_test">Verbindung wird geprüft …</string>
     <string name="sich_webdav_speichern">Prüfen und speichern</string>
-    <string name="sich_fehler_url">Die URL muss mit https:// (oder http://) beginnen.</string>
+    <string name="sich_fehler_url">Die Adresse muss mit https:// beginnen – unverschlüsselte Verbindungen sind nicht erlaubt.</string>
+    <string name="sich_fehler_unsicher">Nur verschlüsselte Verbindungen (https://) sind erlaubt. Bitte die WebDAV-Adresse ändern.</string>
+    <string name="sich_fehler_zu_gross">Die Datei ist zu groß</string>
     <string name="sich_vorschau_titel">Sicherung wiederherstellen?</string>
     <string name="sich_vorschau_erstellt">Erstellt am %1$s auf %2$s</string>
     <plurals name="sich_vorschau_buchungen">

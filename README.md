@@ -23,7 +23,7 @@ Urlaub und Abwesenheiten.
 
 ## Technik
 
-- Kotlin, Jetpack Compose, Material 3 (Dynamic Color, Dark Mode), Navigation Compose
+- Kotlin, Jetpack Compose, Material 3 mit fester Palette „Graphit + Orange“ (hell/dunkel), Navigation Compose
 - MVVM mit Repository-Pattern, Hilt, Coroutines/Flow
 - Room (Buchungen, Abwesenheiten, Konfiguration) mit exportierten Schemas und versionierten
   Migrationen – niemals destruktiver Fallback
@@ -53,6 +53,7 @@ app/      Android-App
     einrichtung/ einstellungen/ Einrichtungsassistent und Einstellungen
     abwesenheit/               gemeinsamer Dialog „Abwesenheit eintragen“ / „Gleittag planen“
   erinnerung/      WorkManager-Worker, Planer und Benachrichtigung „Ausstempeln vergessen?“
+  ui/sperre/       App-Sperre (BiometricPrompt) und Sperrbildschirm
   data/backup/     Backup-Format, Schema-Migration, Verschlüsselung, Ziele (SAF, WebDAV, lokal), Worker
   data/fremdimport/ Import aus WorkingHours (JSON)
   schnellzugriff/  Homescreen-Widget (Glance) und Schnelleinstellungs-Kachel
@@ -251,7 +252,7 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   - Ein Ordner über das Storage Access Framework, mit dauerhafter Berechtigung. Er kann lokal liegen
     oder bei einem eingebundenen Speicherdienst wie Google Drive, Synology Drive, Nextcloud oder OneDrive.
   - WebDAV: URL, Benutzer, Passwort. Die Zugangsdaten werden mit dem Android Keystore verschlüsselt.
-    Bei `http://` erscheint eine Warnung.
+    Nur `https://`; Weiterleitungen von https auf http werden nicht verfolgt.
 - **Verschlüsselung (optional):**
   - AES-256-GCM, der Schlüssel wird per PBKDF2-HMAC-SHA256 abgeleitet (310.000 Iterationen, eigener Salt).
   - Zeitpunkt und Gerät stehen lesbar in der Hülle und sind als authentifizierte Daten geschützt.
@@ -298,6 +299,19 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
 - **CSV-Format:** Semikolon, UTF-8 mit BOM, deutsche Zahlen, also direkt in Excel oder LibreOffice
   zu öffnen
 - **Speicherort:** frei wählbar über das System (Storage Access Framework)
+
+## Datenschutz und Sicherheit
+
+- **App-Sperre (optional, Einstellungen → Datenschutz):** Beim Öffnen und nach mehr als 1 Minute im
+  Hintergrund wird Fingerabdruck/Gesicht oder die Geräte-PIN verlangt (`BiometricPrompt`). Eingeschaltet
+  wird sie erst nach einer erfolgreichen Anmeldung. Solange sie aktiv ist, zeigt die Übersicht der
+  letzten Apps keinen Inhalt (Android 13+). Widget und Kachel stempeln weiter; die Kachel verlangt bei
+  gesperrtem Gerät ohnehin das Entsperren.
+- **Benachrichtigung:** auf dem Sperrbildschirm nur „Zeitkonto – Erinnerung“, ohne Details.
+- **Netz:** Klartext-Verkehr ist im Manifest verboten (`usesCleartextTraffic=false`), WebDAV nur über
+  https – auch früher gespeicherte http-Adressen werden abgelehnt. Es gibt keine anderen Verbindungen.
+- **Dateien:** Import-, Backup-Dateien und WebDAV-Antworten werden höchstens bis 20 MB gelesen.
+- **Geheimnisse:** WebDAV-Passwort und Backup-Schlüssel liegen nur Keystore-verschlüsselt auf dem Gerät.
 
 ## Widget und Schnelleinstellungs-Kachel
 

@@ -64,6 +64,11 @@ import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.ListenAbschnitt
+import de.dsadm.zeitkonto.ui.sperre.LocalAuthentifizierer
+import de.dsadm.zeitkonto.ui.sperre.sperreVerfuegbar
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 private enum class Dialog {
@@ -75,9 +80,23 @@ private enum class Dialog {
 fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, viewModel: EinstellungenViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val context = LocalContext.current
+    val auth = LocalAuthentifizierer.current
+    val scope = rememberCoroutineScope()
+    var sperreFehlt by rememberSaveable { mutableStateOf(false) }
+    val sperreTitel = stringResource(R.string.sperre_einschalten_prompt)
     EinstellungenScreen(
         state = state,
         vm = viewModel,
+        sperreNichtVerfuegbar = sperreFehlt,
+        onAppSperre = { an ->
+            when {
+                !an -> viewModel.setzeAppSperre(false)
+                !sperreVerfuegbar(context) -> sperreFehlt = true
+                // Einschalten nur nach erfolgreicher Anmeldung – so ist sicher, dass Entsperren klappt
+                else -> scope.launch { if (auth.authentifizieren(sperreTitel, null)) viewModel.setzeAppSperre(true) }
+            }
+        },
         onErinnerungAn = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) berechtigung.launch(Manifest.permission.POST_NOTIFICATIONS)
             viewModel.setzeErinnerungAktiv(true)
@@ -94,6 +113,8 @@ fun EinstellungenScreen(
     onErinnerungAn: () -> Unit,
     onSicherung: () -> Unit = {},
     onExport: () -> Unit = {},
+    onAppSperre: (Boolean) -> Unit = vm::setzeAppSperre,
+    sperreNichtVerfuegbar: Boolean = false,
 ) {
     val e = state.einstellungen
     if (state.laden || e == null) {
@@ -176,6 +197,17 @@ fun EinstellungenScreen(
             Eintrag(R.string.einst_erinnerung_uhrzeit, Formatierung.uhrzeit(state.app.erinnerungUhrzeit)) {
                 dialog = Dialog.ERINNERUNG_UHRZEIT
             }
+        }
+
+        Abschnitt(R.string.einst_abschnitt_schutz)
+        Schalter(R.string.einst_app_sperre, R.string.einst_app_sperre_hinweis, state.app.appSperre, onAppSperre)
+        if (sperreNichtVerfuegbar && !state.app.appSperre) {
+            Text(
+                stringResource(R.string.einst_app_sperre_fehlt),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
 
         Abschnitt(R.string.einst_abschnitt_sicherung)

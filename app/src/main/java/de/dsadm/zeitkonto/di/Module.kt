@@ -80,6 +80,8 @@ object DataModule {
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
+        // Keine Weiterleitung zwischen https und http (Zugangsdaten nie unverschlüsselt)
+        .followSslRedirects(false)
         .build()
 
     @Provides

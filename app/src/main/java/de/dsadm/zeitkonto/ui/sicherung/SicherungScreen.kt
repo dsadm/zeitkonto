@@ -89,6 +89,8 @@ fun fehlerText(info: FehlerInfo): String {
             FehlerGrund.WEBDAV_PASSWORT -> R.string.sich_fehler_webdav_passwort
             FehlerGrund.SCHLUESSEL -> R.string.sich_fehler_schluessel
             FehlerGrund.KEIN_ZIEL -> R.string.sich_kein_ziel
+            FehlerGrund.UNSICHER -> R.string.sich_fehler_unsicher
+            FehlerGrund.ZU_GROSS -> R.string.sich_fehler_zu_gross
             FehlerGrund.UNBEKANNT -> R.string.sich_fehler_unbekannt
         },
     )
@@ -254,7 +256,6 @@ private fun WebDavDialog(f: WebDavFormular, vm: SicherungViewModel) {
                     label = { Text(stringResource(R.string.sich_webdav_benutzer)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 PasswortFeld(passwort, R.string.sich_webdav_passwort)
-                if (f.unsicher) Text(stringResource(R.string.sich_webdav_unsicher), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.sich_webdav_keystore), style = MaterialTheme.typography.bodySmall)
                 f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error) }
                 if (f.testet) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
