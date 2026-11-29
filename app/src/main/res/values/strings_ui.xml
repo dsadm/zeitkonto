@@ -66,13 +66,11 @@
     <string name="zk_obergrenze_kurz">Obergrenze %1$s</string>
     <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
     <string name="zk_wochen">Wochenübersicht</string>
-    <string name="zk_kw">KW %1$d</string>
     <string name="zk_soll_ist">Soll %1$s · Ist %2$s</string>
     <string name="zk_gleittag_planen">Gleittag planen</string>
     <string name="zk_keine_wochen">Noch keine Daten seit dem Stichtag</string>
 
     <!-- Urlaub -->
-    <string name="url_jahr">Urlaub %1$d</string>
     <string name="url_vorjahr">Vorjahr</string>
     <string name="url_folgejahr">Folgejahr</string>
     <string name="url_anspruch">Anspruch</string>
@@ -86,7 +84,6 @@
     <string name="url_keine">Keine Abwesenheiten eingetragen</string>
     <string name="url_eintragen">Abwesenheit eintragen</string>
     <string name="url_urlaubstage">%1$s Urlaubstage</string>
-    <string name="url_markierung_geplant">geplant</string>
     <string name="url_loeschen_titel">Abwesenheit löschen?</string>
     <string name="url_loeschen_text">%1$s, %2$s wird gelöscht.</string>
     <plurals name="tage">

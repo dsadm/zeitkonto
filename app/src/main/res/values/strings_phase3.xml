@@ -108,9 +108,7 @@
     <string name="kal_vormonat">Vormonat</string>
     <string name="kal_folgemonat">Folgemonat</string>
     <string name="kal_monatssumme">Monat (bis heute)</string>
-    <string name="kal_saldo_monat">Saldo %1$s</string>
     <string name="kal_feiertage">Feiertage</string>
-    <string name="kal_legende">Legende</string>
     <string name="kal_legende_offen">● = offene Buchung</string>
     <string name="abw_kurz_urlaub">U</string>
     <string name="abw_kurz_gleittag">G</string>

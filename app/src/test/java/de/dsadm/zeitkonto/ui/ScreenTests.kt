@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -192,6 +193,38 @@ class ScreenTests {
             )
         }.toList()
         return KalenderUiState(laden = false, monat = monat, wochen = tage.chunked(7))
+    }
+
+    @Test
+    fun `Kalender zeigt nur Noetiges - Heute-Knopf, Nullsaldo bei Abwesenheit, Legende`() {
+        val basis = kalenderState(YearMonth.of(2026, 11))
+        val urlaub = LocalDate.of(2026, 11, 16)
+        val gearbeitet = LocalDate.of(2026, 11, 5)
+        val state = basis.copy(
+            wochen = basis.wochen.map { w ->
+                w.map {
+                    when (it.datum) {
+                        urlaub -> it.copy(abwesenheit = AbwesenheitsTyp.URLAUB, saldo = Duration.ZERO)
+                        gearbeitet -> it.copy(saldo = Duration.ZERO)
+                        else -> it
+                    }
+                }
+            },
+        )
+        var aktuell by mutableStateOf(true)
+        compose.setContent {
+            ZeitkontoTheme {
+                KalenderScreen(state.copy(aktuellerMonat = aktuell), onTag = {}, onVor = {}, onNaechster = {}, onHeute = {})
+            }
+        }
+        compose.onNodeWithTag("zu_heute").assertDoesNotExist()
+        // Urlaubstag ohne „0:00“, normaler Arbeitstag mit; beides für die Bedienhilfe lesbar
+        compose.onNodeWithTag("tag_$urlaub").assertContentDescriptionEquals("Montag, 16. November 2026, Urlaub")
+        compose.onNodeWithTag("tag_$gearbeitet").assertContentDescriptionEquals("Donnerstag, 5. November 2026, Saldo 0:00")
+        // Legende nur mit vorkommenden Kürzeln
+        compose.onNodeWithTag("legende", useUnmergedTree = true).assertTextEquals("U = Urlaub")
+        aktuell = false
+        compose.onNodeWithTag("zu_heute").assertIsDisplayed()
     }
 
     @Test

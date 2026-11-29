@@ -23,4 +23,12 @@
     <string name="url_abschnitt_vergangen">Vergangen</string>
     <string name="url_aendern">Ändern</string>
     <string name="abw_titel_aendern">Abwesenheit ändern</string>
+
+    <!-- UX-Überarbeitung: Kalender -->
+    <string name="kal_monatssumme_ganz">Monat</string>
+    <string name="kal_soll">Soll</string>
+    <string name="kal_ist">Ist</string>
+    <string name="kal_saldo">Saldo</string>
+    <string name="kal_saldo_tag">Saldo %1$s</string>
+    <string name="kal_offen_kurz">offene Buchung</string>
 </resources>

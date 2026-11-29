@@ -49,6 +49,8 @@ data class KalenderUiState(
     val sollMonat: Duration = Duration.ZERO,
     val istMonat: Duration = Duration.ZERO,
     val feiertage: List<Pair<LocalDate, FeiertagArt>> = emptyList(),
+    /** Der angezeigte Monat enthält heute („Heute“-Knopf dann überflüssig). */
+    val aktuellerMonat: Boolean = true,
 ) {
     val saldoMonat: Duration get() = istMonat - sollMonat
 }
@@ -116,6 +118,7 @@ class KalenderViewModel @Inject constructor(
             sollMonat = soll,
             istMonat = ist,
             feiertage = feiertage,
+            aktuellerMonat = m == YearMonth.from(heute),
         )
     }
 }

@@ -10,6 +10,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.common.Abschnitt
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,7 +95,9 @@ fun KalenderScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f).testTag("monat"),
             )
-            TextButton(onClick = onHeute) { Text(stringResource(R.string.nav_heute)) }
+            if (!state.aktuellerMonat) {
+                TextButton(onClick = onHeute, modifier = Modifier.testTag("zu_heute")) { Text(stringResource(R.string.nav_heute)) }
+            }
             IconButton(onClick = onNaechster) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.kal_folgemonat))
             }
@@ -120,25 +133,43 @@ fun KalenderScreen(
                 }
             }
         }
-        Flaeche(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.kal_monatssumme), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.zk_soll_ist, Formatierung.dauer(state.sollMonat), Formatierung.dauer(state.istMonat)))
+        // Monatssumme wie die Kennzahlen auf Heute/Zeitkonto: drei Werte nebeneinander
+        Flaeche(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp)) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp)) {
                 Text(
-                    stringResource(R.string.kal_saldo_monat, Formatierung.dauer(state.saldoMonat, vorzeichen = true)),
-                    color = if (state.saldoMonat.isNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).uppercase(Locale.GERMANY),
+                    style = AbschnittStil,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        }
-        if (state.feiertage.isNotEmpty()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.kal_feiertage), style = MaterialTheme.typography.titleSmall)
-                state.feiertage.forEach { (d, art) ->
-                    Text("${Formatierung.wochentagDatum(d)}  ${stringResource(art.bezeichnung)}", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Kennzahl(stringResource(R.string.kal_soll), Formatierung.dauer(state.sollMonat), Modifier.weight(1f))
+                    Kennzahl(stringResource(R.string.kal_ist), Formatierung.dauer(state.istMonat), Modifier.weight(1f))
+                    Kennzahl(
+                        stringResource(R.string.kal_saldo),
+                        Formatierung.dauer(state.saldoMonat, vorzeichen = true),
+                        Modifier.weight(1f).testTag("monatssaldo"),
+                        farbe = saldoFarbe(state.saldoMonat),
+                    )
                 }
             }
         }
-        Legende()
+        if (state.feiertage.isNotEmpty()) {
+            Abschnitt(stringResource(R.string.kal_feiertage), Modifier.padding(start = 8.dp))
+            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.feiertage.forEach { (d, art) ->
+                    Row {
+                        Text(
+                            Formatierung.wochentagDatum(d),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(96.dp),
+                        )
+                        Text(stringResource(art.bezeichnung), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        Legende(state)
     }
 }
 
@@ -151,6 +182,16 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
         else -> Color.Transparent
     }
     val rand = if (tag.heute) Modifier.border(2.dp, farben.primary, RoundedCornerShape(8.dp)) else Modifier
+    // An Abwesenheits- und Feiertagen ist ±0:00 der Normalfall – nur Abweichungen zeigen
+    val saldo = tag.saldo?.takeIf { tag.imMonat && !(it.isZero && (tag.abwesenheit != null || tag.feiertag != null)) }
+    val beschreibung = listOfNotNull(
+        Formatierung.datumLang(tag.datum),
+        tag.feiertag?.let { stringResource(it.bezeichnung) },
+        tag.abwesenheit?.let { stringResource(it.bezeichnung) + if (tag.abwesenheitHalb) " (½)" else "" },
+        if (tag.homeoffice) stringResource(R.string.heute_homeoffice) else null,
+        saldo?.let { stringResource(R.string.kal_saldo_tag, Formatierung.dauer(it, vorzeichen = true)) },
+        if (tag.offeneBuchung) stringResource(R.string.kal_offen_kurz) else null,
+    ).joinToString(", ")
     Box(
         modifier
             .aspectRatio(0.8f)
@@ -158,7 +199,12 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
             .then(rand)
             .background(hintergrund, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .testTag("tag_${tag.datum}")
+            // Testkennung im selben Block: clearAndSetSemantics verwirft sonst auch das nachfolgende testTag
+            .clearAndSetSemantics {
+                contentDescription = beschreibung
+                role = Role.Button
+                testTag = "tag_${tag.datum}"
+            }
             .padding(3.dp),
     ) {
         val textFarbe = when {
@@ -181,11 +227,11 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
                 )
             }
             if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(12.dp))
-            tag.saldo?.takeIf { tag.imMonat }?.let {
+            saldo?.let {
                 Text(
                     Formatierung.dauer(it, vorzeichen = true),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (it.isNegative) farben.error else farben.onSurfaceVariant,
+                    color = if (it.isNegative) LocalZusatzFarben.current.negativ else farben.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
@@ -194,14 +240,20 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
     }
 }
 
+/** Erklärt nur die Kürzel, die im angezeigten Monat tatsächlich vorkommen. */
 @Composable
-private fun Legende() {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.kal_legende), style = MaterialTheme.typography.titleSmall)
-        val eintraege = AbwesenheitsTyp.entries.map { "${stringResource(kuerzel(it))} = ${stringResource(it.bezeichnung)}" }
-        Text(eintraege.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.kal_legende_offen), style = MaterialTheme.typography.bodySmall)
-    }
+private fun Legende(state: KalenderUiState) {
+    val tage = state.wochen.flatten().filter { it.imMonat }
+    val typen = AbwesenheitsTyp.entries.filter { typ -> tage.any { it.abwesenheit == typ } }
+    val eintraege = typen.map { "${stringResource(kuerzel(it))} = ${stringResource(it.bezeichnung)}" } +
+        listOfNotNull(if (tage.any { it.offeneBuchung }) stringResource(R.string.kal_legende_offen) else null)
+    if (eintraege.isEmpty()) return
+    Text(
+        eintraege.joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 16.dp).testTag("legende"),
+    )
 }
 
 private fun kuerzel(typ: AbwesenheitsTyp): Int = when (typ) {
