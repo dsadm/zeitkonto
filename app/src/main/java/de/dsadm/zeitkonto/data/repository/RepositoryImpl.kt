@@ -18,8 +18,12 @@ import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.SollRechner
 import de.dsadm.zeitkonto.domain.rechner.ZeitraumPlaner
+import de.dsadm.zeitkonto.di.AppScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Duration
@@ -233,8 +237,15 @@ class KontoRepositoryImpl @Inject constructor(
     konfiguration: KonfigurationRepository,
     buchungen: ZeitbuchungRepository,
     abwesenheiten: AbwesenheitRepository,
+    @AppScope scope: CoroutineScope,
 ) : KontoRepository {
-    override val kontoDaten: Flow<KontoDaten?> = combine(
+    /*
+     * Einmal geteilt statt kalt: Sonst startet jeder Abnehmer (App, MainViewModel, jeder Screen)
+     * eigene Room-Abfragen über alle Tabellen und mappt alle Buchungen neu – auch beim Öffnen
+     * eines Tages und bei jeder Änderung mehrfach. Neue Abnehmer bekommen den letzten Stand sofort.
+     * replayExpiration 0: ohne Abnehmer wird nichts Veraltetes zwischengespeichert.
+     */
+    private val frisch: Flow<KontoDaten?> = combine(
         konfiguration.einstellungen,
         konfiguration.modelle,
         buchungen.alle,
@@ -243,4 +254,9 @@ class KontoRepositoryImpl @Inject constructor(
     ) { einst, modelle, b, a, (tagesinfos, jahreskonfigs) ->
         einst?.let { KontoDaten(it, modelle, b, a, tagesinfos, jahreskonfigs) }
     }
+
+    override val kontoDaten: Flow<KontoDaten?> =
+        frisch.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
+
+    override suspend fun aktuell(): KontoDaten? = frisch.first()
 }

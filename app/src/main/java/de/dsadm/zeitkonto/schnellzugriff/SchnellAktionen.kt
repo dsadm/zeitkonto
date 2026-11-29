@@ -15,7 +15,6 @@ import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,7 +40,7 @@ class SchnellAktionen @Inject constructor(
     private val zeit: Zeitgeber,
     private val aktualisierer: SchnellzugriffAktualisierer,
 ) {
-    suspend fun status(): SchnellStatus = SchnellStatusRechner.berechne(konto.kontoDaten.first(), zeit.jetzt(), zeit.zone())
+    suspend fun status(): SchnellStatus = SchnellStatusRechner.berechne(konto.aktuell(), zeit.jetzt(), zeit.zone())
 
     /** Aktueller Status bei jeder Datenänderung (für eine laufende Widget-Sitzung). */
     val statusFlow: Flow<SchnellStatus> = konto.kontoDaten.map { SchnellStatusRechner.berechne(it, zeit.jetzt(), zeit.zone()) }

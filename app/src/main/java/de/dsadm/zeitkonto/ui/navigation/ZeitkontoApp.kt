@@ -10,7 +10,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.activity.BackEventCompat
+import androidx.compose.foundation.background
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,28 +188,40 @@ private fun HauptNavigation() {
             exitTransition = { Uebergaenge.hinaus(istTabWechsel()) },
             popEnterTransition = { Uebergaenge.zurueckHinein(istTabWechsel()) },
             popExitTransition = { Uebergaenge.zurueckHinaus(istTabWechsel()) },
+            // Zurück-Wischgeste: sonst eigener Standard (Seite schrumpft auf 70 %, Feder-Überblendung)
+            predictivePopEnterTransition = { rand -> Uebergaenge.zurueckHinein(istTabWechsel(), vonRechts = rand == BackEventCompat.EDGE_RIGHT) },
+            predictivePopExitTransition = { rand -> Uebergaenge.zurueckHinaus(istTabWechsel(), vonRechts = rand == BackEventCompat.EDGE_RIGHT) },
         ) {
-            composable(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag) }
-            composable(Tab.ZEITKONTO.route) { ZeitkontoRoute(onTag = nav::zumTag) }
-            composable(Tab.URLAUB.route) { UrlaubRoute() }
-            composable(Tab.KALENDER.route) { KalenderRoute(onTag = nav::zumTag) }
-            composable(ROUTE_TAG) { TagRoute() }
-            composable(ROUTE_EINSTELLUNGEN) {
+            seite(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag) }
+            seite(Tab.ZEITKONTO.route) { ZeitkontoRoute(onTag = nav::zumTag) }
+            seite(Tab.URLAUB.route) { UrlaubRoute() }
+            seite(Tab.KALENDER.route) { KalenderRoute(onTag = nav::zumTag) }
+            seite(ROUTE_TAG) { TagRoute() }
+            seite(ROUTE_EINSTELLUNGEN) {
                 EinstellungenRoute(
                     onSicherung = { nav.navigate(ROUTE_SICHERUNG) { launchSingleTop = true } },
                     onExport = { nav.navigate(ROUTE_EXPORT) { launchSingleTop = true } },
                 )
             }
-            composable(ROUTE_SICHERUNG) { SicherungRoute() }
-            composable(ROUTE_EXPORT) { ExportRoute() }
+            seite(ROUTE_SICHERUNG) { SicherungRoute() }
+            seite(ROUTE_EXPORT) { ExportRoute() }
         }
     }
+}
+
+/**
+ * Ziel mit deckendem Hintergrund: Ohne ihn scheinen sich überlagernde Seiten während eines
+ * Übergangs (und der Zurück-Wischgeste) durcheinander hindurch.
+ */
+private fun NavGraphBuilder.seite(route: String, inhalt: @Composable () -> Unit) = composable(route) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { inhalt() }
 }
 
 /*
  * Kurze Übergänge nach Material Motion statt des 700-ms-Standardüberblendens von Navigation
  * Compose: Tabs „fade through“ (~150 ms), Detailseiten mit kleiner horizontaler Bewegung (~220 ms).
- * Lange Überblendungen halten beide Seiten gleichzeitig im Aufbau und wirken träge.
+ * Zurück von einer Detailseite: keine Überblendung – die vorige Seite liegt sofort fertig darunter,
+ * die Detailseite schiebt sich (bei der Wischgeste dem Finger folgend) zur Seite weg.
  */
 private val TAB_ROUTEN = Tab.entries.map { it.route }.toSet()
 
@@ -225,11 +240,15 @@ private object Uebergaenge {
 
     fun hinaus(tab: Boolean): ExitTransition = fadeOut(tween(if (tab) 60 else 90))
 
-    fun zurueckHinein(tab: Boolean): EnterTransition = if (tab) hinein(true) else fadeIn(tween(DETAIL_MS, easing = kurven))
+    // Leichte Parallaxe statt Einblenden: die vorige Seite ist ab dem ersten Frame vollständig sichtbar
+    // vonRechts: Wischgeste vom rechten Rand – dann geht die Seite nach links weg
+    fun zurueckHinein(tab: Boolean, vonRechts: Boolean = false): EnterTransition =
+        if (tab) hinein(true)
+        else slideInHorizontally(tween(DETAIL_MS, easing = kurven)) { if (vonRechts) it / 10 else -it / 10 }
 
-    fun zurueckHinaus(tab: Boolean): ExitTransition =
+    fun zurueckHinaus(tab: Boolean, vonRechts: Boolean = false): ExitTransition =
         if (tab) hinaus(true)
-        else fadeOut(tween(120)) + slideOutHorizontally(tween(DETAIL_MS, easing = kurven), ::versatz)
+        else slideOutHorizontally(tween(DETAIL_MS, easing = kurven)) { if (vonRechts) -it else it }
 }
 
 @Composable

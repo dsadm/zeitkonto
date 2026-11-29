@@ -57,6 +57,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var prefs: AppPreferences
     protected lateinit var dataStore: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     private val prefsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val kontoScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val viewModels = mutableListOf<ViewModel>()
 
     /**
@@ -74,7 +75,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
         buchungen = ZeitbuchungRepositoryImpl(db, zeit, ids)
         abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
         konfig = KonfigurationRepositoryImpl(db, zeit, ids)
-        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten)
+        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
         val datei = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "test-${UUID.randomUUID()}.preferences_pb")
         dataStore = PreferenceDataStoreFactory.create(scope = prefsScope) { datei }
         prefs = AppPreferences(dataStore)
@@ -95,7 +96,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     fun basisTearDown() {
         // Reihenfolge wichtig: erst alle Coroutines beenden und abwarten, dann Main zurücksetzen
         val jobs = synchronized(viewModels) { viewModels.map { it.viewModelScope.coroutineContext.job } }
-        runBlocking { withTimeout(10_000) { jobs.forEach { it.cancelAndJoin() } } }
+        runBlocking { withTimeout(10_000) { jobs.forEach { it.cancelAndJoin() }; kontoScope.coroutineContext.job.cancelAndJoin() } }
         prefsScope.cancel()
         db.close()
         Dispatchers.resetMain()

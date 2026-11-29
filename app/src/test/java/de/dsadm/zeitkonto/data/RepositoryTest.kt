@@ -19,7 +19,13 @@ import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -40,6 +46,7 @@ class RepositoryTest {
     private lateinit var abwesenheiten: AbwesenheitRepositoryImpl
     private lateinit var konfig: KonfigurationRepositoryImpl
     private lateinit var konto: KontoRepositoryImpl
+    private val kontoScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     private val einstellungen = Einstellungen(stichtag = LocalDate.of(2026, 1, 1))
     private val modell = Arbeitszeitmodell.gleichverteilt(
@@ -53,11 +60,14 @@ class RepositoryTest {
         buchungen = ZeitbuchungRepositoryImpl(db, zeit, ids)
         abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
         konfig = KonfigurationRepositoryImpl(db, zeit, ids)
-        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten)
+        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        runBlocking { kontoScope.coroutineContext.job.cancelAndJoin() }
+        db.close()
+    }
 
     @Test
     fun `Kommen, Pause, Gehen ergibt korrekte Buchungen`() = runTest {

@@ -2,8 +2,6 @@ package de.dsadm.zeitkonto.ui.abwesenheit
 
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
@@ -80,7 +78,7 @@ object AbwesenheitFormularLogik {
         kontoRepository: KontoRepository,
         repository: AbwesenheitRepository,
     ): Boolean {
-        val daten = kontoRepository.kontoDaten.filterNotNull().first()
+        val daten = kontoRepository.aktuell() ?: return false
         val formular = aktualisiere(roh, Zeitkonto(daten))
         if (!formular.speicherbar) return false
         speichere(formular, repository)

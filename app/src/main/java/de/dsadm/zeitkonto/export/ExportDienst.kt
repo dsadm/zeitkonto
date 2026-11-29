@@ -20,8 +20,6 @@ import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.time.Duration
@@ -60,7 +58,7 @@ class ExportDienst @Inject constructor(
     private fun t(id: Int, vararg args: Any) = r.getString(id, *args)
     private fun wochentag(d: LocalDate) = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.GERMANY)
 
-    private suspend fun daten() = kontoRepository.kontoDaten.filterNotNull().first()
+    private suspend fun daten() = checkNotNull(kontoRepository.aktuell())
 
     // --- Homeoffice ---
 

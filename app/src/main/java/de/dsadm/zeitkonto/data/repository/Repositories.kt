@@ -10,6 +10,7 @@ import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -93,8 +94,14 @@ interface KonfigurationRepository {
 }
 
 interface KontoRepository {
-    /** Schnappschuss aller Daten für die Berechnung; `null` vor der Einrichtung. */
+    /** Schnappschuss aller Daten für die Berechnung; `null` vor der Einrichtung. Fortlaufend, geteilt. */
     val kontoDaten: Flow<KontoDaten?>
+
+    /**
+     * Einmalige, frisch aus der Datenbank gelesene Abfrage – für Lesen direkt nach dem Schreiben.
+     * [kontoDaten] kann dann noch kurz den Stand vor der Änderung liefern.
+     */
+    suspend fun aktuell(): KontoDaten? = kontoDaten.first()
 }
 
 /** Liefert Zeit und Zeitzone; in Tests ersetzbar. */
