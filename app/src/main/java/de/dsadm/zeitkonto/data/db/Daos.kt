@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.data.db
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,16 @@ interface ZeitbuchungDao {
 
     @Query("SELECT COUNT(*) FROM zeitbuchung WHERE deleted_at IS NULL")
     suspend fun anzahl(): Int
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM zeitbuchung")
+    suspend fun alleRoh(): List<ZeitbuchungEntity>
+
+    @Query("DELETE FROM zeitbuchung")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<ZeitbuchungEntity>)
+
 }
 
 @Dao
@@ -53,6 +64,16 @@ interface AbwesenheitDao {
 
     @Query("UPDATE abwesenheit SET deleted_at = :jetzt, updated_at = :jetzt WHERE block_id = :blockId AND deleted_at IS NULL")
     suspend fun loescheBlock(blockId: String, jetzt: Instant)
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM abwesenheit")
+    suspend fun alleRoh(): List<AbwesenheitEntity>
+
+    @Query("DELETE FROM abwesenheit")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<AbwesenheitEntity>)
+
 }
 
 @Dao
@@ -66,6 +87,16 @@ interface TagesinfoDao {
 
     @Upsert
     suspend fun speichere(entity: TagesinfoEntity)
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM tagesinfo")
+    suspend fun alleRoh(): List<TagesinfoEntity>
+
+    @Query("DELETE FROM tagesinfo")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<TagesinfoEntity>)
+
 }
 
 @Dao
@@ -81,6 +112,16 @@ interface ArbeitszeitmodellDao {
 
     @Query("UPDATE arbeitszeitmodell SET deleted_at = :jetzt, updated_at = :jetzt WHERE id = :id")
     suspend fun loesche(id: String, jetzt: Instant)
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM arbeitszeitmodell")
+    suspend fun alleRoh(): List<ArbeitszeitmodellEntity>
+
+    @Query("DELETE FROM arbeitszeitmodell")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<ArbeitszeitmodellEntity>)
+
 }
 
 @Dao
@@ -94,6 +135,16 @@ interface JahreskonfigDao {
 
     @Upsert
     suspend fun speichere(entity: JahreskonfigEntity)
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM jahreskonfig")
+    suspend fun alleRoh(): List<JahreskonfigEntity>
+
+    @Query("DELETE FROM jahreskonfig")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<JahreskonfigEntity>)
+
 }
 
 @Dao
@@ -106,4 +157,14 @@ interface EinstellungenDao {
 
     @Upsert
     suspend fun speichere(entity: EinstellungenEntity)
+    // --- Backup/Wiederherstellung: alle Zeilen inkl. gelöschter ---
+    @Query("SELECT * FROM einstellungen")
+    suspend fun alleRoh(): List<EinstellungenEntity>
+
+    @Query("DELETE FROM einstellungen")
+    suspend fun leeren()
+
+    @Insert
+    suspend fun einfuegen(entities: List<EinstellungenEntity>)
+
 }

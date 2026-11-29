@@ -1,0 +1,284 @@
+package de.dsadm.zeitkonto.ui.sicherung
+
+import android.net.Uri
+import androidx.core.net.toUri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.zeitkonto.data.backup.AutoBackupEinstellung
+import de.dsadm.zeitkonto.data.backup.BackupEintrag
+import de.dsadm.zeitkonto.data.backup.BackupVersionException
+import de.dsadm.zeitkonto.data.backup.BackupVorschau
+import de.dsadm.zeitkonto.data.backup.FalschesPasswortException
+import de.dsadm.zeitkonto.data.backup.FehlerInfo
+import de.dsadm.zeitkonto.data.backup.GeheimnisSpeicher
+import de.dsadm.zeitkonto.data.backup.OrdnerZugriff
+import de.dsadm.zeitkonto.data.backup.PasswortNoetigException
+import de.dsadm.zeitkonto.data.backup.SicherungKonfig
+import de.dsadm.zeitkonto.data.backup.SicherungPreferences
+import de.dsadm.zeitkonto.data.backup.SicherungsAnlass
+import de.dsadm.zeitkonto.data.backup.SicherungsDienst
+import de.dsadm.zeitkonto.data.backup.SicherungsErgebnis
+import de.dsadm.zeitkonto.data.backup.SicherungsZielFabrik
+import de.dsadm.zeitkonto.data.prefs.AppPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+sealed interface SicherungMeldung {
+    data class Gesichert(val name: String) : SicherungMeldung
+    data object Unveraendert : SicherungMeldung
+    data object KeinZiel : SicherungMeldung
+    data object Wiederhergestellt : SicherungMeldung
+    data object VerschluesselungAktiv : SicherungMeldung
+    data class Fehler(val info: FehlerInfo) : SicherungMeldung
+}
+
+data class WebDavFormular(
+    val url: String = "",
+    val benutzer: String = "",
+    val testet: Boolean = false,
+    val urlUngueltig: Boolean = false,
+    val fehler: FehlerInfo? = null,
+) {
+    val unsicher: Boolean get() = url.trim().startsWith("http://", ignoreCase = true)
+}
+
+enum class PasswortFehler { ZU_KURZ, UNGLEICH }
+
+enum class VorschauFehler { FALSCHES_PASSWORT, NEUERE_VERSION, UNLESBAR }
+
+/** Ablauf der Wiederherstellung: Liste → Auswahl (ggf. Passwort) → Vorschau → Bestätigung. */
+data class Wiederherstellung(
+    val liste: List<BackupEintrag>? = null,
+    val laedt: Boolean = false,
+    val listeFehler: FehlerInfo? = null,
+    val auswahl: BackupEintrag? = null,
+    val passwortNoetig: Boolean = false,
+    val vorschau: BackupVorschau? = null,
+    val fehler: VorschauFehler? = null,
+)
+
+data class SicherungUiState(
+    val konfig: SicherungKonfig = SicherungKonfig(),
+    val androidAutoBackup: Boolean = true,
+    val arbeitet: Boolean = false,
+    val meldung: SicherungMeldung? = null,
+    val webdav: WebDavFormular? = null,
+    val passwortDialog: Boolean = false,
+    val passwortFehler: PasswortFehler? = null,
+    val wiederherstellung: Wiederherstellung? = null,
+)
+
+@HiltViewModel
+class SicherungViewModel @Inject constructor(
+    private val prefs: SicherungPreferences,
+    appPrefs: AppPreferences,
+    private val dienst: SicherungsDienst,
+    private val ziele: SicherungsZielFabrik,
+    private val geheimnisse: GeheimnisSpeicher,
+    private val ordner: OrdnerZugriff,
+    private val autoBackup: AutoBackupEinstellung,
+) : ViewModel() {
+
+    private val lokal = MutableStateFlow(SicherungUiState())
+    /** Passwort nur im Speicher, solange die Wiederherstellung läuft. */
+    private var wiederherstellungsPasswort: CharArray? = null
+
+    val uiState: StateFlow<SicherungUiState> = combine(prefs.konfig, appPrefs.einstellungen, lokal) { k, app, l ->
+        l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState())
+
+    private fun arbeiten(block: suspend () -> SicherungMeldung?) {
+        lokal.update { it.copy(arbeitet = true, meldung = null) }
+        viewModelScope.launch {
+            val meldung = try {
+                block()
+            } catch (e: Exception) {
+                SicherungMeldung.Fehler(FehlerInfo.aus(e))
+            }
+            lokal.update { it.copy(arbeitet = false, meldung = meldung) }
+        }
+    }
+
+    fun meldungGelesen() = lokal.update { it.copy(meldung = null) }
+
+    // --- Ziel ---
+
+    fun ordnerGewaehlt(uri: Uri) = arbeiten {
+        val alt = prefs.konfig.first()
+        val name = ordner.berechtigungSichern(uri)
+        alt.ordnerUri?.takeIf { it != uri.toString() }?.let { ordner.freigeben(it.toUri()) }
+        prefs.setzeOrdner(uri.toString(), name)
+        null
+    }
+
+    fun webDavOeffnen() {
+        val k = uiState.value.konfig
+        lokal.update { it.copy(webdav = WebDavFormular(url = k.webdavUrl.orEmpty(), benutzer = k.webdavBenutzer.orEmpty())) }
+    }
+
+    fun webDavAendern(aenderung: (WebDavFormular) -> WebDavFormular) =
+        lokal.update { s -> s.copy(webdav = s.webdav?.let(aenderung)?.copy(fehler = null, urlUngueltig = false)) }
+
+    fun webDavSchliessen() = lokal.update { it.copy(webdav = null) }
+
+    /** Prüft die Verbindung und speichert erst bei Erfolg (Passwort Keystore-verschlüsselt). */
+    fun webDavSpeichern(passwort: String) {
+        val f = lokal.value.webdav ?: return
+        val url = f.url.trim()
+        if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) {
+            lokal.update { it.copy(webdav = f.copy(urlUngueltig = true)) }
+            return
+        }
+        lokal.update { it.copy(webdav = f.copy(testet = true, fehler = null)) }
+        viewModelScope.launch {
+            try {
+                ziele.webDav(url, f.benutzer.trim(), passwort).verbindungTesten()
+                prefs.setzeWebDav(url, f.benutzer.trim(), geheimnisse.verschluesseln(passwort.toByteArray(Charsets.UTF_8)))
+                lokal.update { it.copy(webdav = null) }
+            } catch (e: Exception) {
+                lokal.update { it.copy(webdav = f.copy(testet = false, fehler = FehlerInfo.aus(e))) }
+            }
+        }
+    }
+
+    fun zielEntfernen() = arbeiten {
+        prefs.konfig.first().ordnerUri?.let { ordner.freigeben(it.toUri()) }
+        prefs.zielEntfernen()
+        null
+    }
+
+    // --- Automatik ---
+
+    fun setzeAutomatisch(an: Boolean) {
+        viewModelScope.launch { prefs.setzeAutomatisch(an) }
+    }
+
+    fun setzeVersionen(text: String): Boolean {
+        val n = text.trim().toIntOrNull()?.takeIf { it in 1..999 } ?: return false
+        viewModelScope.launch { prefs.setzeVersionen(n) }
+        return true
+    }
+
+    fun setzeAndroidAutoBackup(an: Boolean) {
+        viewModelScope.launch { autoBackup.setzen(an) }
+    }
+
+    // --- Verschlüsselung ---
+
+    fun verschluesselungDialog(offen: Boolean) = lokal.update { it.copy(passwortDialog = offen, passwortFehler = null) }
+
+    fun verschluesselungEinrichten(passwort: String, wiederholung: String) {
+        val fehler = when {
+            passwort.length < MIN_PASSWORT -> PasswortFehler.ZU_KURZ
+            passwort != wiederholung -> PasswortFehler.UNGLEICH
+            else -> null
+        }
+        if (fehler != null) {
+            lokal.update { it.copy(passwortFehler = fehler) }
+            return
+        }
+        lokal.update { it.copy(passwortDialog = false) }
+        arbeiten {
+            val zeichen = passwort.toCharArray()
+            try {
+                withContext(Dispatchers.Default) { dienst.verschluesselungEinrichten(zeichen) }
+            } finally {
+                zeichen.fill('\u0000')
+            }
+            SicherungMeldung.VerschluesselungAktiv
+        }
+    }
+
+    fun verschluesselungEntfernen() {
+        viewModelScope.launch { dienst.verschluesselungEntfernen() }
+    }
+
+    // --- Sichern ---
+
+    fun jetztSichern() = arbeiten {
+        when (val e = dienst.sichern(SicherungsAnlass.MANUELL)) {
+            is SicherungsErgebnis.Gesichert -> SicherungMeldung.Gesichert(e.name)
+            SicherungsErgebnis.Unveraendert -> SicherungMeldung.Unveraendert
+            SicherungsErgebnis.KeinZiel -> SicherungMeldung.KeinZiel
+            is SicherungsErgebnis.Fehler -> SicherungMeldung.Fehler(e.info)
+        }
+    }
+
+    // --- Wiederherstellen ---
+
+    fun wiederherstellungOeffnen() {
+        lokal.update { it.copy(wiederherstellung = Wiederherstellung(laedt = true)) }
+        viewModelScope.launch {
+            val w = try {
+                Wiederherstellung(liste = dienst.liste())
+            } catch (e: Exception) {
+                Wiederherstellung(liste = emptyList(), listeFehler = FehlerInfo.aus(e))
+            }
+            lokal.update { it.copy(wiederherstellung = w) }
+        }
+    }
+
+    fun wiederherstellungSchliessen() {
+        wiederherstellungsPasswort?.fill('\u0000')
+        wiederherstellungsPasswort = null
+        lokal.update { it.copy(wiederherstellung = null) }
+    }
+
+    fun auswaehlen(e: BackupEintrag) = vorschauLaden(e, null)
+
+    fun passwortEingeben(passwort: String) {
+        val e = lokal.value.wiederherstellung?.auswahl ?: return
+        vorschauLaden(e, passwort.toCharArray())
+    }
+
+    fun auswahlZurueck() = lokal.update { s ->
+        s.copy(wiederherstellung = s.wiederherstellung?.copy(auswahl = null, vorschau = null, passwortNoetig = false, fehler = null))
+    }
+
+    private fun vorschauLaden(e: BackupEintrag, passwort: CharArray?) {
+        lokal.update { s -> s.copy(wiederherstellung = s.wiederherstellung?.copy(auswahl = e, laedt = true, fehler = null)) }
+        viewModelScope.launch {
+            val (vorschau, noetig, fehler) = try {
+                Triple(withContext(Dispatchers.Default) { dienst.vorschau(e, passwort) }, false, null)
+            } catch (_: PasswortNoetigException) {
+                Triple(null, true, null)
+            } catch (_: FalschesPasswortException) {
+                Triple(null, true, VorschauFehler.FALSCHES_PASSWORT)
+            } catch (_: BackupVersionException) {
+                Triple(null, false, VorschauFehler.NEUERE_VERSION)
+            } catch (_: Exception) {
+                Triple(null, false, VorschauFehler.UNLESBAR)
+            }
+            if (vorschau != null) wiederherstellungsPasswort = passwort
+            lokal.update { s ->
+                s.copy(wiederherstellung = s.wiederherstellung?.copy(laedt = false, vorschau = vorschau, passwortNoetig = noetig, fehler = fehler))
+            }
+        }
+    }
+
+    fun wiederherstellen() {
+        val e = lokal.value.wiederherstellung?.vorschau?.eintrag ?: return
+        val pw = wiederherstellungsPasswort
+        lokal.update { it.copy(wiederherstellung = null) }
+        arbeiten {
+            withContext(Dispatchers.Default) { dienst.wiederherstellen(e, pw) }
+            pw?.fill('\u0000')
+            wiederherstellungsPasswort = null
+            SicherungMeldung.Wiederhergestellt
+        }
+    }
+
+    companion object {
+        const val MIN_PASSWORT = 8
+    }
+}

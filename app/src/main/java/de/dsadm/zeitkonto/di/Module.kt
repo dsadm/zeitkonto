@@ -23,6 +23,13 @@ import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import android.os.Build
+import de.dsadm.zeitkonto.BuildConfig
+import de.dsadm.zeitkonto.data.backup.AppInfo
+import de.dsadm.zeitkonto.data.backup.GeheimnisSpeicher
+import de.dsadm.zeitkonto.data.backup.KeystoreGeheimnisSpeicher
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +70,24 @@ object DataModule {
     @Singleton
     @AppScope
     fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** HTTP-Client nur für das selbst konfigurierte WebDAV-Ziel. */
+    @Provides
+    @Singleton
+    fun httpClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    @Provides
+    @Singleton
+    fun appInfo(): AppInfo {
+        val geraet = listOf(Build.MANUFACTURER, Build.MODEL).distinct()
+            .joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+            .let { if (Build.MODEL.startsWith(Build.MANUFACTURER, ignoreCase = true)) Build.MODEL else it }
+        return AppInfo(BuildConfig.VERSION_NAME, geraet)
+    }
 }
 
 /** Anwendungsweiter CoroutineScope (lebt so lange wie der Prozess). */
@@ -77,4 +102,5 @@ abstract class RepositoryModule {
     @Binds abstract fun abwesenheiten(impl: AbwesenheitRepositoryImpl): AbwesenheitRepository
     @Binds abstract fun konfiguration(impl: KonfigurationRepositoryImpl): KonfigurationRepository
     @Binds abstract fun konto(impl: KontoRepositoryImpl): KontoRepository
+    @Binds abstract fun geheimnisse(impl: KeystoreGeheimnisSpeicher): GeheimnisSpeicher
 }

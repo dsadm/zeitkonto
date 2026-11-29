@@ -103,8 +103,10 @@
     <string name="einst_erinnerung">„Ausstempeln vergessen?“</string>
     <string name="einst_erinnerung_hinweis">Benachrichtigung, wenn abends noch eingestempelt ist</string>
     <string name="einst_erinnerung_uhrzeit">Uhrzeit der Erinnerung</string>
-    <string name="einst_sicherung">Sicherung, Wiederherstellung, Export</string>
-    <string name="einst_sicherung_folgt">Folgt in Phase 4</string>
+    <string name="einst_sicherung">Sicherung und Wiederherstellung</string>
+    <string name="einst_sicherung_hinweis">Ordner oder WebDAV, automatisch, verschlüsselt</string>
+    <string name="einst_export">Export</string>
+    <string name="einst_export_hinweis">Homeoffice-Tage (CSV/PDF), Arbeitszeiten (CSV)</string>
 
     <!-- Über -->
     <string name="ueber_version">Zeitkonto %1$s</string>

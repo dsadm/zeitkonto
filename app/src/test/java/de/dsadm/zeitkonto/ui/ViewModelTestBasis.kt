@@ -51,6 +51,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var konfig: KonfigurationRepositoryImpl
     protected lateinit var konto: KontoRepositoryImpl
     protected lateinit var prefs: AppPreferences
+    protected lateinit var dataStore: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     private val prefsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     @Before
@@ -62,7 +63,8 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
         konfig = KonfigurationRepositoryImpl(db, zeit, ids)
         konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten)
         val datei = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "test-${UUID.randomUUID()}.preferences_pb")
-        prefs = AppPreferences(PreferenceDataStoreFactory.create(scope = prefsScope) { datei })
+        dataStore = PreferenceDataStoreFactory.create(scope = prefsScope) { datei }
+        prefs = AppPreferences(dataStore)
         if (einrichten) {
             runBlocking {
                 val heute = zeit.heute()

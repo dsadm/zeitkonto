@@ -4,10 +4,15 @@
 
     <!-- Erinnerung „Ausstempeln vergessen?“ (ab Android 13 zur Laufzeit erfragt) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Nur für das vom Nutzer selbst konfigurierte WebDAV-Sicherungsziel; keine anderen Verbindungen -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".ZeitkontoApp"
         android:allowBackup="true"
+        android:backupAgent=".data.backup.AutoBackupAgent"
+        android:fullBackupOnly="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

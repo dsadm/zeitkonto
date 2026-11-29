@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "appVersion": "0.1.0",
+  "erstelltAm": "2026-11-20T18:00:00Z",
+  "geraetId": "11111111-2222-3333-4444-555555555555",
+  "geraetName": "Altes Telefon",
+  "daten": {
+    "zeitbuchungen": [
+      {
+        "id": "b-1",
+        "beginn": "2026-11-16T07:00:00Z",
+        "ende": "2026-11-16T15:30:00Z",
+        "zeitzone": "Europe/Berlin",
+        "typ": "ARBEIT",
+        "notiz": "Projekt A",
+        "zeit": { "createdAt": "2026-11-16T07:00:00Z", "updatedAt": "2026-11-16T15:30:00Z" }
+      },
+      {
+        "id": "b-2",
+        "beginn": "2026-11-16T11:00:00Z",
+        "ende": "2026-11-16T11:30:00Z",
+        "zeitzone": "Europe/Berlin",
+        "typ": "PAUSE",
+        "zeit": { "createdAt": "2026-11-16T11:00:00Z", "updatedAt": "2026-11-16T11:30:00Z" }
+      },
+      {
+        "id": "b-geloescht",
+        "beginn": "2026-11-17T07:00:00Z",
+        "ende": "2026-11-17T08:00:00Z",
+        "zeitzone": "Europe/Berlin",
+        "typ": "ARBEIT",
+        "zeit": { "createdAt": "2026-11-17T07:00:00Z", "updatedAt": "2026-11-17T09:00:00Z", "deletedAt": "2026-11-17T09:00:00Z" }
+      }
+    ],
+    "abwesenheiten": [
+      {
+        "id": "a-1",
+        "datum": "2026-11-18",
+        "typ": "URLAUB",
+        "umfang": "GANZ",
+        "blockId": "block-1",
+        "zeit": { "createdAt": "2026-11-10T10:00:00Z", "updatedAt": "2026-11-10T10:00:00Z" }
+      }
+    ],
+    "tagesinfos": [
+      { "id": "t-1", "datum": "2026-11-16", "homeoffice": true, "zeit": { "createdAt": "2026-11-16T07:00:00Z", "updatedAt": "2026-11-16T07:00:00Z" } }
+    ],
+    "arbeitszeitmodelle": [
+      {
+        "id": "m-1",
+        "gueltigAb": "2026-11-01",
+        "minutenJeWochentag": [480, 480, 480, 480, 480, 0, 0],
+        "zeit": { "createdAt": "2026-11-01T08:00:00Z", "updatedAt": "2026-11-01T08:00:00Z" }
+      }
+    ],
+    "jahreskonfigs": [
+      { "id": "j-1", "jahr": 2026, "uebertragVorjahr": 3.5, "bereitsGenommen": 20.0, "zeit": { "createdAt": "2026-11-01T08:00:00Z", "updatedAt": "2026-11-01T08:00:00Z" } }
+    ],
+    "einstellungen": {
+      "bundesland": "BAYERN",
+      "mariaeHimmelfahrtBayern": true,
+      "augsburgerFriedensfest": false,
+      "fronleichnamSachsenThueringen": false,
+      "sondertagregel": "HALBER_TAG",
+      "pausenautomatik": true,
+      "pause1AbMinuten": 360,
+      "pause1Minuten": 30,
+      "pause2AbMinuten": 540,
+      "pause2Minuten": 45,
+      "maxTagesarbeitszeitMinuten": 600,
+      "startsaldoMinuten": 750,
+      "stichtag": "2026-11-01",
+      "urlaubsanspruchJahr": 30.0,
+      "verfallMonat": 3,
+      "verfallTag": 31,
+      "verfallHinweisVorlaufTage": 42,
+      "zeit": { "createdAt": "2026-11-01T08:00:00Z", "updatedAt": "2026-11-01T08:00:00Z" }
+    },
+    "appEinstellungen": { "erinnerungMinuteDesTages": 1230, "erinnerungAktiv": true }
+  }
+}

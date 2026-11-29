@@ -17,7 +17,7 @@ Urlaub und Abwesenheiten.
 | 1 | Projekt-Setup, Datenmodell, Domain-Schicht + Tests, Room, Repositories | ✅ |
 | 2 | Screens Heute, Zeitkonto, Urlaub | ✅ |
 | 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | ✅ |
-| 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | offen |
+| 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | ✅ |
 | 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | offen |
 | 6 | optional: Geofencing-Hinweis „Kommen stempeln?“ | später |
 
@@ -53,6 +53,8 @@ app/      Android-App
     einrichtung/ einstellungen/ Einrichtungsassistent und Einstellungen
     abwesenheit/               gemeinsamer Dialog „Abwesenheit eintragen“ / „Gleittag planen“
   erinnerung/      WorkManager-Worker, Planer und Benachrichtigung „Ausstempeln vergessen?“
+  data/backup/     Backup-Format, Schema-Migration, Verschlüsselung, Ziele (SAF, WebDAV, lokal), Worker
+  export/          CSV- und PDF-Export
     navigation/                Bottom Navigation, Menü, NavHost
     common/                    Formatierung (h:mm, Tage, Datum), Ticker für Live-Anzeigen
 ```
@@ -104,6 +106,17 @@ Den SDK-Pfad in `local.properties` eintragen (`sdk.dir=…`) oder `ANDROID_HOME`
 ./gradlew :app:testDebugUnitTest  # Room-, Repository-, Migrations-, ViewModel- und Compose-Tests (Robolectric)
 ./gradlew test                    # alle Unit-Tests
 ./gradlew assembleDebug           # Debug-APK: app/build/outputs/apk/debug/
+```
+
+Gerätetests (PDF-Erzeugung, Android Keystore) laufen auf einem Gerät oder Emulator. Der folgende
+Weg lässt die App und ihre Daten unangetastet; `connectedAndroidTest` deinstalliert die App danach:
+
+```bash
+./gradlew installDebug assembleDebugAndroidTest
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class de.dsadm.zeitkonto.GeraeteTest \
+    de.dsadm.zeitkonto.test/androidx.test.runner.AndroidJUnitRunner
+adb uninstall de.dsadm.zeitkonto.test
 ```
 
 Unter Windows: `gradlew.bat` statt `./gradlew`.
@@ -222,6 +235,55 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   - Startsaldo, Stichtag
   - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf
 - **DataStore:** Uhrzeit und Schalter der Erinnerung, Android Auto Backup an/aus, Einrichtung abgeschlossen.
+
+## Sicherung und Wiederherstellung
+
+- **Backup-Datei:** JSON mit `schemaVersion`, `appVersion`, `erstelltAm` (UTC), `geraetId` und
+  `geraetName`.
+  - Die Geräte-ID ist eine zufällige, app-eigene UUID, keine Hardware-Kennung.
+  - Enthalten sind alle Daten einschließlich gelöschter Datensätze, die fachlichen Einstellungen und
+    die Erinnerungseinstellungen.
+  - Gerätespezifische Werte wie Sicherungsziel und Zugangsdaten sind bewusst nicht enthalten.
+  - Dateiname: `zeitkonto-YYYYMMDD-HHMMSS-<Gerät>.json`
+- **Ziele:**
+  - Ein Ordner über das Storage Access Framework, mit dauerhafter Berechtigung. Er kann lokal liegen
+    oder bei einem eingebundenen Speicherdienst wie Google Drive, Synology Drive, Nextcloud oder OneDrive.
+  - WebDAV: URL, Benutzer, Passwort. Die Zugangsdaten werden mit dem Android Keystore verschlüsselt.
+    Bei `http://` erscheint eine Warnung.
+- **Verschlüsselung (optional):**
+  - AES-256-GCM, der Schlüssel wird per PBKDF2-HMAC-SHA256 abgeleitet (310.000 Iterationen, eigener Salt).
+  - Zeitpunkt und Gerät stehen lesbar in der Hülle und sind als authentifizierte Daten geschützt.
+  - Das Passwort wird nicht gespeichert. Damit automatische Sicherungen verschlüsselt werden können,
+    liegt nur der abgeleitete Schlüssel Keystore-geschützt auf dem Gerät.
+  - Auf einem anderen Gerät ist für die Wiederherstellung das Passwort nötig.
+- **Automatik:**
+  - WorkManager sichert täglich und 15 Minuten nach der letzten Änderung, aber nur, wenn sich die
+    Daten geändert haben (SHA-256-Prüfsumme).
+  - Es werden die neuesten N Versionen dieses Geräts behalten (Default 30). Sicherungen anderer
+    Geräte bleiben unberührt.
+- **Wiederherstellung:**
+  - Liste der Sicherungen vom Ziel und der lokalen Sicherheitskopien, mit Datum und Gerät
+  - Vorschau mit Anzahl der Buchungen und Abwesenheiten, Zeitraum und Version
+  - Vor dem Überschreiben entsteht immer eine lokale Sicherheitskopie (max. 5) und, falls ein Ziel
+    eingerichtet ist, zusätzlich eine Sicherung dort.
+- **Ältere Schema-Versionen:** `BackupMigration` hebt Dateien schrittweise auf JSON-Ebene an.
+  Dateien einer neueren App-Version werden mit einem Hinweis abgelehnt. Eine eingefrorene Datei im
+  Schema 1 liegt als Test-Ressource bei (`app/src/test/resources/backup/`).
+  - Neue Schema-Version: `AKTUELL` erhöhen, einen Schritt in `MIGRATIONEN` ergänzen und eine
+    Beispieldatei der alten Version als Test-Ressource ablegen.
+- **Android Auto Backup:** Datenbank und DataStore sind enthalten. Per Einstellung lässt es sich
+  abschalten (eigener `BackupAgent`). Der eigene Sicherungsweg ist der verlässliche.
+
+## Export
+
+- **Homeoffice-Tage eines Jahres** als CSV oder PDF (A4, mehrseitig), mit Arbeitszeit je Tag und Summe
+- **Arbeitszeiten und Abwesenheiten** pro Monat oder Jahr als CSV:
+  - je Tag Soll, Ist, Saldo, Beginn, Ende, Pause, Arbeitszeit, Abwesenheit, Umfang, Feiertag,
+    Homeoffice und Notiz; dazu eine Summenzeile
+  - Zeitraum ab dem Stichtag bis heute
+- **CSV-Format:** Semikolon, UTF-8 mit BOM, deutsche Zahlen, also direkt in Excel oder LibreOffice
+  zu öffnen
+- **Speicherort:** frei wählbar über das System (Storage Access Framework)
 
 ## Datenbank-Migrationen
 

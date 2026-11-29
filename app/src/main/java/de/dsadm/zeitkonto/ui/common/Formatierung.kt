@@ -41,6 +41,12 @@ object Formatierung {
     }
 
     fun uhrzeit(t: LocalTime): String = t.format(UHRZEIT)
+
+    /** Zeitpunkt in Ortszeit, z. B. „29.11.2026 17:36“. */
+    fun zeitpunkt(i: java.time.Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        val z = i.atZone(zone)
+        return "${datum(z.toLocalDate())} ${uhrzeit(z.toLocalTime())}"
+    }
     fun datumKurz(d: LocalDate): String = d.format(DATUM_KURZ)
     fun datum(d: LocalDate): String = d.format(DATUM)
     fun datumLang(d: LocalDate): String = d.format(DATUM_LANG)

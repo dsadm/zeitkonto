@@ -55,6 +55,8 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungRoute
 import de.dsadm.zeitkonto.ui.einstellungen.EinstellungenRoute
+import de.dsadm.zeitkonto.ui.export.ExportRoute
+import de.dsadm.zeitkonto.ui.sicherung.SicherungRoute
 import de.dsadm.zeitkonto.ui.heute.HeuteRoute
 import de.dsadm.zeitkonto.ui.kalender.KalenderRoute
 import de.dsadm.zeitkonto.ui.tag.TagRoute
@@ -72,6 +74,8 @@ enum class Tab(val route: String, @param:StringRes val titel: Int, val icon: Ima
 }
 
 private const val ROUTE_EINSTELLUNGEN = "einstellungen"
+private const val ROUTE_SICHERUNG = "sicherung"
+private const val ROUTE_EXPORT = "export"
 private const val ROUTE_TAG = "tag/{${TagViewModel.ARG_DATUM}}"
 
 private fun NavHostController.zumTag(datum: LocalDate) = navigate("tag/$datum") { launchSingleTop = true }
@@ -107,6 +111,8 @@ private fun HauptNavigation() {
         aktuellerTab != null -> stringResource(aktuellerTab.titel)
         ziel?.route == ROUTE_TAG -> eintrag?.arguments?.getString(TagViewModel.ARG_DATUM)
             ?.let { Formatierung.datum(LocalDate.parse(it)) }.orEmpty()
+        ziel?.route == ROUTE_SICHERUNG -> stringResource(R.string.einst_sicherung)
+        ziel?.route == ROUTE_EXPORT -> stringResource(R.string.einst_export)
         else -> stringResource(R.string.menue_einstellungen)
     }
 
@@ -167,7 +173,14 @@ private fun HauptNavigation() {
             composable(Tab.URLAUB.route) { UrlaubRoute() }
             composable(Tab.KALENDER.route) { KalenderRoute(onTag = nav::zumTag) }
             composable(ROUTE_TAG) { TagRoute() }
-            composable(ROUTE_EINSTELLUNGEN) { EinstellungenRoute() }
+            composable(ROUTE_EINSTELLUNGEN) {
+                EinstellungenRoute(
+                    onSicherung = { nav.navigate(ROUTE_SICHERUNG) { launchSingleTop = true } },
+                    onExport = { nav.navigate(ROUTE_EXPORT) { launchSingleTop = true } },
+                )
+            }
+            composable(ROUTE_SICHERUNG) { SicherungRoute() }
+            composable(ROUTE_EXPORT) { ExportRoute() }
         }
     }
 }

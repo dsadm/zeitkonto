@@ -71,7 +71,7 @@ private enum class Dialog {
 }
 
 @Composable
-fun EinstellungenRoute(viewModel: EinstellungenViewModel = hiltViewModel()) {
+fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, viewModel: EinstellungenViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     EinstellungenScreen(
@@ -81,11 +81,19 @@ fun EinstellungenRoute(viewModel: EinstellungenViewModel = hiltViewModel()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) berechtigung.launch(Manifest.permission.POST_NOTIFICATIONS)
             viewModel.setzeErinnerungAktiv(true)
         },
+        onSicherung = onSicherung,
+        onExport = onExport,
     )
 }
 
 @Composable
-fun EinstellungenScreen(state: EinstellungenUiState, vm: EinstellungenViewModel, onErinnerungAn: () -> Unit) {
+fun EinstellungenScreen(
+    state: EinstellungenUiState,
+    vm: EinstellungenViewModel,
+    onErinnerungAn: () -> Unit,
+    onSicherung: () -> Unit = {},
+    onExport: () -> Unit = {},
+) {
     val e = state.einstellungen
     if (state.laden || e == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -170,9 +178,14 @@ fun EinstellungenScreen(state: EinstellungenUiState, vm: EinstellungenViewModel,
         }
 
         Abschnitt(R.string.einst_abschnitt_sicherung)
-        ListItem(supportingContent = { Text(stringResource(R.string.einst_sicherung_folgt)) }) {
-            Text(stringResource(R.string.einst_sicherung))
-        }
+        ListItem(
+            modifier = Modifier.clickable(onClick = onSicherung).testTag("zur_sicherung"),
+            supportingContent = { Text(stringResource(R.string.einst_sicherung_hinweis)) },
+        ) { Text(stringResource(R.string.einst_sicherung)) }
+        ListItem(
+            modifier = Modifier.clickable(onClick = onExport).testTag("zum_export"),
+            supportingContent = { Text(stringResource(R.string.einst_export_hinweis)) },
+        ) { Text(stringResource(R.string.einst_export)) }
 
         Abschnitt(R.string.einst_abschnitt_ueber)
         Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
