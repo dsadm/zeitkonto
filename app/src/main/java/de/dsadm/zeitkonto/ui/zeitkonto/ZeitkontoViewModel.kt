@@ -57,6 +57,10 @@ data class ZeitkontoUiState(
     /** Saldo zum Ende des Vortags. */
     val saldoVortag: Duration = Duration.ZERO,
     val gleittage: Double = 0.0,
+    /** Bereits eingetragene zukünftige Gleittage (0 = keine). */
+    val geplanteGleittage: Double = 0.0,
+    /** Saldo, nachdem alle geplanten Gleittage erreicht sind (ohne sonstige künftige Tage). */
+    val saldoNachPlanung: Duration = Duration.ZERO,
     val obergrenze: Duration? = null,
     val obergrenzeUeberschritten: Boolean = false,
     val wochen: List<WocheZeile> = emptyList(),
@@ -85,6 +89,7 @@ class ZeitkontoViewModel @Inject constructor(
         val k = Zeitkonto(daten)
         val stand = k.saldo(heute, jetzt)
         val vortag = k.saldo(heute.minusDays(1))
+        val planung = k.geplanteGleittage(heute)
         val stichtag = daten.einstellungen.stichtag
         val ab = maxOf(stichtag, heute.minusWeeks(WOCHEN_ANZAHL - 1L))
         val wochen = if (heute.isBefore(stichtag)) {
@@ -114,6 +119,8 @@ class ZeitkontoViewModel @Inject constructor(
             saldo = stand.saldo,
             saldoVortag = vortag.saldo,
             gleittage = stand.gleittage,
+            geplanteGleittage = planung.tage,
+            saldoNachPlanung = stand.saldo - planung.abzug,
             obergrenze = daten.einstellungen.saldoObergrenze,
             obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
             wochen = wochen,

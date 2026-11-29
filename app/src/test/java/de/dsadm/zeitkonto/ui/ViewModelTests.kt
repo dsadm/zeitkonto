@@ -2,6 +2,7 @@ package de.dsadm.zeitkonto.ui
 
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.BERLIN
+import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
@@ -114,6 +115,22 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
         assertThat(s.wochen).hasSize(1)
         assertThat(s.wochen.single().kw).isEqualTo(48)
         assertThat(s.wochen.single().tage.map { it.datum.dayOfMonth }).containsExactly(23, 24, 25).inOrder()
+    }
+
+    @Test
+    fun `Saldo nach geplanten Gleittagen`() {
+        blockierend {
+            konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = LocalDate.of(2026, 11, 23), startsaldo = Duration.ofHours(10)))
+            val modell = konfig.modelle.first().single()
+            konfig.speichereModell(modell.copy(gueltigAb = LocalDate.of(2026, 11, 1)))
+            buchungen.speichern(Zeitbuchung("b1", um(23, 8), um(23, 18), BERLIN, BuchungsTyp.ARBEIT)) // 9:15 netto
+            abwesenheiten.speichern(Abwesenheit("g1", LocalDate.of(2026, 11, 27), AbwesenheitsTyp.GLEITTAG))
+        }
+        zeit.aktuell = um(23, 20)
+        val s = vm().uiState.warteAuf { !it.laden }
+        assertThat(s.saldo).isEqualTo(Duration.ofMinutes(675)) // 10:00 + 1:15
+        assertThat(s.geplanteGleittage).isWithin(0.001).of(1.0)
+        assertThat(s.saldoNachPlanung).isEqualTo(Duration.ofMinutes(675 - 480))
     }
 
     @Test

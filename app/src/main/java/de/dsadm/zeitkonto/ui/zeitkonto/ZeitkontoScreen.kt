@@ -112,6 +112,18 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
                 modifier = Modifier.testTag("saldo"),
             )
             Text(stringResource(R.string.zk_gleittage, Formatierung.tage(state.gleittage)))
+            if (state.geplanteGleittage > 0) {
+                Text(
+                    stringResource(
+                        R.string.zk_nach_planung,
+                        Formatierung.dauer(state.saldoNachPlanung, vorzeichen = true),
+                        Formatierung.tage(state.geplanteGleittage),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state.saldoNachPlanung.isNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("saldo_nach_planung"),
+                )
+            }
             Text(
                 stringResource(R.string.zk_vortag, Formatierung.dauer(state.saldoVortag, vorzeichen = true)),
                 style = MaterialTheme.typography.bodySmall,

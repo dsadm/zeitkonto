@@ -105,6 +105,34 @@ class SaldoTest {
     }
 }
 
+class GleittagPlanungTest {
+    private val modell = TestDaten.modell(d("2020-01-01"))
+    private val einst = TestDaten.einstellungen(d("2026-01-01"))
+
+    @Test
+    fun `nur zukuenftige, gewertete Gleittage mit Soll zaehlen`() {
+        val abw = listOf(
+            abwesenheit(d("2026-11-27"), AbwesenheitsTyp.GLEITTAG), // Vergangenheit
+            abwesenheit(d("2026-11-30"), AbwesenheitsTyp.GLEITTAG), // Mo, ganz
+            abwesenheit(d("2026-12-01"), AbwesenheitsTyp.GLEITTAG, Umfang.HALB), // Di, halb
+            abwesenheit(d("2026-12-02"), AbwesenheitsTyp.GLEITTAG), // Mi, von Urlaub verdrängt
+            abwesenheit(d("2026-12-02"), AbwesenheitsTyp.URLAUB),
+            abwesenheit(d("2026-12-05"), AbwesenheitsTyp.GLEITTAG), // Sa, kein Soll
+            abwesenheit(d("2026-12-24"), AbwesenheitsTyp.GLEITTAG), // halber Sondertag
+        )
+        val p = Zeitkonto(KontoDaten(einst, listOf(modell), abwesenheiten = abw)).geplanteGleittage(d("2026-11-29"))
+        assertEquals(2.0, p.tage, DELTA) // 1 + 0,5 + 0,5
+        assertEquals(h(16), p.abzug) // 8 + 4 + 4
+    }
+
+    @Test
+    fun `ohne geplante Gleittage`() {
+        val p = Zeitkonto(KontoDaten(einst, listOf(modell))).geplanteGleittage(d("2026-11-29"))
+        assertEquals(0.0, p.tage, DELTA)
+        assertEquals(Duration.ZERO, p.abzug)
+    }
+}
+
 class UrlaubsRechnerTest {
     private val modell = TestDaten.modell(d("2020-01-01"))
     private val basis = TestDaten.einstellungen(d("2026-01-01"))

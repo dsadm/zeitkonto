@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.domain.rechner
 
 import de.dsadm.zeitkonto.domain.model.Abwesenheit
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Jahreskonfig
@@ -27,6 +28,14 @@ data class SaldoStand(
     /** Saldo umgerechnet in Gleittage (bezogen auf das durchschnittliche Tagessoll des aktuellen Modells). */
     val gleittage: Double,
     val obergrenzeUeberschritten: Boolean,
+)
+
+/** Bereits eingetragene, aber noch nicht erreichte Gleittage. */
+data class GleittagPlanung(
+    /** Verplante Gleittage (halbe zählen 0,5). */
+    val tage: Double,
+    /** Freier Anteil des Tagessolls dieser Tage – um so viel sinkt der Saldo voraussichtlich. */
+    val abzug: Duration,
 )
 
 data class Wochenuebersicht(
@@ -77,6 +86,31 @@ class Zeitkonto(private val daten: KontoDaten) {
         val gleittage = if (tagessoll.isZero) 0.0 else saldo.toMinutes().toDouble() / tagessoll.toMinutes()
         val grenze = einstellungen.saldoObergrenze
         return SaldoStand(saldo, gleittage, grenze != null && saldo > grenze)
+    }
+
+    /**
+     * Gleittage nach [nach], die tatsächlich gewertet werden (nicht von Krank/Urlaub o. Ä. verdrängt)
+     * und ein Soll haben. Normale zukünftige Arbeitstage zählen bewusst nicht mit; bei einem halben
+     * Gleittag wird angenommen, dass die andere Hälfte gearbeitet wird.
+     */
+    fun geplanteGleittage(nach: LocalDate): GleittagPlanung {
+        val stichtag = einstellungen.stichtag
+        var tage = 0.0
+        var abzug = Duration.ZERO
+        daten.abwesenheiten.asSequence()
+            .filter { it.typ == AbwesenheitsTyp.GLEITTAG && it.datum.isAfter(nach) && !it.datum.isBefore(stichtag) }
+            .map { it.datum }
+            .distinct()
+            .map { tag(it) }
+            .filter { it.abwesenheit?.typ == AbwesenheitsTyp.GLEITTAG && !it.soll.soll.isZero }
+            .forEach {
+                // Halber Gleittag: die andere Hälfte wird gearbeitet → nur der freie Anteil zählt.
+                // Am halben Sondertag ist das Soll bereits halbiert und der Gleittag die kleinste Einheit.
+                val anteil = if (it.soll.halberTag) 1.0 else it.abwesenheit!!.umfang.faktor
+                tage += if (it.soll.halberTag) 0.5 else anteil
+                abzug += it.soll.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
+            }
+        return GleittagPlanung(tage, abzug)
     }
 
     /** Tage gruppiert nach ISO-Kalenderwoche (Mo–So). */
