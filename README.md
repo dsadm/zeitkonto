@@ -54,6 +54,7 @@ app/      Android-App
     abwesenheit/               gemeinsamer Dialog „Abwesenheit eintragen“ / „Gleittag planen“
   erinnerung/      WorkManager-Worker, Planer und Benachrichtigung „Ausstempeln vergessen?“
   data/backup/     Backup-Format, Schema-Migration, Verschlüsselung, Ziele (SAF, WebDAV, lokal), Worker
+  data/fremdimport/ Import aus WorkingHours (JSON)
   export/          CSV- und PDF-Export
     navigation/                Bottom Navigation, Menü, NavHost
     common/                    Formatierung (h:mm, Tage, Datum), Ticker für Live-Anzeigen
@@ -273,6 +274,18 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
     Beispieldatei der alten Version als Test-Ressource ablegen.
 - **Android Auto Backup:** Datenbank und DataStore sind enthalten. Per Einstellung lässt es sich
   abschalten (eigener `BackupAgent`). Der eigene Sicherungsweg ist der verlässliche.
+
+## Import aus WorkingHours
+
+- Unter *Sicherung → Daten übernehmen* lässt sich der JSON-Export der App WorkingHours einlesen
+  (`zeitbuchungen` mit `datum`, `beginn`, `ende`, `typ`, `notiz`).
+- Uhrzeiten gelten als Ortszeit der Gerätezeitzone; Ende vor Beginn bedeutet „über Mitternacht“.
+- Der Import **ergänzt** nur: Exakt vorhandene Buchungen und Überschneidungen mit vorhandenen
+  Buchungen gleichen Typs werden übersprungen. Ein erneuter Import derselben Datei ändert nichts.
+- Vorschau mit Anzahl, Zeitraum, übersprungenen und ungültigen Einträgen und einem Hinweis auf
+  Buchungen vor dem Stichtag (diese zählen nicht zum Saldo).
+- Vorher entsteht wie bei der Wiederherstellung eine Sicherheitskopie.
+- Abwesenheiten enthält der WorkingHours-Export nicht; sie werden im Kalender nachgetragen.
 
 ## Export
 

@@ -66,7 +66,14 @@ fun SicherungRoute(viewModel: SicherungViewModel = hiltViewModel()) {
     val ordnerWahl = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let(viewModel::ordnerGewaehlt)
     }
-    SicherungScreen(state, viewModel, onOrdnerWaehlen = { ordnerWahl.launch(null) })
+    val importWahl = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::fremdImportGewaehlt)
+    }
+    SicherungScreen(
+        state, viewModel,
+        onOrdnerWaehlen = { ordnerWahl.launch(null) },
+        onImportWaehlen = { importWahl.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+    )
 }
 
 @Composable
@@ -90,7 +97,7 @@ fun fehlerText(info: FehlerInfo): String {
 private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN }
 
 @Composable
-fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWaehlen: () -> Unit) {
+fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
     val k = state.konfig
     var dialog by rememberSaveable { mutableStateOf<SDialog?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -164,6 +171,19 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
             }
         }
 
+        Ueberschrift(R.string.imp_abschnitt)
+        Text(
+            stringResource(R.string.imp_hinweis),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        OutlinedButton(
+            onClick = onImportWaehlen,
+            enabled = !state.arbeitet,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().testTag("fremd_import"),
+        ) { Text(stringResource(R.string.imp_workinghours)) }
+
         Ueberschrift(R.string.sich_abschnitt_android)
         Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, vm::setzeAndroidAutoBackup)
     }
@@ -189,6 +209,7 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
     state.webdav?.let { WebDavDialog(it, vm) }
     if (state.passwortDialog) VerschluesselungDialog(state.passwortFehler, vm)
     state.wiederherstellung?.let { WiederherstellungDialog(it, vm) }
+    state.fremdImport?.let { FremdImportDialog(it, vm) }
 }
 
 @Composable
@@ -199,6 +220,7 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
         SicherungMeldung.KeinZiel -> stringResource(R.string.sich_kein_ziel) to true
         SicherungMeldung.Wiederhergestellt -> stringResource(R.string.sich_meldung_wiederhergestellt) to false
         SicherungMeldung.VerschluesselungAktiv -> stringResource(R.string.sich_meldung_verschluesselt) to false
+        is SicherungMeldung.Importiert -> pluralStringResource(R.plurals.imp_meldung, m.anzahl, m.anzahl) to false
         is SicherungMeldung.Fehler -> fehlerText(m.info) to true
     }
     Card(
@@ -354,6 +376,64 @@ private fun WiederherstellungDialog(w: Wiederherstellung, vm: SicherungViewModel
                 Text(stringResource(if (w.auswahl != null) R.string.zurueck else R.string.abbrechen))
             }
         },
+    )
+}
+
+@Composable
+private fun FremdImportDialog(z: FremdImportZustand, vm: SicherungViewModel) {
+    val plan = z.plan
+    AlertDialog(
+        onDismissRequest = vm::fremdImportSchliessen,
+        title = { Text(stringResource(R.string.imp_workinghours)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    z.laedt -> CircularProgressIndicator()
+                    plan == null -> Text(stringResource(R.string.imp_unlesbar), color = MaterialTheme.colorScheme.error)
+                    else -> {
+                        Text(pluralStringResource(R.plurals.imp_neu, plan.neu.size, plan.neu.size), style = MaterialTheme.typography.titleSmall)
+                        val von = plan.von
+                        val bis = plan.bis
+                        if (von != null && bis != null) {
+                            Text(stringResource(R.string.sich_vorschau_zeitraum, Formatierung.zeitraum(von, bis)))
+                        }
+                        if (plan.vorhanden > 0) Text(pluralStringResource(R.plurals.imp_vorhanden, plan.vorhanden, plan.vorhanden))
+                        if (plan.ueberschneidungen.isNotEmpty()) {
+                            val tage = plan.ueberschneidungen.take(5).joinToString(", ") { Formatierung.datum(it) } +
+                                if (plan.ueberschneidungen.size > 5) ", …" else ""
+                            Text(
+                                pluralStringResource(R.plurals.imp_ueberschneidung, plan.ueberschneidungen.size, plan.ueberschneidungen.size, tage),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (plan.ungueltig > 0) {
+                            Text(pluralStringResource(R.plurals.imp_ungueltig, plan.ungueltig, plan.ungueltig), color = MaterialTheme.colorScheme.error)
+                        }
+                        if (plan.ueberMitternacht > 0) {
+                            Text(pluralStringResource(R.plurals.imp_mitternacht, plan.ueberMitternacht, plan.ueberMitternacht))
+                        }
+                        val stichtag = plan.stichtag
+                        if (stichtag != null && plan.vorStichtag > 0) {
+                            Text(
+                                pluralStringResource(R.plurals.imp_vor_stichtag, plan.vorStichtag, plan.vorStichtag, Formatierung.datum(stichtag)),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        HorizontalDivider()
+                        Text(stringResource(R.string.imp_hinweis_abwesenheit), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.imp_hinweis_kopie), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (plan != null && plan.neu.isNotEmpty()) {
+                TextButton(onClick = vm::fremdImportBestaetigen, modifier = Modifier.testTag("import_bestaetigen")) {
+                    Text(stringResource(R.string.imp_importieren))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = vm::fremdImportSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
 }
 

@@ -109,4 +109,40 @@
     <string name="exp_summe_homeoffice">Homeoffice-Tage %1$d</string>
     <string name="exp_pdf_titel">Homeoffice-Tage %1$d</string>
     <string name="exp_pdf_erstellt">Erstellt am %1$s mit Zeitkonto</string>
+    <!-- Import aus WorkingHours -->
+    <string name="imp_abschnitt">Daten übernehmen</string>
+    <string name="imp_hinweis">Arbeitszeiten aus dem JSON-Export der App WorkingHours ergänzen. Vorhandene Daten bleiben erhalten.</string>
+    <string name="imp_workinghours">Aus WorkingHours importieren</string>
+    <string name="imp_importieren">Importieren</string>
+    <string name="imp_unlesbar">Die Datei ist kein lesbarer WorkingHours-Export.</string>
+    <plurals name="imp_neu">
+        <item quantity="one">%d Buchung wird übernommen</item>
+        <item quantity="other">%d Buchungen werden übernommen</item>
+    </plurals>
+    <plurals name="imp_vorhanden">
+        <item quantity="one">%d Buchung ist bereits vorhanden und wird übersprungen.</item>
+        <item quantity="other">%d Buchungen sind bereits vorhanden und werden übersprungen.</item>
+    </plurals>
+    <plurals name="imp_ueberschneidung">
+        <item quantity="one">An %1$d Tag überschneidet sich eine Buchung mit einer vorhandenen und wird übersprungen: %2$s</item>
+        <item quantity="other">An %1$d Tagen überschneiden sich Buchungen mit vorhandenen und werden übersprungen: %2$s</item>
+    </plurals>
+    <plurals name="imp_ungueltig">
+        <item quantity="one">%d Eintrag ist ungültig und wird übersprungen.</item>
+        <item quantity="other">%d Einträge sind ungültig und werden übersprungen.</item>
+    </plurals>
+    <plurals name="imp_mitternacht">
+        <item quantity="one">%d Buchung endet erst am Folgetag (über Mitternacht).</item>
+        <item quantity="other">%d Buchungen enden erst am Folgetag (über Mitternacht).</item>
+    </plurals>
+    <plurals name="imp_vor_stichtag">
+        <item quantity="one">%1$d Buchung liegt vor dem Stichtag %2$s. Sie wird gespeichert, zählt aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
+        <item quantity="other">%1$d Buchungen liegen vor dem Stichtag %2$s. Sie werden gespeichert, zählen aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
+    </plurals>
+    <string name="imp_hinweis_abwesenheit">Urlaub, Krankheit und andere Abwesenheiten sind im Export nicht enthalten – bitte im Kalender nachtragen. Pausen werden nach den Pauseneinstellungen abgezogen.</string>
+    <string name="imp_hinweis_kopie">Vor dem Import wird automatisch eine Sicherheitskopie des aktuellen Stands erstellt.</string>
+    <plurals name="imp_meldung">
+        <item quantity="one">%d Buchung importiert.</item>
+        <item quantity="other">%d Buchungen importiert.</item>
+    </plurals>
 </resources>

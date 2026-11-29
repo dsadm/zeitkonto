@@ -79,7 +79,9 @@ class LokalesZiel(private val ordner: File) : SicherungsZiel {
         ordner.mkdirs()
         val tmp = File(ordner, "$name.tmp")
         tmp.writeBytes(inhalt)
-        if (!tmp.renameTo(File(ordner, name))) throw SicherungsFehler(FehlerGrund.DATEI)
+        val ziel = File(ordner, name)
+        // Gleicher Name (zwei Kopien in derselben Sekunde): nicht jedes Dateisystem überschreibt beim Umbenennen
+        if (!tmp.renameTo(ziel) && !(ziel.delete() && tmp.renameTo(ziel))) throw SicherungsFehler(FehlerGrund.DATEI)
     }
 
     override suspend fun auflisten(): List<String> = withContext(Dispatchers.IO) {

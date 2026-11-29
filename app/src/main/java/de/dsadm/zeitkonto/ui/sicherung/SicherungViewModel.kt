@@ -20,6 +20,8 @@ import de.dsadm.zeitkonto.data.backup.SicherungsAnlass
 import de.dsadm.zeitkonto.data.backup.SicherungsDienst
 import de.dsadm.zeitkonto.data.backup.SicherungsErgebnis
 import de.dsadm.zeitkonto.data.backup.SicherungsZielFabrik
+import de.dsadm.zeitkonto.data.fremdimport.ImportPlan
+import de.dsadm.zeitkonto.data.fremdimport.WorkingHoursImport
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,7 @@ sealed interface SicherungMeldung {
     data object KeinZiel : SicherungMeldung
     data object Wiederhergestellt : SicherungMeldung
     data object VerschluesselungAktiv : SicherungMeldung
+    data class Importiert(val anzahl: Int) : SicherungMeldung
     data class Fehler(val info: FehlerInfo) : SicherungMeldung
 }
 
@@ -67,6 +70,13 @@ data class Wiederherstellung(
     val fehler: VorschauFehler? = null,
 )
 
+/** Übernahme aus WorkingHours: Datei gewählt → Vorschau → Bestätigung. */
+data class FremdImportZustand(
+    val laedt: Boolean = true,
+    val plan: ImportPlan? = null,
+    val unlesbar: Boolean = false,
+)
+
 data class SicherungUiState(
     val konfig: SicherungKonfig = SicherungKonfig(),
     val androidAutoBackup: Boolean = true,
@@ -76,6 +86,7 @@ data class SicherungUiState(
     val passwortDialog: Boolean = false,
     val passwortFehler: PasswortFehler? = null,
     val wiederherstellung: Wiederherstellung? = null,
+    val fremdImport: FremdImportZustand? = null,
 )
 
 @HiltViewModel
@@ -87,6 +98,7 @@ class SicherungViewModel @Inject constructor(
     private val geheimnisse: GeheimnisSpeicher,
     private val ordner: OrdnerZugriff,
     private val autoBackup: AutoBackupEinstellung,
+    private val fremd: WorkingHoursImport,
 ) : ViewModel() {
 
     private val lokal = MutableStateFlow(SicherungUiState())
@@ -276,6 +288,37 @@ class SicherungViewModel @Inject constructor(
             wiederherstellungsPasswort = null
             SicherungMeldung.Wiederhergestellt
         }
+    }
+
+    // --- Import aus WorkingHours ---
+
+    /** Inhalt der gewählten Datei, solange die Vorschau offen ist. */
+    private var fremdInhalt: ByteArray? = null
+
+    fun fremdImportGewaehlt(uri: Uri) {
+        lokal.update { it.copy(fremdImport = FremdImportZustand()) }
+        viewModelScope.launch {
+            val zustand = try {
+                val inhalt = fremd.lesen(uri)
+                val plan = withContext(Dispatchers.Default) { fremd.vorschau(inhalt) }
+                fremdInhalt = inhalt
+                FremdImportZustand(laedt = false, plan = plan)
+            } catch (_: Exception) {
+                FremdImportZustand(laedt = false, unlesbar = true)
+            }
+            lokal.update { it.copy(fremdImport = zustand) }
+        }
+    }
+
+    fun fremdImportSchliessen() {
+        fremdInhalt = null
+        lokal.update { it.copy(fremdImport = null) }
+    }
+
+    fun fremdImportBestaetigen() {
+        val inhalt = fremdInhalt ?: return
+        fremdImportSchliessen()
+        arbeiten { SicherungMeldung.Importiert(withContext(Dispatchers.Default) { fremd.importieren(inhalt) }) }
     }
 
     companion object {
