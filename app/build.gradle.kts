@@ -28,6 +28,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Optimiert wie release (R8, nicht debuggable), aber mit dem lokalen Debug-Schlüssel signiert:
+        // für den Alltag auf dem eigenen Gerät, ersetzt die Debug-Installation ohne Datenverlust.
+        create("lokal") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -85,6 +92,8 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
+    // Installiert die Baseline Profiles der Compose-Bibliotheken auch bei Installation per USB/APK
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)

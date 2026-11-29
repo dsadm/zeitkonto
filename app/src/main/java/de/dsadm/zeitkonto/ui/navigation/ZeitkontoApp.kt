@@ -1,6 +1,16 @@
 package de.dsadm.zeitkonto.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,7 +177,15 @@ private fun HauptNavigation() {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { innen ->
-        NavHost(nav, startDestination = Tab.HEUTE.route, modifier = Modifier.padding(innen)) {
+        NavHost(
+            nav,
+            startDestination = Tab.HEUTE.route,
+            modifier = Modifier.padding(innen),
+            enterTransition = { Uebergaenge.hinein(istTabWechsel()) },
+            exitTransition = { Uebergaenge.hinaus(istTabWechsel()) },
+            popEnterTransition = { Uebergaenge.zurueckHinein(istTabWechsel()) },
+            popExitTransition = { Uebergaenge.zurueckHinaus(istTabWechsel()) },
+        ) {
             composable(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag) }
             composable(Tab.ZEITKONTO.route) { ZeitkontoRoute(onTag = nav::zumTag) }
             composable(Tab.URLAUB.route) { UrlaubRoute() }
@@ -183,6 +201,35 @@ private fun HauptNavigation() {
             composable(ROUTE_EXPORT) { ExportRoute() }
         }
     }
+}
+
+/*
+ * Kurze Übergänge nach Material Motion statt des 700-ms-Standardüberblendens von Navigation
+ * Compose: Tabs „fade through“ (~150 ms), Detailseiten mit kleiner horizontaler Bewegung (~220 ms).
+ * Lange Überblendungen halten beide Seiten gleichzeitig im Aufbau und wirken träge.
+ */
+private val TAB_ROUTEN = Tab.entries.map { it.route }.toSet()
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.istTabWechsel() =
+    initialState.destination.route in TAB_ROUTEN && targetState.destination.route in TAB_ROUTEN
+
+private object Uebergaenge {
+    private const val TAB_MS = 150
+    private const val DETAIL_MS = 220
+    private val kurven = FastOutSlowInEasing
+    private fun versatz(breite: Int) = breite / 12
+
+    fun hinein(tab: Boolean): EnterTransition =
+        if (tab) fadeIn(tween(TAB_MS, delayMillis = 40))
+        else fadeIn(tween(DETAIL_MS, easing = kurven)) + slideInHorizontally(tween(DETAIL_MS, easing = kurven), ::versatz)
+
+    fun hinaus(tab: Boolean): ExitTransition = fadeOut(tween(if (tab) 60 else 90))
+
+    fun zurueckHinein(tab: Boolean): EnterTransition = if (tab) hinein(true) else fadeIn(tween(DETAIL_MS, easing = kurven))
+
+    fun zurueckHinaus(tab: Boolean): ExitTransition =
+        if (tab) hinaus(true)
+        else fadeOut(tween(120)) + slideOutHorizontally(tween(DETAIL_MS, easing = kurven), ::versatz)
 }
 
 @Composable

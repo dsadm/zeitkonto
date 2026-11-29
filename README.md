@@ -330,6 +330,13 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   Wiederherstellung), sonst alle 30 Minuten. Angezeigt werden bevorzugt Werte, die nicht veralten;
   die Arbeitszeit von heute trägt ihren Stand mit.
 
+## Bauen und installieren
+
+- `./gradlew :app:installDebug` – Debug-Version zum Entwickeln (langsamer, debuggable).
+- `./gradlew :app:installLokal` – für den Alltag auf dem eigenen Gerät: optimiert wie release (R8,
+  nicht debuggable, Baseline Profiles der Bibliotheken über `profileinstaller`), aber mit dem lokalen
+  Debug-Schlüssel signiert. Ersetzt die Debug-Installation ohne Datenverlust.
+
 ## Datenbank-Migrationen
 
 1. Entität ändern und `ZeitkontoDatabase.VERSION` erhöhen.
