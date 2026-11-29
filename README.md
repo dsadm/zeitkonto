@@ -84,8 +84,8 @@ Voraussetzungen: JDK 17 oder neuer und das Android SDK mit Platform 37.2. Den SD
 `local.properties` (`sdk.dir=…`) eintragen oder `ANDROID_HOME` setzen.
 
 ```bash
-git clone <repo-url>
-cd zeitkonto-android
+git clone https://github.com/dsadm/zeitkonto.git
+cd zeitkonto
 ./gradlew :app:installLokal    # optimierte Version auf ein angeschlossenes Gerät installieren
 ./gradlew test                 # alle Unit-Tests
 ```
