@@ -121,7 +121,6 @@
     <!-- Tag -->
     <string name="tag_buchungen">Buchungen</string>
     <string name="tag_offen">offen</string>
-    <string name="tag_pausen">Pause %1$s, davon %2$s automatisch</string>
     <string name="tag_vor_stichtag">Dieser Tag liegt vor dem Stichtag und wird nicht berechnet.</string>
     <string name="tag_warnung_hoechst">Höchstarbeitszeit überschritten</string>
     <string name="tag_warnung_offen">Eine Buchung ist noch offen – bitte ein Ende eintragen.</string>

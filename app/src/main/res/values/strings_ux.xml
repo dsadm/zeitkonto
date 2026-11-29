@@ -31,4 +31,10 @@
     <string name="kal_saldo">Saldo</string>
     <string name="kal_saldo_tag">Saldo %1$s</string>
     <string name="kal_offen_kurz">offene Buchung</string>
+
+    <!-- UX-Überarbeitung: Tagesansicht -->
+    <string name="tag_pause_label">Pause</string>
+    <string name="tag_pause_wert_auto">%1$s (%2$s auto.)</string>
+    <string name="tag_buchung_loeschen">Buchung löschen</string>
+    <string name="tag_keine_abwesenheit">Keine Abwesenheit</string>
 </resources>

@@ -1,6 +1,15 @@
 package de.dsadm.zeitkonto.ui.tag
 
 import androidx.compose.foundation.clickable
+import java.time.Duration
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.common.Abschnitt
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +31,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,109 +76,57 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Flaeche(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(Formatierung.datumLang(state.datum), style = MaterialTheme.typography.titleMedium)
-                    state.feiertag?.let { Text(stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)), color = MaterialTheme.colorScheme.primary) }
-                    Text(stringResource(R.string.zk_soll_ist, Formatierung.dauer(state.soll), Formatierung.dauer(state.ist)))
-                    Text(
-                        stringResource(R.string.heute_tagessaldo, Formatierung.dauer(state.saldo, vorzeichen = true)),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    val az = state.arbeitszeit
-                    if (az.pauseGesamt > java.time.Duration.ZERO || az.unterbrechungen > java.time.Duration.ZERO) {
-                        val gesamt = Formatierung.dauer(az.pauseGestempelt + az.unterbrechungen + az.pauseAutomatisch)
-                        Text(
-                            if (az.pauseAutomatisch > java.time.Duration.ZERO) {
-                                stringResource(R.string.tag_pausen, gesamt, Formatierung.dauer(az.pauseAutomatisch))
-                            } else {
-                                stringResource(R.string.heute_pause_info_ohne_auto, gesamt)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (state.vorStichtag) {
-                        Text(stringResource(R.string.tag_vor_stichtag), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
+        item { TagesKarte(state, vm::setzeHomeoffice) }
         if (TagesWarnung.HOECHSTARBEITSZEIT_UEBERSCHRITTEN in state.warnungen) {
             item { HinweisKarte(stringResource(R.string.tag_warnung_hoechst)) }
         }
         if (TagesWarnung.OFFENE_BUCHUNG in state.warnungen) {
             item { HinweisKarte(stringResource(R.string.tag_warnung_offen)) }
         }
+
+        // Buchungen: wie auf „Heute“ eine Fläche mit Trennlinien; Tippen öffnet den Editor (dort auch Löschen)
         item {
-            ListItem(trailingContent = { Switch(state.homeoffice, onCheckedChange = vm::setzeHomeoffice) }) {
-                Text(stringResource(R.string.heute_homeoffice))
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tag_buchungen), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            AbschnittMitAktionen(stringResource(R.string.tag_buchungen)) {
                 TextButton(onClick = { vm.buchungNeu(BuchungsTyp.ARBEIT) }, modifier = Modifier.testTag("neu_arbeit")) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text(stringResource(R.string.buchung_arbeit))
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.buchung_arbeit), modifier = Modifier.padding(start = 4.dp))
                 }
-                TextButton(onClick = { vm.buchungNeu(BuchungsTyp.PAUSE) }) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text(stringResource(R.string.buchung_pause))
+                TextButton(onClick = { vm.buchungNeu(BuchungsTyp.PAUSE) }, modifier = Modifier.testTag("neu_pause")) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.buchung_pause), modifier = Modifier.padding(start = 4.dp))
                 }
             }
         }
-        if (state.buchungen.isEmpty()) {
-            item { Text(stringResource(R.string.heute_keine_buchungen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        items(state.buchungen, key = { it.id }) { b ->
-            val ende = b.ende?.let { Formatierung.uhrzeit(it) + if (b.endeFolgetag) " (+1)" else "" } ?: stringResource(R.string.tag_offen)
-            ListItem(
-                modifier = Modifier.clickable { vm.buchungBearbeiten(b.id) }.testTag("buchung_${b.id}"),
-                leadingContent = { Icon(if (b.typ == BuchungsTyp.ARBEIT) Icons.Outlined.Work else Icons.Outlined.Coffee, contentDescription = null) },
-                supportingContent = {
-                    Text(listOfNotNull(stringResource(if (b.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause), b.notiz).joinToString(" · "))
-                },
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (b.ende != null) Text(Formatierung.dauer(b.dauer))
-                        IconButton(onClick = { vm.buchungLoeschenAnfragen(b.id) }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen))
-                        }
-                    }
-                },
-            ) { Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(b.beginn), ende)) }
-        }
-        item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.url_abwesenheiten), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = vm::abwesenheitNeu, modifier = Modifier.testTag("neu_abwesenheit")) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text(stringResource(R.string.tag_abwesenheit_neu))
+            Flaeche(Modifier.fillMaxWidth()) {
+                if (state.buchungen.isEmpty()) {
+                    LeerText(stringResource(R.string.heute_keine_buchungen))
+                }
+                state.buchungen.forEachIndexed { i, b ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    BuchungsZeile(b) { vm.buchungBearbeiten(b.id) }
                 }
             }
         }
-        items(state.abwesenheiten, key = { it.abwesenheit.id }) { a ->
-            val typ = stringResource(a.abwesenheit.typ.bezeichnung)
-            ListItem(
-                leadingContent = { Icon(Icons.Outlined.EventBusy, contentDescription = null) },
-                supportingContent = {
-                    val teile = listOfNotNull(
-                        if (a.abwesenheit.umfang == Umfang.HALB) stringResource(R.string.umfang_halb) else null,
-                        a.abwesenheit.stunden?.let { Formatierung.dauer(it) },
-                        if (!a.gewertet) stringResource(R.string.tag_nicht_gewertet) else null,
-                        a.abwesenheit.notiz,
-                    )
-                    if (teile.isNotEmpty()) Text(teile.joinToString(" · "))
-                },
-                trailingContent = {
-                    IconButton(onClick = { vm.abwesenheitLoeschenAnfragen(a.abwesenheit) }) {
-                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen))
-                    }
-                },
-            ) { Text(typ) }
+
+        item {
+            AbschnittMitAktionen(stringResource(R.string.url_abwesenheiten)) {
+                TextButton(onClick = vm::abwesenheitNeu, modifier = Modifier.testTag("neu_abwesenheit")) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.tag_abwesenheit_neu), modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        }
+        item {
+            Flaeche(Modifier.fillMaxWidth()) {
+                if (state.abwesenheiten.isEmpty()) {
+                    LeerText(stringResource(R.string.tag_keine_abwesenheit))
+                }
+                state.abwesenheiten.forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    AbwesenheitsZeile(a) { vm.abwesenheitLoeschenAnfragen(a.abwesenheit) }
+                }
+            }
         }
     }
 
@@ -240,6 +195,20 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
                 if (e.endeFolgetag) {
                     Text(stringResource(R.string.tag_hinweis_mitternacht), style = MaterialTheme.typography.bodySmall)
                 }
+                // Löschen sitzt hier statt als Papierkorb an jeder Zeile – mit Rückfrage
+                e.id?.let { id ->
+                    TextButton(
+                        onClick = {
+                            vm.editorSchliessen()
+                            vm.buchungLoeschenAnfragen(id)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag("editor_loeschen"),
+                    ) {
+                        Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.tag_buchung_loeschen), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = vm::editorSpeichern, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
@@ -255,5 +224,135 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
             zeitWahl = null
         }, { zeitWahl = null })
         null -> Unit
+    }
+}
+
+/** Kopf wie auf „Heute“: Ist groß, Soll daneben, darunter Tagessaldo und Pause; Homeoffice als Chip. */
+@Composable
+private fun TagesKarte(state: TagUiState, onHomeoffice: (Boolean) -> Unit) {
+    val farben = MaterialTheme.colorScheme
+    Flaeche(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    Formatierung.datumLang(state.datum),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                FilterChip(
+                    selected = state.homeoffice,
+                    onClick = { onHomeoffice(!state.homeoffice) },
+                    label = { Text(stringResource(R.string.heute_homeoffice)) },
+                    leadingIcon = { Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                    modifier = Modifier.testTag("homeoffice"),
+                )
+            }
+            state.feiertag?.let {
+                Text(stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)), style = MaterialTheme.typography.bodyMedium, color = farben.primary)
+            }
+            state.abwesenheiten.firstOrNull { it.gewertet }?.let {
+                Text(stringResource(it.abwesenheit.typ.bezeichnung), style = MaterialTheme.typography.bodyMedium, color = farben.primary)
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(Formatierung.dauer(state.ist), style = MaterialTheme.typography.displayMedium, modifier = Modifier.testTag("ist"))
+                Text(
+                    stringResource(R.string.heute_ist_von_soll, Formatierung.dauer(state.soll)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
+                )
+            }
+            if (state.vorStichtag) {
+                Text(stringResource(R.string.tag_vor_stichtag), style = MaterialTheme.typography.bodySmall, color = farben.onSurfaceVariant)
+            } else {
+                val az = state.arbeitszeit
+                val pause = az.pauseGestempelt + az.unterbrechungen + az.pauseAutomatisch
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Kennzahl(
+                        stringResource(R.string.heute_tagessaldo_label),
+                        Formatierung.dauer(state.saldo, vorzeichen = true),
+                        Modifier.weight(1f).testTag("saldo"),
+                        farbe = saldoFarbe(state.saldo),
+                    )
+                    if (pause > Duration.ZERO) {
+                        Kennzahl(
+                            stringResource(R.string.tag_pause_label),
+                            if (az.pauseAutomatisch > Duration.ZERO) {
+                                stringResource(R.string.tag_pause_wert_auto, Formatierung.dauer(pause), Formatierung.dauer(az.pauseAutomatisch))
+                            } else {
+                                Formatierung.dauer(pause)
+                            },
+                            Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Abschnittsüberschrift mit Aktionen rechts (z. B. „+ Arbeit“, „+ Pause“). */
+@Composable
+private fun AbschnittMitAktionen(titel: String, aktionen: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        Abschnitt(titel, Modifier.weight(1f).padding(bottom = 10.dp))
+        aktionen()
+    }
+}
+
+@Composable
+private fun LeerText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+}
+
+@Composable
+private fun BuchungsZeile(b: TagBuchung, onClick: () -> Unit) {
+    val ende = b.ende?.let { Formatierung.uhrzeit(it) + if (b.endeFolgetag) " (+1)" else "" } ?: stringResource(R.string.tag_offen)
+    val typ = stringResource(if (b.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause)
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.tag_buchung_bearbeiten), onClick = onClick)
+            .testTag("buchung_${b.id}")
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (b.typ == BuchungsTyp.ARBEIT) Icons.Outlined.Work else Icons.Outlined.Coffee,
+            contentDescription = null,
+            tint = if (b.ende == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(b.beginn), ende), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                listOfNotNull(typ, b.notiz).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (b.ende != null) Text(Formatierung.dauer(b.dauer), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun AbwesenheitsZeile(a: TagAbwesenheit, onLoeschen: () -> Unit) {
+    val teile = listOfNotNull(
+        if (a.abwesenheit.umfang == Umfang.HALB) stringResource(R.string.umfang_halb) else null,
+        a.abwesenheit.stunden?.let { Formatierung.dauer(it) },
+        if (!a.gewertet) stringResource(R.string.tag_nicht_gewertet) else null,
+        a.abwesenheit.notiz,
+    )
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.EventBusy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f).padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+            Text(stringResource(a.abwesenheit.typ.bezeichnung), style = MaterialTheme.typography.bodyLarge)
+            if (teile.isNotEmpty()) {
+                Text(teile.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        IconButton(onClick = onLoeschen) {
+            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

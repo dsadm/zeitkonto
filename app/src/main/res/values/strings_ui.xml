@@ -21,7 +21,6 @@
     <string name="heute_pause">Pause</string>
     <string name="heute_pause_beenden">Pause beenden</string>
     <string name="heute_gehen">Gehen</string>
-    <string name="heute_tagessaldo">Tagessaldo %1$s</string>
     <string name="heute_pause_info">Pause %1$s, davon %2$s automatisch</string>
     <string name="heute_pause_info_ohne_auto">Pause %1$s</string>
     <string name="heute_homeoffice">Homeoffice</string>
