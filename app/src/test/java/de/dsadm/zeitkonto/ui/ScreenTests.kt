@@ -27,6 +27,19 @@ import de.dsadm.zeitkonto.ui.urlaub.UrlaubScreen
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubUiState
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoScreen
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoUiState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import de.dsadm.zeitkonto.ui.kalender.KalenderScreen
+import de.dsadm.zeitkonto.ui.kalender.KalenderTag
+import de.dsadm.zeitkonto.ui.kalender.KalenderUiState
+import java.time.DayOfWeek
+import java.time.YearMonth
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -141,6 +154,48 @@ class ScreenTests {
         val aktionen = compose.onNodeWithText("08:00 – 08:00").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnIdle { aktionen.single { it.label == "Buchung löschen" }.action() }
         assertTrue(geloescht == "b1")
+    }
+
+    private fun kalenderState(monat: YearMonth): KalenderUiState {
+        val start = monat.atDay(1).with(DayOfWeek.MONDAY)
+        val ende = monat.atEndOfMonth().with(DayOfWeek.SUNDAY)
+        val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map {
+            KalenderTag(
+                datum = it, imMonat = YearMonth.from(it) == monat, heute = false, feiertag = null,
+                abwesenheit = null, abwesenheitHalb = false, homeoffice = false, hatBuchungen = false,
+                offeneBuchung = false, saldo = null, arbeitstag = it.dayOfWeek < DayOfWeek.SATURDAY,
+            )
+        }.toList()
+        return KalenderUiState(laden = false, monat = monat, wochen = tage.chunked(7))
+    }
+
+    @Test
+    fun `Kalender wechselt den Monat per Wischen, Tippen bleibt moeglich`() {
+        var monat by mutableStateOf(YearMonth.of(2026, 11))
+        var getippt: LocalDate? = null
+        compose.setContent {
+            ZeitkontoTheme {
+                KalenderScreen(
+                    kalenderState(monat), onTag = { getippt = it },
+                    onVor = { monat = monat.minusMonths(1) },
+                    onNaechster = { monat = monat.plusMonths(1) },
+                    onHeute = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("monat").assertTextEquals("November 2026")
+        compose.onNodeWithTag("monatsraster").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("monat").assertTextEquals("Dezember 2026")
+        compose.onNodeWithTag("monatsraster").performTouchInput { swipeRight() }
+        compose.onNodeWithTag("monatsraster").performTouchInput { swipeRight() }
+        compose.onNodeWithTag("monat").assertTextEquals("Oktober 2026")
+        // Kurzes Zucken wechselt nicht
+        compose.onNodeWithTag("monatsraster").performTouchInput {
+            swipeLeft(startX = centerX, endX = centerX - 20.dp.toPx())
+        }
+        compose.onNodeWithTag("monat").assertTextEquals("Oktober 2026")
+        compose.onNodeWithTag("tag_2026-10-15").performClick()
+        assertEquals(LocalDate.of(2026, 10, 15), getippt)
     }
 
     @Test

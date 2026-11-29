@@ -121,6 +121,20 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Wochenuebersicht reicht bis zum Stichtag zurueck, auch ueber 12 Wochen`() {
+        blockierend {
+            // Mi 07.01.2026 = KW 2
+            konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = LocalDate.of(2026, 1, 7)))
+            val modell = konfig.modelle.first().single()
+            konfig.speichereModell(modell.copy(gueltigAb = LocalDate.of(2026, 1, 1)))
+        }
+        zeit.aktuell = um(25, 20) // Mi 25.11.2026 = KW 48
+        val s = vm().uiState.warteAuf { !it.laden }
+        assertThat(s.wochen.map { it.kw }).isEqualTo((48 downTo 2).toList())
+        assertThat(s.wochen.last().von).isEqualTo(LocalDate.of(2026, 1, 7))
+    }
+
+    @Test
     fun `Saldo nach geplanten Gleittagen`() {
         blockierend {
             konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = LocalDate.of(2026, 11, 23), startsaldo = Duration.ofHours(10)))

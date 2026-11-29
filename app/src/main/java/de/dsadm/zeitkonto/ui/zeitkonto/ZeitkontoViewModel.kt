@@ -91,11 +91,11 @@ class ZeitkontoViewModel @Inject constructor(
         val vortag = k.saldo(heute.minusDays(1))
         val planung = k.geplanteGleittage(heute)
         val stichtag = daten.einstellungen.stichtag
-        val ab = maxOf(stichtag, heute.minusWeeks(WOCHEN_ANZAHL - 1L))
+        // Alle Wochen seit dem Stichtag; die LazyColumn rendert nur die sichtbaren Karten
         val wochen = if (heute.isBefore(stichtag)) {
             emptyList()
         } else {
-            k.wochen(ab, heute, jetzt).mapNotNull { w ->
+            k.wochen(stichtag, heute, jetzt).mapNotNull { w ->
                 val tage = w.tage.filter { !it.datum.isAfter(heute) && !it.datum.isBefore(stichtag) }
                 if (tage.isEmpty()) return@mapNotNull null
                 val soll = tage.fold(Duration.ZERO) { a, t -> a + t.soll.soll }
@@ -145,9 +145,5 @@ class ZeitkontoViewModel @Inject constructor(
         viewModelScope.launch {
             if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) formular.value = null
         }
-    }
-
-    companion object {
-        const val WOCHEN_ANZAHL = 12
     }
 }

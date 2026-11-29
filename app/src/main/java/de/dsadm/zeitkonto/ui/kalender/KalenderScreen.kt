@@ -1,6 +1,16 @@
 package de.dsadm.zeitkonto.ui.kalender
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,20 +92,35 @@ fun KalenderScreen(
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.kal_folgemonat))
             }
         }
-        Row(Modifier.fillMaxWidth()) {
-            DayOfWeek.entries.forEach {
-                Text(
-                    wochentagKurz(it),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-        }
-        state.wochen.forEach { woche ->
-            Row(Modifier.fillMaxWidth()) {
-                woche.forEach { tag -> TagZelle(tag, Modifier.weight(1f)) { onTag(tag.datum) } }
+        AnimatedContent(
+            targetState = state,
+            contentKey = { it.monat },
+            transitionSpec = {
+                // Folgemonat kommt von rechts, Vormonat von links
+                val richtung = if (targetState.monat > initialState.monat) 1 else -1
+                (slideInHorizontally { it * richtung } + fadeIn()) togetherWith
+                    (slideOutHorizontally { -it * richtung } + fadeOut())
+            },
+            label = "monat",
+            modifier = Modifier.fillMaxWidth().monatsWischen(onVor, onNaechster).testTag("monatsraster"),
+        ) { s ->
+            Column {
+                Row(Modifier.fillMaxWidth()) {
+                    DayOfWeek.entries.forEach {
+                        Text(
+                            wochentagKurz(it),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+                s.wochen.forEach { woche ->
+                    Row(Modifier.fillMaxWidth()) {
+                        woche.forEach { tag -> TagZelle(tag, Modifier.weight(1f)) { onTag(tag.datum) } }
+                    }
+                }
             }
         }
         Flaeche(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -117,6 +142,33 @@ fun KalenderScreen(
             }
         }
         Legende()
+    }
+}
+
+/** Mindeststrecke, ab der ein horizontales Wischen den Monat wechselt. */
+private val WISCH_SCHWELLE = 60.dp
+
+/** Wischen nach links → Folgemonat, nach rechts → Vormonat. Vertikales Scrollen und Tippen bleiben unberührt. */
+private fun Modifier.monatsWischen(onVor: () -> Unit, onNaechster: () -> Unit): Modifier = composed {
+    val vor by rememberUpdatedState(onVor)
+    val naechster by rememberUpdatedState(onNaechster)
+    pointerInput(Unit) {
+        val schwelle = WISCH_SCHWELLE.toPx()
+        var strecke = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { strecke = 0f },
+            onDragCancel = { strecke = 0f },
+            onDragEnd = {
+                when {
+                    strecke <= -schwelle -> naechster()
+                    strecke >= schwelle -> vor()
+                }
+                strecke = 0f
+            },
+        ) { change, delta ->
+            change.consume()
+            strecke += delta
+        }
     }
 }
 
