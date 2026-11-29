@@ -106,6 +106,33 @@ class VorschauBilder {
         }
     }
 
+    private val zeitkontoVoll = ZeitkontoUiState(
+        laden = false, saldo = Duration.ofMinutes(750), saldoVortag = Duration.ofMinutes(690), gleittage = 1.56,
+        geplanteGleittage = 1.0, saldoNachPlanung = Duration.ofMinutes(750 - 468), obergrenze = Duration.ofHours(40),
+    )
+
+    @Test
+    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    fun saldoVollHell() = bild("saldo-voll-hell") { Rahmen(false) { ZeitkontoScreen(zeitkontoVoll, {}, {}, {}, {}) } }
+
+    @Test
+    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    fun saldoVollDunkel() = bild("saldo-voll-dunkel") { Rahmen(true) { ZeitkontoScreen(zeitkontoVoll, {}, {}, {}, {}) } }
+
+    @Test
+    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    fun saldoNegativ() = bild("saldo-negativ") {
+        Rahmen(false) {
+            ZeitkontoScreen(
+                zeitkontoVoll.copy(
+                    saldo = Duration.ofMinutes(-95), saldoVortag = Duration.ofMinutes(-20), gleittage = -0.2,
+                    geplanteGleittage = 2.0, saldoNachPlanung = Duration.ofMinutes(-95 - 936),
+                ),
+                {}, {}, {}, {},
+            )
+        }
+    }
+
     @Test
     @Config(qualifiers = "w720dp-h400dp-xxhdpi")
     fun logo() = bild("logo") {

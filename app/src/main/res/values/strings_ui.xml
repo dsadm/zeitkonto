@@ -56,9 +56,14 @@
     <!-- Zeitkonto -->
     <string name="zk_saldo">Saldo</string>
     <string name="zk_gleittage">≈ %1$s Gleittage</string>
-    <string name="zk_nach_planung">Nach geplanten Gleittagen: %1$s (%2$s Tage verplant)</string>
-    <string name="zk_nach_planung_ein_tag">Nach geplanten Gleittagen: %1$s (1 Tag verplant)</string>
-    <string name="zk_vortag">Stand Ende gestern: %1$s</string>
+    <string name="zk_einheit">Std.</string>
+    <string name="zk_heute">%1$s heute</string>
+    <string name="zk_heute_null">heute ±0:00</string>
+    <string name="zk_ende_gestern">Ende gestern</string>
+    <string name="zk_nach_planung">Nach Planung</string>
+    <string name="zk_tage_verplant">%1$s Tage verplant</string>
+    <string name="zk_ein_tag_verplant">1 Tag verplant</string>
+    <string name="zk_obergrenze_kurz">Obergrenze %1$s</string>
     <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
     <string name="zk_wochen">Wochenübersicht</string>
     <string name="zk_kw">KW %1$d</string>

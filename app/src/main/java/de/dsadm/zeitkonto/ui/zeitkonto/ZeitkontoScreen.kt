@@ -45,6 +45,19 @@ import java.time.LocalDate
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.saldoFarbe
 import de.dsadm.zeitkonto.ui.common.Abschnitt
+import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import java.util.Locale
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun ZeitkontoRoute(onTag: (LocalDate) -> Unit = {}, viewModel: ZeitkontoViewModel = hiltViewModel()) {
@@ -102,32 +115,115 @@ fun ZeitkontoScreen(
 
 @Composable
 private fun SaldoKarte(state: ZeitkontoUiState) {
+    val farben = MaterialTheme.colorScheme
     Flaeche(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.zk_saldo), style = MaterialTheme.typography.titleMedium)
-            Text(
-                Formatierung.dauer(state.saldo, vorzeichen = true),
-                style = MaterialTheme.typography.displayMedium,
-                color = saldoFarbe(state.saldo),
-                modifier = Modifier.testTag("saldo"),
-            )
-            Text(stringResource(R.string.zk_gleittage, Formatierung.tage(state.gleittage)))
-            if (state.geplanteGleittage > 0) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp)) {
+            // Kopf: Bezeichnung links, Umrechnung in Gleittage als ruhige Pille rechts
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(
-                        if (state.geplanteGleittage == 1.0) R.string.zk_nach_planung_ein_tag else R.string.zk_nach_planung,
-                        Formatierung.dauer(state.saldoNachPlanung, vorzeichen = true),
-                        Formatierung.tage(state.geplanteGleittage),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (state.saldoNachPlanung.isNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("saldo_nach_planung"),
+                    stringResource(R.string.zk_saldo).uppercase(Locale.GERMANY),
+                    style = AbschnittStil,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.zk_gleittage, Formatierung.tage(state.gleittage)),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = farben.onSecondaryContainer,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(farben.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
+
+            // Hauptwert mit Einheit
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    Formatierung.dauer(state.saldo, vorzeichen = true),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = saldoFarbe(state.saldo),
+                    modifier = Modifier.alignByBaseline().testTag("saldo"),
+                )
+                Text(
+                    stringResource(R.string.zk_einheit),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline().padding(start = 6.dp),
+                )
+            }
+
+            // Beitrag des laufenden Tages (Saldo jetzt minus Stand Ende gestern)
+            val delta = state.saldo - state.saldoVortag
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("saldo_delta")) {
+                if (!delta.isZero) {
+                    Icon(
+                        if (delta.isNegative) Icons.AutoMirrored.Outlined.TrendingDown else Icons.AutoMirrored.Outlined.TrendingUp,
+                        contentDescription = null,
+                        tint = saldoFarbe(delta),
+                        modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                    )
+                }
+                Text(
+                    if (delta.isZero) stringResource(R.string.zk_heute_null)
+                    else stringResource(R.string.zk_heute, Formatierung.dauer(delta, vorzeichen = true)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (delta.isZero) farben.onSurfaceVariant else saldoFarbe(delta),
+                )
+            }
+
+            // Füllstand bis zur Obergrenze – derselbe Gedanke wie das Logo (Konto als Balken)
+            state.obergrenze?.takeIf { !it.isZero && !it.isNegative }?.let { grenze ->
+                ObergrenzeBalken(state.saldo, grenze, state.obergrenzeUeberschritten)
+            }
+
+            HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 14.dp), color = LocalZusatzFarben.current.flaecheRand)
+
+            Row(Modifier.fillMaxWidth()) {
+                Kennzahl(
+                    stringResource(R.string.zk_ende_gestern),
+                    Formatierung.dauer(state.saldoVortag, vorzeichen = true),
+                    Modifier.weight(1f),
+                )
+                if (state.geplanteGleittage > 0) {
+                    Column(Modifier.weight(1f).testTag("saldo_nach_planung")) {
+                        Kennzahl(
+                            stringResource(R.string.zk_nach_planung),
+                            Formatierung.dauer(state.saldoNachPlanung, vorzeichen = true),
+                            farbe = if (state.saldoNachPlanung.isNegative) farben.error else Color.Unspecified,
+                        )
+                        Text(
+                            if (state.geplanteGleittage == 1.0) stringResource(R.string.zk_ein_tag_verplant)
+                            else stringResource(R.string.zk_tage_verplant, Formatierung.tage(state.geplanteGleittage)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = farben.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ObergrenzeBalken(saldo: Duration, grenze: Duration, ueberschritten: Boolean) {
+    val farben = MaterialTheme.colorScheme
+    val anteil = (saldo.toMinutes().toFloat() / grenze.toMinutes()).coerceIn(0f, 1f)
+    val fuellung = if (ueberschritten) farben.error else farben.primary
+    Column(Modifier.padding(top = 16.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(farben.surfaceContainerHigh).testTag("obergrenze_balken"),
+        ) {
+            if (anteil > 0f) {
+                Box(Modifier.fillMaxWidth(anteil).fillMaxHeight().clip(CircleShape).background(fuellung))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text("0:00", style = MaterialTheme.typography.labelSmall, color = farben.onSurfaceVariant, modifier = Modifier.weight(1f))
             Text(
-                stringResource(R.string.zk_vortag, Formatierung.dauer(state.saldoVortag, vorzeichen = true)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.zk_obergrenze_kurz, Formatierung.dauer(grenze)),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (ueberschritten) farben.error else farben.onSurfaceVariant,
             )
         }
     }
