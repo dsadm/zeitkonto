@@ -9,8 +9,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.export.Auswertung
 import de.dsadm.zeitkonto.domain.export.HomeofficeTag
+import de.dsadm.zeitkonto.domain.export.Monatsabschluss
+import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
+import de.dsadm.zeitkonto.domain.export.TagesAuswertung
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.bezeichnung
@@ -23,10 +27,14 @@ import java.io.ByteArrayOutputStream
 import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private val MONAT = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
 
 /** CSV-Hilfen: Semikolon-getrennt, Felder bei Bedarf in Anführungszeichen, UTF-8 mit BOM (Excel). */
 object Csv {
@@ -173,6 +181,167 @@ class ExportDienst @Inject constructor(
 
     suspend fun arbeitszeitenMonatCsv(monat: YearMonth) = arbeitszeitenCsv(monat.atDay(1), monat.atEndOfMonth())
     suspend fun arbeitszeitenJahrCsv(jahr: Int) = arbeitszeitenCsv(LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31))
+
+    // --- Steuerübersicht (Büro-/Fahrtage, Homeoffice, Dienstreisen) ---
+
+    private fun ortName(o: Arbeitsort) = t(
+        when (o) {
+            Arbeitsort.BUERO -> R.string.ber_ort_buero
+            Arbeitsort.HOMEOFFICE -> R.string.ber_ort_homeoffice
+            Arbeitsort.DIENSTREISE -> R.string.ber_ort_dienstreise
+            Arbeitsort.SCHULUNG -> R.string.ber_ort_schulung
+        },
+    )
+
+    private fun uhr(zeitpunkt: LocalTime?) = zeitpunkt?.let(Formatierung::uhrzeit).orEmpty()
+
+    suspend fun steuerUebersicht(jahr: Int): SteuerUebersicht {
+        val d = daten()
+        return Auswertung.steuer(Zeitkonto(d), d.buchungen, jahr, zeit.heute())
+    }
+
+    private fun steuerSummen(s: SteuerUebersicht): List<Pair<String, Int>> = buildList {
+        add(t(R.string.ber_fahrtage) to s.anzahl(Arbeitsort.BUERO))
+        add(t(R.string.ber_homeofficetage) to s.anzahl(Arbeitsort.HOMEOFFICE))
+        add(t(R.string.ber_dienstreisetage) to s.anzahl(Arbeitsort.DIENSTREISE))
+        s.anzahl(Arbeitsort.SCHULUNG).takeIf { it > 0 }?.let { add(t(R.string.ber_schulungstage) to it) }
+    }
+
+    suspend fun steuerCsv(jahr: Int): ByteArray {
+        val s = steuerUebersicht(jahr)
+        val zeilen = mutableListOf(
+            listOf(R.string.exp_spalte_datum, R.string.exp_spalte_wochentag, R.string.ber_spalte_art, R.string.exp_spalte_beginn,
+                R.string.exp_spalte_ende, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_stunden, R.string.exp_spalte_notiz).map { t(it) },
+        )
+        s.tage.forEach { tag ->
+            zeilen += listOf(
+                Formatierung.datum(tag.datum), wochentag(tag.datum), ortName(tag.ort), uhr(tag.beginn), uhr(tag.ende),
+                Formatierung.dauer(tag.arbeitszeit), Csv.stunden(tag.arbeitszeit), tag.notizen.joinToString(" | "),
+            )
+        }
+        zeilen += listOf<String>()
+        steuerSummen(s).forEach { (name, n) -> zeilen += listOf(name, n.toString()) }
+        return Csv.dokument(zeilen)
+    }
+
+    suspend fun steuerPdf(jahr: Int): ByteArray {
+        val s = steuerUebersicht(jahr)
+        return withContext(Dispatchers.Default) { steuerPdfRendern(s, zeit.heute()) }
+    }
+
+    private fun untertitel(stand: LocalDate?, erstellt: LocalDate) =
+        listOfNotNull(stand?.let { t(R.string.ber_stand, Formatierung.datum(it)) }, t(R.string.exp_pdf_erstellt, Formatierung.datum(erstellt)))
+            .joinToString(" · ")
+
+    fun steuerPdfRendern(s: SteuerUebersicht, erstellt: LocalDate): ByteArray {
+        val pdf = PdfBericht(t(R.string.ber_steuer_pdf_titel, s.jahr), untertitel(s.stand, erstellt), t(R.string.ueber_hinweis_privat))
+        pdf.abschnitt(t(R.string.ber_abschnitt_orte))
+        steuerSummen(s).forEach { (name, n) -> pdf.kennzahl(name, n.toString(), hervorheben = true) }
+        pdf.abstand(4f)
+        pdf.hinweis(t(R.string.ber_steuer_regeln))
+
+        val reisen = s.tage.filter { it.ort == Arbeitsort.DIENSTREISE }
+        if (reisen.isNotEmpty()) {
+            pdf.abschnitt(t(R.string.ber_abschnitt_dienstreisen))
+            pdf.hinweis(t(R.string.ber_steuer_dienstreise_hinweis))
+            pdf.tabelle(
+                listOf(R.string.exp_spalte_datum, R.string.ber_spalte_tag, R.string.exp_spalte_beginn, R.string.exp_spalte_ende,
+                    R.string.ber_spalte_dauer, R.string.exp_spalte_notiz).map { t(it) },
+                floatArrayOf(0f, 62f, 100f, 145f, 190f, 240f),
+            )
+            reisen.forEach {
+                pdf.zeile(listOf(Formatierung.datum(it.datum), wochentag(it.datum), uhr(it.beginn), uhr(it.ende),
+                    Formatierung.dauer(it.arbeitszeit), it.notizen.joinToString(" | ")))
+            }
+        }
+
+        pdf.abschnitt(t(R.string.ber_abschnitt_tage))
+        pdf.tabelle(
+            listOf(R.string.exp_spalte_datum, R.string.ber_spalte_tag, R.string.ber_spalte_art, R.string.exp_spalte_beginn,
+                R.string.exp_spalte_ende, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_notiz).map { t(it) },
+            floatArrayOf(0f, 62f, 100f, 210f, 250f, 290f, 345f),
+        )
+        s.tage.forEach {
+            pdf.zeile(listOf(Formatierung.datum(it.datum), wochentag(it.datum), ortName(it.ort), uhr(it.beginn), uhr(it.ende),
+                Formatierung.dauer(it.arbeitszeit), it.notizen.joinToString(" | ")))
+        }
+        return pdf.fertig()
+    }
+
+    // --- Monatsabschluss ---
+
+    suspend fun monatsabschluss(monat: YearMonth): Monatsabschluss {
+        val d = daten()
+        return Auswertung.monatsabschluss(Zeitkonto(d), d.buchungen, monat, zeit.heute())
+    }
+
+    suspend fun monatsabschlussPdf(monat: YearMonth): ByteArray {
+        val m = monatsabschluss(monat)
+        return withContext(Dispatchers.Default) { monatsabschlussPdfRendern(m, zeit.heute()) }
+    }
+
+    private fun hinweis(a: TagesAuswertung): String = buildList {
+        a.abwesenheit?.let { typ ->
+            val name = r.getString(typ.bezeichnung)
+            add(if (a.abwesenheitUmfang == Umfang.HALB) t(R.string.ber_hinweis_halb, name) else name)
+        }
+        a.feiertag?.let { add(r.getString(it.bezeichnung)) }
+        if (a.homeoffice) add(t(R.string.ber_ort_homeoffice))
+        addAll(a.notizen)
+    }.joinToString(", ")
+
+    fun monatsabschlussPdfRendern(m: Monatsabschluss, erstellt: LocalDate): ByteArray {
+        val monatName = m.monat.format(MONAT).replaceFirstChar { it.uppercase() }
+        val pdf = PdfBericht(t(R.string.ber_monat_pdf_titel, monatName), untertitel(m.stand, erstellt), t(R.string.ueber_hinweis_privat))
+        fun mitVorzeichen(d: Duration) = Formatierung.dauer(d, vorzeichen = true)
+
+        pdf.abschnitt(t(R.string.ber_abschnitt_saldo))
+        pdf.kennzahl(t(R.string.ber_saldo_vormonat), mitVorzeichen(m.saldoVormonat))
+        pdf.kennzahl(t(R.string.ber_soll), Formatierung.dauer(m.soll))
+        pdf.kennzahl(t(R.string.ber_ist), Formatierung.dauer(m.ist))
+        pdf.kennzahl(t(R.string.ber_differenz), mitVorzeichen(m.differenz))
+        pdf.kennzahl(saldoBezeichnung(m), mitVorzeichen(m.saldoEnde), hervorheben = true)
+
+        pdf.abschnitt(t(R.string.ber_abschnitt_abwesenheiten))
+        if (m.abwesenheiten.isEmpty()) pdf.kennzahl(t(R.string.ber_keine_abwesenheiten), "")
+        m.abwesenheiten.forEach { (typ, tage) -> pdf.kennzahl(r.getString(typ.bezeichnung), t(if (tage == 1.0) R.string.ber_tag else R.string.ber_tage, Formatierung.tage(tage))) }
+        pdf.kennzahl(t(R.string.ber_homeofficetage), m.homeofficeTage.toString())
+
+        pdf.abschnitt(t(R.string.ber_abschnitt_tagesliste))
+        if (m.tage.isEmpty()) {
+            pdf.hinweis(t(R.string.ber_keine_tage))
+        } else {
+            pdf.tabelle(
+                listOf(R.string.exp_spalte_datum, R.string.ber_spalte_tag, R.string.exp_spalte_beginn, R.string.exp_spalte_ende,
+                    R.string.exp_spalte_pause, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_soll, R.string.exp_spalte_ist,
+                    R.string.exp_spalte_saldo, R.string.exp_spalte_hinweis).map { t(it) },
+                floatArrayOf(0f, 58f, 88f, 122f, 156f, 192f, 240f, 276f, 312f, 352f),
+            )
+            m.tage.forEach { a ->
+                pdf.zeile(
+                    listOf(
+                        Formatierung.datum(a.datum), wochentag(a.datum), uhr(a.beginn), uhr(a.ende),
+                        if (a.pause > Duration.ZERO) Formatierung.dauer(a.pause) else "",
+                        if (a.arbeitszeit > Duration.ZERO) Formatierung.dauer(a.arbeitszeit) else "",
+                        Formatierung.dauer(a.soll), Formatierung.dauer(a.ist), mitVorzeichen(a.saldo), hinweis(a),
+                    ),
+                )
+            }
+            pdf.linie()
+            pdf.zeile(
+                listOf(t(R.string.exp_summe), "", "", "", "", "", Formatierung.dauer(m.soll), Formatierung.dauer(m.ist), mitVorzeichen(m.differenz), ""),
+                hervorheben = true,
+            )
+        }
+        pdf.unterschriften(listOf(t(R.string.ber_unterschrift_mitarbeiter), t(R.string.ber_unterschrift_vorgesetzt)))
+        return pdf.fertig()
+    }
+
+    /** „Saldo Ende Monat“ für abgeschlossene Monate, sonst „Saldo am <Stand>“. */
+    fun saldoBezeichnung(m: Monatsabschluss): String {
+        val stand = m.stand
+        return if (stand == null || stand == m.monat.atEndOfMonth()) t(R.string.ber_saldo_ende) else t(R.string.ber_saldo_stand, Formatierung.datum(stand))
+    }
 
     /** Schreibt den Inhalt in eine vom Nutzer gewählte Datei (Storage Access Framework). */
     suspend fun schreiben(ziel: Uri, inhalt: ByteArray) = withContext(Dispatchers.IO) {

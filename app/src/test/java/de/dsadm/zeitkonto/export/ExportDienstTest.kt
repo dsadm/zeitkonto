@@ -65,6 +65,21 @@ class ExportDienstTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Steuer-CSV mit Ort je Tag und Summen`() {
+        testdaten()
+        blockierend {
+            buchungen.speichern(Zeitbuchung("b", um(20, 7, 30), um(20, 15, 30), BERLIN, BuchungsTyp.ARBEIT))
+            abwesenheiten.eintragen(LocalDate.of(2026, 11, 25), LocalDate.of(2026, 11, 25), AbwesenheitsTyp.DIENSTREISE)
+        }
+        val z = zeilen(runBlocking { dienst().steuerCsv(2026) })
+        assertThat(z.first()).isEqualTo("Datum;Wochentag;Art;Beginn;Ende;Arbeitszeit;Stunden (dezimal);Notiz")
+        assertThat(z[1]).isEqualTo("20.11.2026;Fr.;Büro;07:30;15:30;7:30;7,50;")
+        assertThat(z[2]).isEqualTo("23.11.2026;Mo.;Homeoffice;08:00;17:00;8:30;8,50;\"Kunde; A\"")
+        assertThat(z[3]).isEqualTo("25.11.2026;Mi.;Dienstreise;;;8:00;8,00;")
+        assertThat(z.takeLast(3)).containsExactly("Fahrtage (Büro);1", "Homeoffice-Tage;1", "Dienstreisetage;1").inOrder()
+    }
+
+    @Test
     fun `Arbeitszeit-CSV vor dem Stichtag enthaelt nur den Kopf`() {
         testdaten()
         val z = zeilen(runBlocking { dienst().arbeitszeitenJahrCsv(2025) })

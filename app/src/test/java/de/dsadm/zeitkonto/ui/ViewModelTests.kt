@@ -5,7 +5,10 @@ import de.dsadm.zeitkonto.data.BERLIN
 import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
+import de.dsadm.zeitkonto.export.ExportDienst
+import de.dsadm.zeitkonto.ui.export.ExportViewModel
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.ui.heute.HeuteMeldung
 import de.dsadm.zeitkonto.ui.heute.HeuteViewModel
@@ -146,6 +149,37 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
         vm.uiState.warteAuf { it.formular == null }
         val gespeichert = runBlocking { abwesenheiten.alle.first() }
         assertThat(gespeichert.map { it.typ to it.datum }).containsExactly(AbwesenheitsTyp.GLEITTAG to LocalDate.of(2026, 11, 26))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class ExportViewModelTest : ViewModelTestBasis() {
+
+    private fun vm() = ExportViewModel(
+        ExportDienst(androidx.test.core.app.ApplicationProvider.getApplicationContext(), konto, zeit), konto, zeit,
+    ).verwaltet()
+
+    @Test
+    fun `Vorschau von Steuer und Monatsabschluss folgt der Auswahl`() {
+        modellAb(LocalDate.of(2026, 10, 1))
+        blockierend {
+            buchungen.speichern(Zeitbuchung("b1", um(23, 8), um(23, 16, 30), BERLIN, BuchungsTyp.ARBEIT)) // 8:00 netto
+            abwesenheiten.eintragen(LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 24), AbwesenheitsTyp.URLAUB)
+        }
+        zeit.aktuell = um(25, 20)
+        val vm = vm()
+        val s = vm.uiState.warteAuf { it.abschluss != null }
+        assertThat(s.steuer!!.anzahl(Arbeitsort.BUERO)).isEqualTo(1)
+        val m = s.abschluss!!
+        assertThat(m.stand).isEqualTo(LocalDate.of(2026, 11, 25))
+        assertThat(m.abwesenheiten).containsExactly(AbwesenheitsTyp.URLAUB, 1.0)
+        // Oktober: 22 Arbeitstage ohne Buchung
+        assertThat(m.saldoVormonat).isEqualTo(Duration.ofHours(-22L * 8))
+
+        vm.monat(-1)
+        val okt = vm.uiState.warteAuf { it.abschluss?.monat?.monthValue == 10 }.abschluss!!
+        assertThat(okt.stand).isEqualTo(LocalDate.of(2026, 10, 31))
+        assertThat(okt.saldoEnde).isEqualTo(m.saldoVormonat)
     }
 }
 

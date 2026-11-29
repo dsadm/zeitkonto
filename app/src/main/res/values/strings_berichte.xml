@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Steuerübersicht -->
+    <string name="ber_steuer_titel">Steuerübersicht</string>
+    <string name="ber_steuer_hinweis">Büro-, Homeoffice- und Dienstreisetage aus einer Quelle – kein Tag wird doppelt gezählt.</string>
+    <string name="ber_steuer_kurz">Büro %1$d · Homeoffice %2$d · Dienstreise %3$d</string>
+    <plurals name="ber_steuer_schulung_kurz">
+        <item quantity="one">%1$d Schulungstag ohne bekannten Ort</item>
+        <item quantity="other">%1$d Schulungstage ohne bekannten Ort</item>
+    </plurals>
+    <string name="ber_steuer_pdf_titel">Steuerübersicht %1$d</string>
+    <string name="ber_stand">Stand %1$s</string>
+    <string name="ber_ort_buero">Büro</string>
+    <string name="ber_ort_homeoffice">Homeoffice</string>
+    <string name="ber_ort_dienstreise">Dienstreise</string>
+    <string name="ber_ort_schulung">Schulung (Ort prüfen)</string>
+    <string name="ber_fahrtage">Fahrtage (Büro)</string>
+    <string name="ber_homeofficetage">Homeoffice-Tage</string>
+    <string name="ber_dienstreisetage">Dienstreisetage</string>
+    <string name="ber_schulungstage">Schulungstage, Ort unbekannt</string>
+    <string name="ber_abschnitt_orte">Arbeitstage nach Ort</string>
+    <string name="ber_abschnitt_dienstreisen">Dienstreisen</string>
+    <string name="ber_abschnitt_tage">Alle Arbeitstage</string>
+    <string name="ber_spalte_art">Art</string>
+    <string name="ber_spalte_dauer">Dauer</string>
+    <string name="ber_steuer_regeln">Fahrtage: Tage mit gestempelter Arbeit ohne Homeoffice-Kennzeichen. Homeoffice-Tage: Tage mit Homeoffice-Kennzeichen und Arbeit. Ein Tag zählt nur einmal; Dienstreise geht vor Homeoffice, Homeoffice vor Büro.</string>
+    <string name="ber_steuer_dienstreise_hinweis">Für Verpflegungsmehraufwand zählt die Abwesenheit von der Wohnung (mehr als 8 Stunden). Beginn, Ende und Dauer sind die erfassten Arbeitszeiten und nur ein Anhaltspunkt.</string>
+
+    <!-- Monatsabschluss -->
+    <string name="ber_monat_titel">Monatsabschluss</string>
+    <string name="ber_monat_pdf_titel">Monatsabschluss %1$s</string>
+    <string name="ber_monat_pdf">Monatsabschluss als PDF</string>
+    <string name="ber_saldo_vormonat">Saldo Ende Vormonat</string>
+    <string name="ber_soll">Soll</string>
+    <string name="ber_ist">Ist</string>
+    <string name="ber_differenz">Differenz im Monat</string>
+    <string name="ber_saldo_ende">Saldo Ende Monat</string>
+    <string name="ber_saldo_stand">Saldo am %1$s</string>
+    <string name="ber_tag">%1$s Tag</string>
+    <string name="ber_tage">%1$s Tage</string>
+    <string name="ber_spalte_tag">Tag</string>
+    <string name="ber_abschnitt_saldo">Zeitkonto</string>
+    <string name="ber_abschnitt_abwesenheiten">Abwesenheiten</string>
+    <string name="ber_keine_abwesenheiten">Keine Abwesenheiten</string>
+    <string name="ber_abschnitt_tagesliste">Tage</string>
+    <string name="ber_keine_tage">Für diesen Monat liegen noch keine Tage ab dem Stichtag vor.</string>
+    <string name="ber_hinweis_halb">%1$s (½)</string>
+    <string name="ber_unterschrift_mitarbeiter">Datum, Unterschrift Mitarbeiter/in</string>
+    <string name="ber_unterschrift_vorgesetzt">Datum, Unterschrift Vorgesetzte/r</string>
+</resources>
