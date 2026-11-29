@@ -22,8 +22,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release-Schlüssel liegt außerhalb des Repos; Pfad und Passwörter kommen aus
+    // ~/.gradle/gradle.properties. Fehlen sie (fremder Klon, CI), bleibt release unsigniert.
+    val releaseKeystore = providers.gradleProperty("ZEITKONTO_KEYSTORE_FILE").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.gradleProperty("ZEITKONTO_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("ZEITKONTO_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("ZEITKONTO_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -61,6 +76,20 @@ android {
 room {
     schemaDirectory("$projectDir/schemas")
 }
+
+/*
+ * Nach einer Installation per USB kompiliert Android nur die Baseline Profiles der Bibliotheken
+ * vorab („speed-profile“), der eigene App-Code läuft zunächst im Interpreter/JIT – Seitenwechsel
+ * ruckeln dann, bis das Gerät irgendwann nachts nachkompiliert. Deshalb danach vollständig AOT
+ * kompilieren. Gerät wie bei install* über ANDROID_SERIAL wählbar.
+ */
+val aotKompilieren = tasks.register<Exec>("aotKompilieren") {
+    group = "install"
+    description = "Kompiliert die installierte App vollständig vorab (cmd package compile -m speed)."
+    executable(androidComponents.sdkComponents.adb.get().asFile)
+    args("shell", "cmd", "package", "compile", "-m", "speed", "-f", "de.dsadm.zeitkonto")
+}
+tasks.matching { it.name == "installLokal" }.configureEach { finalizedBy(aotKompilieren) }
 
 dependencies {
     implementation(project(":domain"))
