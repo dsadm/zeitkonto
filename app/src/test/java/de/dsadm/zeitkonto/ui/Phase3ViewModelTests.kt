@@ -28,7 +28,7 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
 
-    private fun vm() = EinrichtungViewModel(konfig, prefs, zeit, ids)
+    private fun vm() = EinrichtungViewModel(konfig, prefs, zeit, ids).verwaltet()
 
     @Test
     fun `Assistent komplett durchlaufen und speichern`() {
@@ -106,7 +106,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
     @Test
     fun `Vorhandene Konfiguration wird vorbelegt`() {
         blockierend { konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(bundesland = Bundesland.HESSEN)) }
-        val s = EinrichtungViewModel(konfig, prefs, zeit, ids).uiState.warteAuf { !it.laden }
+        val s = EinrichtungViewModel(konfig, prefs, zeit, ids).verwaltet().uiState.warteAuf { !it.laden }
         assertThat(s.formular.bundesland).isEqualTo(Bundesland.HESSEN)
         assertThat(s.formular.modell.wochenstundenText).isEqualTo("40:00")
         assertThat(s.formular.modell.individuell).isFalse()
@@ -115,7 +115,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class MainViewModelTest : ViewModelTestBasis() {
-    private fun vm() = MainViewModel(konfig, konto, buchungen, prefs, zeit)
+    private fun vm() = MainViewModel(konfig, konto, buchungen, prefs, zeit).verwaltet()
 
     @Test
     fun `Zustand bereit nach Einrichtung`() {
@@ -159,7 +159,7 @@ class KalenderViewModelTest : ViewModelTestBasis() {
     @Test
     fun `Monatsraster mit Feiertagen und Abwesenheiten`() {
         blockierend { abwesenheiten.eintragen(LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 27), AbwesenheitsTyp.URLAUB) }
-        val vm = KalenderViewModel(konto, zeit)
+        val vm = KalenderViewModel(konto, zeit).verwaltet()
         val s = vm.uiState.warteAuf { !it.laden }
         assertThat(s.wochen).hasSize(6)
         assertThat(s.wochen.first().first().datum).isEqualTo(LocalDate.of(2026, 10, 26))
@@ -185,7 +185,7 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
     fun `Heutiger Tag zaehlt die laufende Buchung live`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
         zeit.aktuell = um(25, 11, 30)
-        val s = KalenderViewModel(konto, zeit).uiState.warteAuf { !it.laden }
+        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
         val heute = s.wochen.flatten().first { it.heute }
         assertThat(heute.saldo).isEqualTo(Duration.ofMinutes(-270)) // 3:30 – 8:00
         assertThat(heute.offeneBuchung).isTrue()
@@ -195,7 +195,7 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class TagViewModelTest : ViewModelTestBasis() {
     private fun vm(datum: String) =
-        TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to datum)), konto, buchungen, abwesenheiten, konfig, zeit, ids)
+        TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to datum)), konto, buchungen, abwesenheiten, konfig, zeit, ids).verwaltet()
 
     @Test
     fun `Buchung nachtraeglich anlegen, bearbeiten und loeschen`() {
@@ -280,7 +280,7 @@ class TagViewModelTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class EinstellungenViewModelTest : ViewModelTestBasis() {
-    private fun vm() = EinstellungenViewModel(konto, konfig, prefs, zeit, ids)
+    private fun vm() = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
 
     @Test
     fun `Werte werden validiert und gespeichert`() {

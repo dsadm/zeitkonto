@@ -20,6 +20,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -53,6 +57,15 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var prefs: AppPreferences
     protected lateinit var dataStore: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     private val prefsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val viewModels = mutableListOf<ViewModel>()
+
+    /**
+     * Meldet ein im Test erzeugtes ViewModel an, damit [basisTearDown] es beendet. Sonst laufen
+     * seine Coroutines (Room-Flows, Ticker, flowOn(Default)) nach dem Test weiter und können
+     * Dispatchers.Main genau dann benutzen, wenn es zurückgesetzt wird
+     * („Dispatchers.Main is used concurrently with setting it“).
+     */
+    protected fun <T : ViewModel> T.verwaltet(): T = also { synchronized(viewModels) { viewModels += it } }
 
     @Before
     fun basisSetUp() {
@@ -80,8 +93,11 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
 
     @After
     fun basisTearDown() {
-        db.close()
+        // Reihenfolge wichtig: erst alle Coroutines beenden und abwarten, dann Main zurücksetzen
+        val jobs = synchronized(viewModels) { viewModels.map { it.viewModelScope.coroutineContext.job } }
+        runBlocking { withTimeout(10_000) { jobs.forEach { it.cancelAndJoin() } } }
         prefsScope.cancel()
+        db.close()
         Dispatchers.resetMain()
     }
 

@@ -23,7 +23,7 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 class HeuteViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = HeuteViewModel(konto, buchungen, konfig, zeit)
+    private fun vm() = HeuteViewModel(konto, buchungen, konfig, zeit).verwaltet()
 
     @Test
     fun `Startzustand am Arbeitstag`() {
@@ -95,7 +95,7 @@ class HeuteViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class ZeitkontoViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = ZeitkontoViewModel(konto, abwesenheiten, zeit)
+    private fun vm() = ZeitkontoViewModel(konto, abwesenheiten, zeit).verwaltet()
 
     @Test
     fun `Saldo und Wochenuebersicht seit Stichtag`() {
@@ -135,7 +135,7 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class UrlaubViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = UrlaubViewModel(konto, abwesenheiten, zeit)
+    private fun vm() = UrlaubViewModel(konto, abwesenheiten, zeit).verwaltet()
 
     @Test
     fun `Urlaub eintragen, anzeigen und loeschen`() {
