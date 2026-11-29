@@ -43,9 +43,10 @@ import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
 import java.time.Duration
+import java.time.LocalDate
 
 @Composable
-fun ZeitkontoRoute(viewModel: ZeitkontoViewModel = hiltViewModel()) {
+fun ZeitkontoRoute(onTag: (LocalDate) -> Unit = {}, viewModel: ZeitkontoViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ZeitkontoScreen(
         state = state,
@@ -53,6 +54,7 @@ fun ZeitkontoRoute(viewModel: ZeitkontoViewModel = hiltViewModel()) {
         onFormularAendern = viewModel::formularAendern,
         onFormularSpeichern = viewModel::formularSpeichern,
         onFormularSchliessen = viewModel::formularSchliessen,
+        onTag = onTag,
     )
 }
 
@@ -64,6 +66,7 @@ fun ZeitkontoScreen(
     onFormularSpeichern: () -> Unit,
     onFormularSchliessen: () -> Unit,
     modifier: Modifier = Modifier,
+    onTag: (LocalDate) -> Unit = {},
 ) {
     if (state.laden) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -82,7 +85,7 @@ fun ZeitkontoScreen(
             if (state.wochen.isEmpty()) {
                 item { Text(stringResource(R.string.zk_keine_wochen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it) }
+            items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, onTag) }
         }
         ExtendedFloatingActionButton(
             onClick = onGleittagPlanen,
@@ -118,7 +121,7 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
 }
 
 @Composable
-private fun WochenKarte(woche: WocheZeile) {
+private fun WochenKarte(woche: WocheZeile, onTag: (LocalDate) -> Unit) {
     var offen by rememberSaveable(woche.jahr, woche.kw) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column {
@@ -145,7 +148,7 @@ private fun WochenKarte(woche: WocheZeile) {
             AnimatedVisibility(offen) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                     HorizontalDivider()
-                    woche.tage.forEach { TagesZeile(it) }
+                    woche.tage.forEach { t -> TagesZeile(t) { onTag(t.datum) } }
                 }
             }
         }
@@ -153,8 +156,8 @@ private fun WochenKarte(woche: WocheZeile) {
 }
 
 @Composable
-private fun TagesZeile(tag: TagZeile) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun TagesZeile(tag: TagZeile, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(Formatierung.wochentagDatum(tag.datum), style = MaterialTheme.typography.bodyMedium)
             val zusatz = listOfNotNull(

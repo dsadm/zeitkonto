@@ -15,6 +15,11 @@ data class Arbeitszeit(
     val pauseAutomatisch: Duration,
     /** Mindestens eine Buchung ist offen (Ende fehlt). */
     val offen: Boolean,
+    /**
+     * Unterbrechungen zwischen Arbeitsblöcken desselben Tages (ausgestempelt und wieder eingestempelt).
+     * Sie zählen als Ruhepause im Sinne des ArbZG, sind aber nicht Teil von [brutto].
+     */
+    val unterbrechungen: Duration = Duration.ZERO,
 ) {
     val pauseGesamt: Duration get() = pauseGestempelt + pauseAutomatisch
     val netto: Duration get() = brutto - pauseGesamt
@@ -71,8 +76,11 @@ object ArbeitszeitRechner {
         val pausen = vereinige(intervalle(BuchungsTyp.PAUSE))
         val brutto = arbeit.fold(Duration.ZERO) { acc, (a, b) -> acc + Duration.between(a, b) }
         val pauseGestempelt = schnittDauer(arbeit, pausen)
-        val auto = PausenRechner.automatischerAbzug(brutto, pauseGestempelt, regel)
-        return Arbeitszeit(brutto, pauseGestempelt, auto, offen)
+        val unterbrechungen = arbeit.zipWithNext { (_, ende), (beginn, _) -> Duration.between(ende, beginn) }
+            .fold(Duration.ZERO) { acc, d -> acc + d }
+        // Für die Pausenregel zählt die gesamte Spanne; Unterbrechungen gelten als genommene Pause.
+        val auto = PausenRechner.automatischerAbzug(brutto + unterbrechungen, pauseGestempelt + unterbrechungen, regel)
+        return Arbeitszeit(brutto, pauseGestempelt, auto, offen, unterbrechungen)
     }
 
     /** Vereinigt überlappende Intervalle (doppelte Buchungen zählen nicht doppelt). */

@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,10 +53,11 @@ import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import java.time.LocalDate
 import java.time.Duration
 
 @Composable
-fun HeuteRoute(snackbar: SnackbarHostState, viewModel: HeuteViewModel = hiltViewModel()) {
+fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, viewModel: HeuteViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
@@ -75,6 +77,7 @@ fun HeuteRoute(snackbar: SnackbarHostState, viewModel: HeuteViewModel = hiltView
         onPause = viewModel::pause,
         onGehen = viewModel::gehen,
         onHomeoffice = viewModel::setzeHomeoffice,
+        onKorrigieren = onKorrigieren,
     )
 }
 
@@ -86,6 +89,7 @@ fun HeuteScreen(
     onGehen: () -> Unit,
     onHomeoffice: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onKorrigieren: (LocalDate) -> Unit = {},
 ) {
     if (state.laden) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -98,7 +102,10 @@ fun HeuteScreen(
     ) {
         item { ZeitKarte(state) }
         items(state.vergesseneTage) { tag ->
-            HinweisKarte(stringResource(R.string.heute_vergessen, Formatierung.datum(tag)))
+            HinweisKarte(
+                stringResource(R.string.heute_vergessen, Formatierung.datum(tag)),
+                aktion = stringResource(R.string.heute_korrigieren) to { onKorrigieren(tag) },
+            )
         }
         if (TagesWarnung.HOECHSTARBEITSZEIT_UEBERSCHRITTEN in state.warnungen) {
             item { HinweisKarte(stringResource(R.string.heute_warnung_hoechst, Formatierung.dauer(state.maxTagesarbeitszeit))) }
@@ -247,7 +254,7 @@ private fun BuchungsZeile(zeile: BuchungZeile) {
 }
 
 @Composable
-fun HinweisKarte(text: String, modifier: Modifier = Modifier) {
+fun HinweisKarte(text: String, modifier: Modifier = Modifier, aktion: Pair<String, () -> Unit>? = null) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -257,7 +264,10 @@ fun HinweisKarte(text: String, modifier: Modifier = Modifier) {
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Warning, contentDescription = null)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f)) {
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                aktion?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
+            }
         }
     }
 }

@@ -57,21 +57,58 @@ object Formatierung {
      * Liest eine Stundeneingabe: „8“, „7,5“, „7.5“ oder „7:30“. Leer → `null`.
      * @throws IllegalArgumentException bei ungültiger Eingabe
      */
-    fun parseStunden(text: String): Duration? {
+    fun parseStunden(text: String, maximum: Duration = Duration.ofHours(24)): Duration? {
         val t = text.trim()
         if (t.isEmpty()) return null
-        val minuten = if (':' in t) {
-            val (h, m) = t.split(':', limit = 2)
-            val stunden = h.toLongOrNull() ?: throw IllegalArgumentException(text)
-            val min = m.toLongOrNull() ?: throw IllegalArgumentException(text)
-            require(min in 0..59 && stunden >= 0) { text }
-            stunden * 60 + min
-        } else {
-            val wert = t.replace(',', '.').toBigDecimalOrNull() ?: throw IllegalArgumentException(text)
-            require(wert.signum() >= 0) { text }
-            wert.multiply(BigDecimal(60)).setScale(0, RoundingMode.HALF_UP).toLong()
-        }
-        require(minuten <= 24 * 60) { text }
+        val minuten = parseMinuten(t, text)
+        require(minuten <= maximum.toMinutes()) { text }
         return Duration.ofMinutes(minuten)
     }
+
+    /**
+     * Liest einen Saldo mit optionalem Vorzeichen: „-3:30“, „+12“, „7,5“. Leer → 0.
+     * @throws IllegalArgumentException bei ungültiger Eingabe
+     */
+    fun parseSaldo(text: String): Duration {
+        val t = text.trim().replace('−', '-')
+        if (t.isEmpty()) return Duration.ZERO
+        val negativ = t.startsWith("-")
+        val betrag = t.removePrefix("-").removePrefix("+").trim()
+        require(betrag.isNotEmpty()) { text }
+        val minuten = parseMinuten(betrag, text)
+        return Duration.ofMinutes(if (negativ) -minuten else minuten)
+    }
+
+    /**
+     * Liest eine Anzahl Tage ≥ 0 mit höchstens zwei Nachkommastellen („2,5“). Leer → 0.
+     * @throws IllegalArgumentException bei ungültiger Eingabe
+     */
+    fun parseTage(text: String, maximum: Double = 366.0): Double {
+        val t = text.trim()
+        if (t.isEmpty()) return 0.0
+        val wert = t.replace(',', '.').toBigDecimalOrNull() ?: throw IllegalArgumentException(text)
+        require(wert.signum() >= 0 && wert.scale() <= 2 && wert.toDouble() <= maximum) { text }
+        return wert.toDouble()
+    }
+
+    private fun parseMinuten(t: String, original: String): Long {
+        val minuten = if (':' in t) {
+            val (h, m) = t.split(':', limit = 2)
+            val stunden = h.trim().toLongOrNull() ?: throw IllegalArgumentException(original)
+            val min = m.trim().toLongOrNull() ?: throw IllegalArgumentException(original)
+            require(min in 0..59 && stunden >= 0 && m.trim().length == 2) { original }
+            stunden * 60 + min
+        } else {
+            val wert = t.replace(',', '.').toBigDecimalOrNull() ?: throw IllegalArgumentException(original)
+            require(wert.signum() >= 0) { original }
+            wert.multiply(BigDecimal(60)).setScale(0, RoundingMode.HALF_UP).toLong()
+        }
+        return minuten
+    }
+
+    /** Dauer für Eingabefelder: „7:30“ bzw. „-3:30“ (ohne „+“). */
+    fun dauerEingabe(d: Duration): String = dauer(d)
+
+    /** Tage für Eingabefelder: „2,5“. */
+    fun tageEingabe(wert: Double): String = tage(wert)
 }

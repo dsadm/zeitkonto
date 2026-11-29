@@ -23,9 +23,13 @@ import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import javax.inject.Qualifier
 import javax.inject.Singleton
 
 @Module
@@ -54,7 +58,17 @@ object DataModule {
     @Provides
     @Singleton
     fun idGenerator(): IdGenerator = IdGenerator { UUID.randomUUID().toString() }
+
+    @Provides
+    @Singleton
+    @AppScope
+    fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
+
+/** Anwendungsweiter CoroutineScope (lebt so lange wie der Prozess). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AppScope
 
 @Module
 @InstallIn(SingletonComponent::class)

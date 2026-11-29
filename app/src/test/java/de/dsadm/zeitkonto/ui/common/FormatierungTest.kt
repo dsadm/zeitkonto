@@ -35,6 +35,23 @@ class FormatierungTest {
     }
 
     @Test
+    fun `Saldo- und Tageseingabe`() {
+        assertThat(Formatierung.parseSaldo("-3:30")).isEqualTo(Duration.ofMinutes(-210))
+        assertThat(Formatierung.parseSaldo("+12")).isEqualTo(Duration.ofHours(12))
+        assertThat(Formatierung.parseSaldo("−1,5")).isEqualTo(Duration.ofMinutes(-90))
+        assertThat(Formatierung.parseSaldo("250:00")).isEqualTo(Duration.ofHours(250))
+        assertThat(Formatierung.parseSaldo("")).isEqualTo(Duration.ZERO)
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseSaldo("-") }
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseSaldo("3:5") }
+        assertThat(Formatierung.parseTage("2,5")).isEqualTo(2.5)
+        assertThat(Formatierung.parseTage("")).isEqualTo(0.0)
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("1,234") }
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("-1") }
+        assertThat(Formatierung.parseStunden("38,5", Duration.ofHours(168))).isEqualTo(Duration.ofMinutes(2310))
+        assertThat(Formatierung.dauerEingabe(Duration.ofMinutes(-210))).isEqualTo("-3:30")
+    }
+
+    @Test
     fun `Stundeneingabe`() {
         assertThat(Formatierung.parseStunden("8")).isEqualTo(Duration.ofHours(8))
         assertThat(Formatierung.parseStunden("7,5")).isEqualTo(Duration.ofMinutes(450))

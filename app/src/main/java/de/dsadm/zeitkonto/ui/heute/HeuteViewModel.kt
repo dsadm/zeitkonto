@@ -97,9 +97,7 @@ class HeuteViewModel @Inject constructor(
         val heutigeBuchungen = daten.buchungen.filter { it.datum == heute }
         val status = Stempeln.status(daten.buchungen)
         val restSoll = (tag.soll.soll - tag.gutschrift).coerceAtLeast(Duration.ZERO)
-        val gehen = Stempeln.voraussichtlichesGehen(
-            jetzt, zone, tag.arbeitszeit, restSoll, daten.einstellungen.pausenRegel, status,
-        )
+        val gehen = Stempeln.voraussichtlichesGehen(jetzt, zone, heutigeBuchungen, restSoll, daten.einstellungen.pausenRegel)
         val fortschritt = when {
             tag.soll.soll.isZero -> if (tag.ist.isZero) 0f else 1f
             else -> (tag.ist.seconds.toFloat() / tag.soll.soll.seconds).coerceIn(0f, 1f)

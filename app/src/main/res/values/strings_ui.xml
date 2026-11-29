@@ -101,7 +101,4 @@
     <string name="fehler_keine_arbeitstage">Der Zeitraum enthält keinen Arbeitstag.</string>
     <string name="fehler_stunden">Stunden bitte als 7,5 oder 7:30 eingeben.</string>
 
-    <!-- Platzhalter für spätere Phasen -->
-    <string name="kalender_folgt">Kalender und Bearbeitung folgen in Phase 3.</string>
-    <string name="einstellungen_folgt">Einstellungen und Einrichtungsassistent folgen in Phase 3.</string>
 </resources>

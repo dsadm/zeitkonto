@@ -168,6 +168,39 @@ class RepositoryTest {
     }
 
     @Test
+    fun `Vergessene Buchung beenden - offene Pause erhaelt Mindestpause, spaetere wird geloescht`() = runTest {
+        konfig.speichereEinstellungen(einstellungen)
+        buchungen.kommen() // 08:00
+        zeit.vor(Duration.ofHours(4))
+        buchungen.pauseStarten() // 12:00, nie beendet
+        val arbeit = buchungen.alle.first().first { it.typ == BuchungsTyp.ARBEIT }
+        buchungen.beenden(arbeit.id, arbeit.beginn.plus(Duration.ofHours(8)))
+        val alle = buchungen.alle.first()
+        assertThat(alle.none { it.offen }).isTrue()
+        val pause = alle.single { it.typ == BuchungsTyp.PAUSE }
+        assertThat(Duration.between(pause.beginn, pause.ende)).isEqualTo(Duration.ofMinutes(30))
+
+        // Pause nach dem neuen Ende wird verworfen
+        zeit.vor(Duration.ofHours(1))
+        buchungen.kommen()
+        zeit.vor(Duration.ofHours(1))
+        buchungen.pauseStarten()
+        val zweite = buchungen.offene.first().first { it.typ == BuchungsTyp.ARBEIT }
+        buchungen.beenden(zweite.id, zweite.beginn.plus(Duration.ofMinutes(30)))
+        assertThat(buchungen.alle.first().count { it.typ == BuchungsTyp.PAUSE }).isEqualTo(1)
+    }
+
+    @Test
+    fun `Einrichtung abschliessen ersetzt vorhandene Modelle`() = runTest {
+        konfig.speichereModell(modell)
+        val neu = modell.copy(id = "m2", gueltigAb = LocalDate.of(2026, 7, 1))
+        konfig.einrichtungAbschliessen(einstellungen.copy(stichtag = LocalDate.of(2026, 7, 1)), neu, Jahreskonfig(2026, bereitsGenommen = 5.0))
+        assertThat(konfig.modelle.first().map { it.id }).containsExactly("m2")
+        assertThat(konfig.einstellungen.first()?.stichtag).isEqualTo(LocalDate.of(2026, 7, 1))
+        assertThat(konfig.jahreskonfigs.first().single().bereitsGenommen).isEqualTo(5.0)
+    }
+
+    @Test
     fun `KontoDaten liefern berechenbaren Saldo`() = runTest {
         assertThat(konto.kontoDaten.first()).isNull()
         konfig.speichereEinstellungen(einstellungen.copy(stichtag = LocalDate.of(2026, 11, 25), startsaldo = Duration.ofHours(5)))

@@ -268,27 +268,40 @@ class StempelnTest {
     @Test
     fun `Voraussichtliche Gehen-Zeit beruecksichtigt die automatische Pause`() {
         val buchungen = listOf(buchung(tag, "08:00", null))
-        val jetzt = um("12:00")
-        val az = ArbeitszeitRechner.berechne(buchungen, regel, jetzt)
-        val gehen = Stempeln.voraussichtlichesGehen(jetzt, TestDaten.BERLIN, az, h(8), regel, StempelStatus.ARBEITET)
+        val gehen = Stempeln.voraussichtlichesGehen(um("12:00"), TestDaten.BERLIN, buchungen, h(8), regel)
         assertEquals(java.time.LocalTime.of(16, 30), gehen?.toLocalTime())
     }
 
     @Test
     fun `Gehen-Zeit im gleitenden Bereich`() {
         val buchungen = listOf(buchung(tag, "08:00", null))
-        val jetzt = um("13:00")
-        val az = ArbeitszeitRechner.berechne(buchungen, regel, jetzt)
         // 6:15 netto brauchen 6:45 brutto
-        val gehen = Stempeln.voraussichtlichesGehen(jetzt, TestDaten.BERLIN, az, h(6, 15), regel, StempelStatus.ARBEITET)
+        val gehen = Stempeln.voraussichtlichesGehen(um("13:00"), TestDaten.BERLIN, buchungen, h(6, 15), regel)
         assertEquals(java.time.LocalTime.of(14, 45), gehen?.toLocalTime())
     }
 
     @Test
-    fun `Keine Gehen-Zeit in der Pause oder bei erreichtem Soll`() {
-        assertNull(Stempeln.voraussichtlichesGehen(um("12:00"), TestDaten.BERLIN, Arbeitszeit.LEER, h(8), regel, StempelStatus.IN_PAUSE))
-        val az = ArbeitszeitRechner.berechne(listOf(buchung(tag, "06:00", null)), regel, um("15:00"))
-        assertNull(Stempeln.voraussichtlichesGehen(um("15:00"), TestDaten.BERLIN, az, h(8), regel, StempelStatus.ARBEITET))
+    fun `Gehen-Zeit mit gestempelter Pause und Unterbrechung`() {
+        val mitPause = listOf(buchung(tag, "08:00", null), buchung(tag, "12:00", "12:20", BuchungsTyp.PAUSE))
+        // 20 min gestempelt, auf 30 min aufgefüllt -> 16:30
+        assertEquals(
+            java.time.LocalTime.of(16, 30),
+            Stempeln.voraussichtlichesGehen(um("13:00"), TestDaten.BERLIN, mitPause, h(8), regel)?.toLocalTime(),
+        )
+        val mitUnterbrechung = listOf(buchung(tag, "07:00", "11:00"), buchung(tag, "11:45", null))
+        // 45 min Unterbrechung gelten als Pause -> kein weiterer Abzug -> 15:45
+        assertEquals(
+            java.time.LocalTime.of(15, 45),
+            Stempeln.voraussichtlichesGehen(um("12:00"), TestDaten.BERLIN, mitUnterbrechung, h(8), regel)?.toLocalTime(),
+        )
+    }
+
+    @Test
+    fun `Keine Gehen-Zeit in der Pause, bei erreichtem Soll oder ohne laufende Arbeit`() {
+        val inPause = listOf(buchung(tag, "08:00", null), buchung(tag, "12:00", null, BuchungsTyp.PAUSE))
+        assertNull(Stempeln.voraussichtlichesGehen(um("12:10"), TestDaten.BERLIN, inPause, h(8), regel))
+        assertNull(Stempeln.voraussichtlichesGehen(um("15:00"), TestDaten.BERLIN, listOf(buchung(tag, "06:00", null)), h(8), regel))
+        assertNull(Stempeln.voraussichtlichesGehen(um("15:00"), TestDaten.BERLIN, listOf(buchung(tag, "08:00", "12:00")), h(8), regel))
     }
 
     @Test

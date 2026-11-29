@@ -1,6 +1,9 @@
 package de.dsadm.zeitkonto.ui.abwesenheit
 
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.data.repository.KontoRepository
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
@@ -66,6 +69,22 @@ object AbwesenheitFormularLogik {
             vorschau = AbwesenheitVorschau(tage.size, urlaub, soll),
             fehler = fehler ?: if (tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
         )
+    }
+
+    /**
+     * Validiert die Roheingabe gegen den aktuellen Datenstand und speichert sie.
+     * @return true, wenn gespeichert wurde
+     */
+    suspend fun speichereAktuell(
+        roh: AbwesenheitFormular,
+        kontoRepository: KontoRepository,
+        repository: AbwesenheitRepository,
+    ): Boolean {
+        val daten = kontoRepository.kontoDaten.filterNotNull().first()
+        val formular = aktualisiere(roh, Zeitkonto(daten))
+        if (!formular.speicherbar) return false
+        speichere(formular, repository)
+        return true
     }
 
     /** Speichert das Formular; gibt die Anzahl angelegter Tage zurück. */

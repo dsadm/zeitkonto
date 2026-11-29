@@ -37,6 +37,13 @@ interface ZeitbuchungRepository {
     /** Neu anlegen oder bearbeiten (nachträgliche Korrektur). */
     suspend fun speichern(buchung: Zeitbuchung)
     suspend fun loeschen(id: String)
+
+    /**
+     * Beendet eine offene (z. B. vergessene) Arbeitsbuchung zum Zeitpunkt [ende]. Ebenfalls
+     * offene Pausen erhalten die Mindestpause der Pausenregel (höchstens bis [ende]);
+     * Pausen, die erst nach [ende] beginnen, werden gelöscht.
+     */
+    suspend fun beenden(id: String, ende: Instant)
 }
 
 interface AbwesenheitRepository {
@@ -73,6 +80,13 @@ interface KonfigurationRepository {
     suspend fun loescheModell(id: String)
     suspend fun speichereJahreskonfig(konfig: Jahreskonfig)
     suspend fun setzeHomeoffice(datum: LocalDate, homeoffice: Boolean)
+
+    /**
+     * Ergebnis des Einrichtungsassistenten speichern (eine Transaktion): Einstellungen, ein
+     * Arbeitszeitmodell ab Stichtag (ersetzt vorhandene Modelle) und die Jahreskonfiguration
+     * des Einstiegsjahrs.
+     */
+    suspend fun einrichtungAbschliessen(einstellungen: Einstellungen, modell: Arbeitszeitmodell, jahreskonfig: Jahreskonfig)
 }
 
 interface KontoRepository {

@@ -65,21 +65,17 @@ data class ZeitkontoUiState(
 
 @HiltViewModel
 class ZeitkontoViewModel @Inject constructor(
-    kontoRepository: KontoRepository,
+    private val kontoRepository: KontoRepository,
     private val abwesenheiten: AbwesenheitRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    private val konto: StateFlow<Zeitkonto?> = kontoRepository.kontoDaten.filterNotNull()
-        .map { Zeitkonto(it) }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
+    /** Roheingabe des Formulars; Vorschau und Validierung werden aus den aktuellen Daten abgeleitet. */
     private val formular = MutableStateFlow<AbwesenheitFormular?>(null)
 
     val uiState: StateFlow<ZeitkontoUiState> =
         combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit, 60_000), formular) { daten, jetzt, f ->
-            berechne(daten, jetzt).copy(formular = f)
+            berechne(daten, jetzt).copy(formular = f?.let { AbwesenheitFormularLogik.aktualisiere(it, Zeitkonto(daten)) })
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZeitkontoUiState())
@@ -126,14 +122,11 @@ class ZeitkontoViewModel @Inject constructor(
 
     fun gleittagPlanen() {
         val morgen = zeit.heute().plusDays(1)
-        formular.value = AbwesenheitFormularLogik.aktualisiere(
-            AbwesenheitFormular(typ = AbwesenheitsTyp.GLEITTAG, von = morgen, bis = morgen, typWaehlbar = false),
-            konto.value,
-        )
+        formular.value = AbwesenheitFormular(typ = AbwesenheitsTyp.GLEITTAG, von = morgen, bis = morgen, typWaehlbar = false)
     }
 
     fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
-        formular.update { f -> f?.let { AbwesenheitFormularLogik.aktualisiere(aenderung(it), konto.value) } }
+        formular.update { f -> f?.let(aenderung) }
     }
 
     fun formularSchliessen() {
@@ -141,11 +134,9 @@ class ZeitkontoViewModel @Inject constructor(
     }
 
     fun formularSpeichern() {
-        val f = formular.value ?: return
-        if (!f.speicherbar) return
+        val roh = formular.value ?: return
         viewModelScope.launch {
-            AbwesenheitFormularLogik.speichere(f, abwesenheiten)
-            formular.value = null
+            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) formular.value = null
         }
     }
 

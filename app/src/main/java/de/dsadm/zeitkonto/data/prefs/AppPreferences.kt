@@ -18,6 +18,8 @@ data class AppEinstellungen(
     val erinnerungAktiv: Boolean = true,
     /** Android Auto Backup einbeziehen (Phase 4). */
     val androidAutoBackup: Boolean = true,
+    /** Einrichtungsassistent wurde abgeschlossen. */
+    val einrichtungAbgeschlossen: Boolean = false,
 )
 
 @Singleton
@@ -28,6 +30,7 @@ class AppPreferences @Inject constructor(
         val ERINNERUNG_MINUTE_DES_TAGES = intPreferencesKey("erinnerung_minute_des_tages")
         val ERINNERUNG_AKTIV = booleanPreferencesKey("erinnerung_aktiv")
         val ANDROID_AUTO_BACKUP = booleanPreferencesKey("android_auto_backup")
+        val EINRICHTUNG_ABGESCHLOSSEN = booleanPreferencesKey("einrichtung_abgeschlossen")
     }
 
     val einstellungen: Flow<AppEinstellungen> = dataStore.data.map { p ->
@@ -37,7 +40,12 @@ class AppPreferences @Inject constructor(
                 ?.let { LocalTime.of(it / 60, it % 60) } ?: standard.erinnerungUhrzeit,
             erinnerungAktiv = p[Keys.ERINNERUNG_AKTIV] ?: standard.erinnerungAktiv,
             androidAutoBackup = p[Keys.ANDROID_AUTO_BACKUP] ?: standard.androidAutoBackup,
+            einrichtungAbgeschlossen = p[Keys.EINRICHTUNG_ABGESCHLOSSEN] ?: standard.einrichtungAbgeschlossen,
         )
+    }
+
+    suspend fun setzeEinrichtungAbgeschlossen() {
+        dataStore.edit { it[Keys.EINRICHTUNG_ABGESCHLOSSEN] = true }
     }
 
     suspend fun setzeErinnerung(uhrzeit: LocalTime, aktiv: Boolean) {

@@ -26,29 +26,31 @@ object Stempeln {
         buchungen.filter { it.offen && it.datum.isBefore(heute) }
 
     /**
-     * Voraussichtliche Gehen-Zeit, zu der das [restSoll] erreicht ist, wenn ab [jetzt]
-     * durchgearbeitet wird – inklusive noch fälliger automatischer Pause.
-     * `null`, wenn nicht gearbeitet wird oder das Soll schon erreicht ist.
+     * Voraussichtliche Gehen-Zeit, zu der die Nettoarbeitszeit der [buchungen] eines Tages das
+     * [soll] erreicht, wenn die offene Arbeitsbuchung ab [jetzt] weiterläuft. Simuliert die
+     * vollständige Berechnung (Pausenregel, gestempelte Pausen, Unterbrechungen) minutengenau.
+     *
+     * @return `null`, wenn keine Arbeitsbuchung läuft, gerade Pause ist, das Soll schon erreicht ist
+     *   oder es binnen 24 h nicht erreichbar ist.
      */
     fun voraussichtlichesGehen(
         jetzt: Instant,
         zone: ZoneId,
-        arbeitszeit: Arbeitszeit,
+        buchungen: List<Zeitbuchung>,
         soll: Duration,
         regel: PausenRegel,
-        status: StempelStatus,
     ): ZonedDateTime? {
-        if (status != StempelStatus.ARBEITET) return null
-        if (arbeitszeit.netto >= soll) return null
-        // Brutto suchen, bei dem netto = soll (monoton steigend) – minutengenau
-        var brutto = arbeitszeit.brutto
-        while (true) {
-            val auto = PausenRechner.automatischerAbzug(brutto, arbeitszeit.pauseGestempelt, regel)
-            val netto = brutto - arbeitszeit.pauseGestempelt - auto
-            if (netto >= soll) break
-            brutto += (soll - netto).coerceAtLeast(Duration.ofMinutes(1))
+        if (status(buchungen) != StempelStatus.ARBEITET) return null
+        fun netto(t: Instant) = ArbeitszeitRechner.berechne(buchungen, regel, t).netto
+        if (netto(jetzt) >= soll) return null
+        var tief = 0L // Minuten nach jetzt, Soll noch nicht erreicht
+        var hoch = 24L * 60 // Minuten nach jetzt
+        if (netto(jetzt.plus(Duration.ofMinutes(hoch))) < soll) return null
+        // Netto ist monoton nicht fallend in der Zeit -> binäre Suche
+        while (hoch - tief > 1) {
+            val mitte = (tief + hoch) / 2
+            if (netto(jetzt.plus(Duration.ofMinutes(mitte))) >= soll) hoch = mitte else tief = mitte
         }
-        val fehlend = brutto - arbeitszeit.brutto
-        return jetzt.plus(fehlend).atZone(zone)
+        return jetzt.plus(Duration.ofMinutes(hoch)).atZone(zone)
     }
 }

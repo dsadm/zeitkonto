@@ -1,16 +1,25 @@
 package de.dsadm.zeitkonto.ui
 
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
 import de.dsadm.zeitkonto.data.TestIds
 import de.dsadm.zeitkonto.data.TestZeitgeber
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.inMemoryDb
+import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
-import de.dsadm.zeitkonto.data.repository.StandardKonfiguration
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
+import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
+import de.dsadm.zeitkonto.domain.model.Einstellungen
+import de.dsadm.zeitkonto.domain.model.Jahreskonfig
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,14 +29,20 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
+import java.io.File
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.UUID
 
 /**
- * Basis für ViewModel-Tests: echte Repositories auf In-Memory-Room, steuerbare Uhr.
- * Standardzeit: Mittwoch, 25.11.2026, 08:00 Europe/Berlin; Konfiguration = Defaults mit Stichtag heute.
+ * Basis für ViewModel-Tests: echte Repositories auf In-Memory-Room, DataStore in einer
+ * Testdatei, steuerbare Uhr. Standardzeit: Mittwoch, 25.11.2026, 08:00 Europe/Berlin.
+ * Ist [einrichten] true, wird wie nach dem Assistenten konfiguriert: 40 h Mo–Fr, BW, Stichtag heute.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-abstract class ViewModelTestBasis {
+abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var db: ZeitkontoDatabase
     protected val zeit = TestZeitgeber()
     protected val ids = TestIds()
@@ -35,6 +50,8 @@ abstract class ViewModelTestBasis {
     protected lateinit var abwesenheiten: AbwesenheitRepositoryImpl
     protected lateinit var konfig: KonfigurationRepositoryImpl
     protected lateinit var konto: KontoRepositoryImpl
+    protected lateinit var prefs: AppPreferences
+    private val prefsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     @Before
     fun basisSetUp() {
@@ -44,12 +61,25 @@ abstract class ViewModelTestBasis {
         abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
         konfig = KonfigurationRepositoryImpl(db, zeit, ids)
         konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten)
-        runBlocking { StandardKonfiguration(konfig, zeit, ids).anlegenFallsNoetig() }
+        val datei = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "test-${UUID.randomUUID()}.preferences_pb")
+        prefs = AppPreferences(PreferenceDataStoreFactory.create(scope = prefsScope) { datei })
+        if (einrichten) {
+            runBlocking {
+                val heute = zeit.heute()
+                konfig.einrichtungAbschliessen(
+                    Einstellungen(stichtag = heute),
+                    Arbeitszeitmodell.gleichverteilt(ids.neu(), heute, Duration.ofHours(40), MO_FR),
+                    Jahreskonfig(heute.year),
+                )
+                prefs.setzeEinrichtungAbgeschlossen()
+            }
+        }
     }
 
     @After
     fun basisTearDown() {
         db.close()
+        prefsScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -61,4 +91,15 @@ abstract class ViewModelTestBasis {
         runBlocking { withTimeout(10_000) { first(bedingung) } }
 
     protected fun blockierend(block: suspend () -> Unit) = runBlocking { block() }
+
+    /** Modell ab einem früheren Datum, damit vergangene Tage ein Soll haben. */
+    protected fun modellAb(datum: LocalDate) = blockierend {
+        val m = konfig.modelle.first().single()
+        konfig.speichereModell(m.copy(gueltigAb = datum))
+        konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = datum))
+    }
+
+    companion object {
+        val MO_FR = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+    }
 }

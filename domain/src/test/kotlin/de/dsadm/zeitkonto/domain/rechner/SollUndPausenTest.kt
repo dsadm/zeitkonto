@@ -167,6 +167,22 @@ class ArbeitszeitRechnerTest {
     }
 
     @Test
+    fun `Unterbrechung zwischen Arbeitsbloecken zaehlt als Pause`() {
+        val tag = d("2026-11-25")
+        // 45 min ausgestempelt: Mindestpause erfüllt, kein weiterer Abzug
+        val lang = ArbeitszeitRechner.berechne(listOf(buchung(tag, "07:00", "11:00"), buchung(tag, "11:45", "16:00")), regel)
+        assertEquals(h(8, 15), lang.brutto)
+        assertEquals(Duration.ofMinutes(45), lang.unterbrechungen)
+        assertEquals(Duration.ZERO, lang.pauseAutomatisch)
+        assertEquals(h(8, 15), lang.netto)
+        // 10 min ausgestempelt: auf 30 min aufgefüllt
+        val kurz = ArbeitszeitRechner.berechne(listOf(buchung(tag, "08:00", "12:00"), buchung(tag, "12:10", "17:00")), regel)
+        assertEquals(h(8, 50), kurz.brutto)
+        assertEquals(Duration.ofMinutes(20), kurz.pauseAutomatisch)
+        assertEquals(h(8, 30), kurz.netto)
+    }
+
+    @Test
     fun `Ueberlappende Buchungen werden nicht doppelt gezaehlt`() {
         val tag = d("2026-11-25")
         val a = ArbeitszeitRechner.berechne(listOf(buchung(tag, "08:00", "12:00"), buchung(tag, "11:00", "13:00")), regel)

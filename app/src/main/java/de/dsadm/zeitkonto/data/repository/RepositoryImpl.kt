@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -81,6 +82,24 @@ class ZeitbuchungRepositoryImpl @Inject constructor(
     }
 
     override suspend fun loeschen(id: String) = dao.loesche(id, zeit.jetzt())
+
+    override suspend fun beenden(id: String, ende: Instant) = db.withTransaction {
+        val arbeit = dao.nachId(id) ?: return@withTransaction
+        require(ende.isAfter(arbeit.beginn)) { "Ende muss nach Beginn liegen" }
+        val jetzt = zeit.jetzt()
+        dao.speichere(arbeit.copy(ende = ende, updatedAt = jetzt))
+        // Vergessene offene Pause: Mindestpause laut Einstellungen, höchstens bis zum Arbeitsende
+        val mindestpause = db.einstellungenDao().lade()?.toDomain()?.pausenRegel?.stufen?.minOfOrNull { it.mindestpause }
+            ?: Duration.ZERO
+        dao.offene().filter { it.typ == BuchungsTyp.PAUSE }.forEach { pause ->
+            val pausenEnde = minOf(pause.beginn.plus(mindestpause), ende)
+            if (pausenEnde.isAfter(pause.beginn)) {
+                dao.speichere(pause.copy(ende = pausenEnde, updatedAt = jetzt))
+            } else {
+                dao.loesche(pause.id, jetzt)
+            }
+        }
+    }
 
     private suspend fun neu(typ: BuchungsTyp): StempelErgebnis {
         val jetzt = zeit.jetzt()
@@ -175,6 +194,19 @@ class KonfigurationRepositoryImpl @Inject constructor(
                 deletedAt = null,
             ),
         )
+    }
+
+    override suspend fun einrichtungAbschliessen(
+        einstellungen: Einstellungen,
+        modell: Arbeitszeitmodell,
+        jahreskonfig: Jahreskonfig,
+    ) = db.withTransaction {
+        speichereEinstellungen(einstellungen)
+        val modellDao = db.arbeitszeitmodellDao()
+        val jetzt = zeit.jetzt()
+        modellDao.beobachteAlle().first().filter { it.id != modell.id }.forEach { modellDao.loesche(it.id, jetzt) }
+        speichereModell(modell)
+        speichereJahreskonfig(jahreskonfig)
     }
 
     override suspend fun setzeHomeoffice(datum: LocalDate, homeoffice: Boolean) = db.withTransaction {

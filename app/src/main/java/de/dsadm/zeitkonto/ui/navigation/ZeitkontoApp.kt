@@ -1,7 +1,9 @@
 package de.dsadm.zeitkonto.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,39 +13,56 @@ import androidx.compose.material.icons.outlined.BeachAccess
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.ui.AppZustand
+import de.dsadm.zeitkonto.ui.VergessenDialog
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
+import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungRoute
+import de.dsadm.zeitkonto.ui.einstellungen.EinstellungenRoute
 import de.dsadm.zeitkonto.ui.heute.HeuteRoute
-import de.dsadm.zeitkonto.ui.platzhalter.PlatzhalterScreen
+import de.dsadm.zeitkonto.ui.kalender.KalenderRoute
+import de.dsadm.zeitkonto.ui.tag.TagRoute
+import de.dsadm.zeitkonto.ui.tag.TagViewModel
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubRoute
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoRoute
+import java.time.LocalDate
+import java.time.LocalTime
 
 enum class Tab(val route: String, @param:StringRes val titel: Int, val icon: ImageVector) {
     HEUTE("heute", R.string.nav_heute, Icons.Outlined.Today),
@@ -53,23 +72,48 @@ enum class Tab(val route: String, @param:StringRes val titel: Int, val icon: Ima
 }
 
 private const val ROUTE_EINSTELLUNGEN = "einstellungen"
+private const val ROUTE_TAG = "tag/{${TagViewModel.ARG_DATUM}}"
+
+private fun NavHostController.zumTag(datum: LocalDate) = navigate("tag/$datum") { launchSingleTop = true }
+
+@Composable
+fun ZeitkontoApp(
+    zustand: AppZustand,
+    vergessen: VergessenDialog?,
+    onVergessenBeenden: (LocalTime) -> Unit,
+    onVergessenSpaeter: () -> Unit,
+) {
+    when (zustand) {
+        AppZustand.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        // Nach Abschluss wechselt der Zustand automatisch auf BEREIT
+        AppZustand.EINRICHTUNG -> EinrichtungRoute(onFertig = {})
+        AppZustand.BEREIT -> {
+            HauptNavigation()
+            vergessen?.let { VergessenAbfrage(it, onVergessenBeenden, onVergessenSpaeter) }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ZeitkontoApp(bereit: Boolean) {
+private fun HauptNavigation() {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val eintrag by nav.currentBackStackEntryAsState()
     val ziel = eintrag?.destination
     val aktuellerTab = Tab.entries.firstOrNull { tab -> ziel?.hierarchy?.any { it.route == tab.route } == true }
     var menueOffen by remember { mutableStateOf(false) }
+    val titel = when {
+        aktuellerTab != null -> stringResource(aktuellerTab.titel)
+        ziel?.route == ROUTE_TAG -> eintrag?.arguments?.getString(TagViewModel.ARG_DATUM)
+            ?.let { Formatierung.datum(LocalDate.parse(it)) }.orEmpty()
+        else -> stringResource(R.string.menue_einstellungen)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(stringResource(aktuellerTab?.titel ?: R.string.menue_einstellungen))
-                },
+                title = { Text(titel) },
                 navigationIcon = {
                     if (aktuellerTab == null && ziel != null) {
                         IconButton(onClick = { nav.popBackStack() }) {
@@ -79,7 +123,7 @@ fun ZeitkontoApp(bereit: Boolean) {
                 },
                 actions = {
                     if (aktuellerTab != null) {
-                        IconButton(onClick = { menueOffen = true }) {
+                        IconButton(onClick = { menueOffen = true }, modifier = Modifier.testTag("menue")) {
                             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.menue_mehr))
                         }
                         DropdownMenu(expanded = menueOffen, onDismissRequest = { menueOffen = false }) {
@@ -117,16 +161,44 @@ fun ZeitkontoApp(bereit: Boolean) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { innen ->
-        if (!bereit) {
-            Box(Modifier.fillMaxSize().padding(innen), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            return@Scaffold
-        }
         NavHost(nav, startDestination = Tab.HEUTE.route, modifier = Modifier.padding(innen)) {
-            composable(Tab.HEUTE.route) { HeuteRoute(snackbar) }
-            composable(Tab.ZEITKONTO.route) { ZeitkontoRoute() }
+            composable(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag) }
+            composable(Tab.ZEITKONTO.route) { ZeitkontoRoute(onTag = nav::zumTag) }
             composable(Tab.URLAUB.route) { UrlaubRoute() }
-            composable(Tab.KALENDER.route) { PlatzhalterScreen(R.string.kalender_folgt) }
-            composable(ROUTE_EINSTELLUNGEN) { PlatzhalterScreen(R.string.einstellungen_folgt) }
+            composable(Tab.KALENDER.route) { KalenderRoute(onTag = nav::zumTag) }
+            composable(ROUTE_TAG) { TagRoute() }
+            composable(ROUTE_EINSTELLUNGEN) { EinstellungenRoute() }
         }
+    }
+}
+
+@Composable
+private fun VergessenAbfrage(d: VergessenDialog, onBeenden: (LocalTime) -> Unit, onSpaeter: () -> Unit) {
+    var uhrzeitWahl by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onSpaeter,
+        title = { Text(stringResource(R.string.vergessen_titel)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.vergessen_text, Formatierung.datumLang(d.datum), Formatierung.uhrzeit(d.beginn)))
+                Text(stringResource(R.string.vergessen_vorschlag, Formatierung.uhrzeit(d.vorschlag)), style = MaterialTheme.typography.bodySmall)
+                if (d.fehler) Text(stringResource(R.string.fehler_ende_zukunft), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { uhrzeitWahl = true }, modifier = Modifier.testTag("vergessen_andere")) {
+                    Text(stringResource(R.string.vergessen_andere_uhrzeit))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onBeenden(d.vorschlag) }, modifier = Modifier.testTag("vergessen_uebernehmen")) {
+                Text(stringResource(R.string.vergessen_uebernehmen, Formatierung.uhrzeit(d.vorschlag)))
+            }
+        },
+        dismissButton = { TextButton(onClick = onSpaeter) { Text(stringResource(R.string.vergessen_spaeter)) } },
+    )
+    if (uhrzeitWahl) {
+        UhrzeitDialog(stringResource(R.string.tag_ende_titel), d.vorschlag, { t ->
+            uhrzeitWahl = false
+            onBeenden(t)
+        }, { uhrzeitWahl = false })
     }
 }

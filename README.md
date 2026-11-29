@@ -16,7 +16,7 @@ Urlaub und Abwesenheiten.
 |---|---|---|
 | 1 | Projekt-Setup, Datenmodell, Domain-Schicht + Tests, Room, Repositories | ✅ |
 | 2 | Screens Heute, Zeitkonto, Urlaub | ✅ |
-| 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | offen |
+| 3 | Kalender mit Bearbeitung, Einstellungen, Einrichtungsassistent, Erinnerung „Ausstempeln vergessen?“ | ✅ |
 | 4 | Sicherung/Wiederherstellung (SAF, WebDAV, WorkManager, Verschlüsselung), Export | offen |
 | 5 | Homescreen-Widget (Glance), Quick-Settings-Kachel | offen |
 | 6 | optional: Geofencing-Hinweis „Kommen stempeln?“ | später |
@@ -48,8 +48,11 @@ app/      Android-App
   data/prefs/      DataStore
   di/              Hilt-Module
   ui/              Compose-UI, Theme, ViewModels
-    heute/ zeitkonto/ urlaub/   je ViewModel (UiState) + zustandsloser Screen + Route
+    heute/ zeitkonto/ urlaub/   je ViewModel (UiState) + Screen + Route
+    kalender/ tag/              Monatsansicht und Tagesbearbeitung
+    einrichtung/ einstellungen/ Einrichtungsassistent und Einstellungen
     abwesenheit/               gemeinsamer Dialog „Abwesenheit eintragen“ / „Gleittag planen“
+  erinnerung/      WorkManager-Worker, Planer und Benachrichtigung „Ausstempeln vergessen?“
     navigation/                Bottom Navigation, Menü, NavHost
     common/                    Formatierung (h:mm, Tage, Datum), Ticker für Live-Anzeigen
 ```
@@ -72,10 +75,24 @@ ViewModel. Berechnet wird ausschließlich in der Domain, aufbereitet im ViewMode
   - Jahresauswahl; Rest, Anspruch, Übertrag, verfallen, genommen, geplant; Verfallshinweis
   - Liste der Abwesenheitsblöcke mit Löschen
   - Abwesenheit für einen Zeitraum eintragen, mit Vorschau der Arbeitstage und Urlaubstage
-- **Kalender** und **Einstellungen:** Platzhalter, folgen in Phase 3.
-
-Bis zum Einrichtungsassistenten (Phase 3) legt die App beim ersten Start Default-Werte an:
-40 h, Mo–Fr, Baden-Württemberg, Stichtag = Tag des ersten Starts.
+- **Kalender:**
+  - Monatsansicht Mo–So mit Kennzeichnung von Feiertagen, Abwesenheiten (Kürzel), Homeoffice,
+    Tagessaldo und offenen Buchungen; Monatssumme bis heute
+  - Tag antippen öffnet die Tagesansicht. Das geht auch aus der Wochenübersicht im Zeitkonto.
+- **Tagesansicht:**
+  - Buchungen nachträglich anlegen, bearbeiten (auch über Mitternacht) und löschen
+  - Abwesenheiten eintragen und löschen, Homeoffice umschalten
+- **Einstellungen:**
+  - Arbeitszeitmodelle mit „gültig ab“, Pausenautomatik und Pausenregel, Warnschwelle
+  - Bundesland und regionale Feiertage, Regel 24./31.12.
+  - Stichtag, Startsaldo, Obergrenze
+  - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf; Jahreswerte (Anspruch und
+    Übertrag überschreibbar, bereits genommen)
+  - Erinnerung mit Uhrzeit, Abschnitt „Über“
+- **Einrichtungsassistent** beim ersten Start:
+  - Arbeitstage und Wochenstunden (oder Stunden je Tag), Bundesland, Urlaubsanspruch (anteilig bei
+    Eintritt im Jahr), Resturlaub aus dem Vorjahr, bereits genommener Urlaub, Stichtag und Startsaldo
+  - Danach jederzeit in den Einstellungen änderbar
 
 ## Build
 
@@ -110,6 +127,8 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   - Der Abzug ist gleitend: Die Pause wird nur so weit aufgefüllt, dass die Nettoarbeitszeit nicht
     unter die Schwelle fällt.
   - Die Schwellen beziehen sich auf die Nettoarbeitszeit.
+  - **Unterbrechungen** zwischen zwei Arbeitsblöcken (ausgestempelt, später wieder eingestempelt)
+    zählen als Pause. Beispiel: 07:00–11:00 und 11:45–16:00 ergeben 8:15 h ohne weiteren Abzug.
   - Beispiele ohne gestempelte Pause:
 
     | Anwesenheit | angerechnete Arbeitszeit |
@@ -123,7 +142,14 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
 - **Warnung** bei mehr als 10 h Arbeitszeit am Tag.
 - **Tageszuordnung:** Eine Buchung zählt zu dem Tag, an dem sie beginnt. Dauern werden über UTC-Instants
   berechnet, Tage mit Zeitumstellung (23 h / 25 h) sind korrekt.
-- **Offene Buchungen** zählen in der Bilanz nicht und werden gemeldet („Ausstempeln vergessen?“).
+- **Offene Buchungen** über Mitternacht laufen nicht automatisch weiter und zählen für vergangene
+  Tage 0. Sie werden gemeldet:
+  - abends zur eingestellten Uhrzeit per Benachrichtigung (Default 20:00, über WorkManager, auch
+    nach einem Neustart)
+  - beim nächsten App-Start als Dialog „Ausstempeln vergessen?“ mit Korrektur
+- **Vorgeschlagenes Ende** einer vergessenen Buchung: der Zeitpunkt, an dem das Tagessoll inklusive
+  Pausenregel erreicht war. Es ist frei änderbar, darf aber nicht in der Zukunft liegen. Eine
+  ebenfalls offen gebliebene Pause erhält die Mindestpause der Pausenregel.
 - **Homeoffice-Kennzeichen** pro Tag.
 
 ### Feiertage und Sondertage
@@ -195,7 +221,7 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   - Pausenregel, Höchstarbeitszeit, Obergrenze
   - Startsaldo, Stichtag
   - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf
-- **DataStore:** Uhrzeit der Erinnerung, Android Auto Backup an/aus.
+- **DataStore:** Uhrzeit und Schalter der Erinnerung, Android Auto Backup an/aus, Einrichtung abgeschlossen.
 
 ## Datenbank-Migrationen
 
