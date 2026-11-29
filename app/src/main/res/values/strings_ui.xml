@@ -57,6 +57,7 @@
     <string name="zk_saldo">Saldo</string>
     <string name="zk_gleittage">≈ %1$s Gleittage</string>
     <string name="zk_nach_planung">Nach geplanten Gleittagen: %1$s (%2$s Tage verplant)</string>
+    <string name="zk_nach_planung_ein_tag">Nach geplanten Gleittagen: %1$s (1 Tag verplant)</string>
     <string name="zk_vortag">Stand Ende gestern: %1$s</string>
     <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
     <string name="zk_wochen">Wochenübersicht</string>

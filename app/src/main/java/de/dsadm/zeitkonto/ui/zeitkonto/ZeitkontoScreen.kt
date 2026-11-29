@@ -115,7 +115,7 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
             if (state.geplanteGleittage > 0) {
                 Text(
                     stringResource(
-                        R.string.zk_nach_planung,
+                        if (state.geplanteGleittage == 1.0) R.string.zk_nach_planung_ein_tag else R.string.zk_nach_planung,
                         Formatierung.dauer(state.saldoNachPlanung, vorzeichen = true),
                         Formatierung.tage(state.geplanteGleittage),
                     ),
