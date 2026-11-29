@@ -46,6 +46,7 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Abschnitt
+import de.dsadm.zeitkonto.ui.common.blaetternWischen
 
 @Composable
 fun UrlaubRoute(viewModel: UrlaubViewModel = hiltViewModel()) {
@@ -87,7 +88,10 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
     }
     Box(modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.testTag("urlaubsliste"),
+            modifier = Modifier
+                .fillMaxSize()
+                .blaetternWischen(aktionen.vorjahr.takeIf { state.vorjahrMoeglich }, aktionen.folgejahr)
+                .testTag("urlaubsliste"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -140,7 +144,7 @@ private fun JahrWahl(state: UrlaubUiState, aktionen: UrlaubAktionen) {
         Text(
             stringResource(R.string.url_jahr, state.jahr),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag("jahr"),
         )
         IconButton(onClick = aktionen.folgejahr) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.url_folgejahr))

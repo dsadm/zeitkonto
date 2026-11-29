@@ -199,6 +199,31 @@ class ScreenTests {
     }
 
     @Test
+    fun `Urlaub wechselt das Jahr per Wischen, Vorjahr nur wenn moeglich`() {
+        var jahr by mutableStateOf(2026)
+        val konto = UrlaubsKonto(
+            jahr = 2026, anspruch = 30.0, uebertrag = 0.0, verfallsdatum = LocalDate.of(2026, 3, 31),
+            verfallen = 0.0, genommen = 0.0, geplant = 0.0, verfallDroht = false,
+        )
+        compose.setContent {
+            ZeitkontoTheme {
+                UrlaubScreen(
+                    // Stichtag-Jahr 2026: davor gibt es kein Vorjahr
+                    UrlaubUiState(laden = false, jahr = jahr, konto = konto, vorjahrMoeglich = jahr > 2026),
+                    UrlaubAktionen(vorjahr = { jahr-- }, folgejahr = { jahr++ }),
+                )
+            }
+        }
+        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+        compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeRight() }
+        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+        compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2027")
+        compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeRight() }
+        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+    }
+
+    @Test
     fun `Zeitkonto zeigt Saldo und Gleittage`() {
         var geplant = false
         compose.setContent {

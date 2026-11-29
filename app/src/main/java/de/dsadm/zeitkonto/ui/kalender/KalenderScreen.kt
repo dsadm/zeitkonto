@@ -7,10 +7,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.composed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +52,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import de.dsadm.zeitkonto.ui.common.Flaeche
+import de.dsadm.zeitkonto.ui.common.blaetternWischen
 
 @Composable
 fun KalenderRoute(onTag: (LocalDate) -> Unit, viewModel: KalenderViewModel = hiltViewModel()) {
@@ -102,7 +99,7 @@ fun KalenderScreen(
                     (slideOutHorizontally { -it * richtung } + fadeOut())
             },
             label = "monat",
-            modifier = Modifier.fillMaxWidth().monatsWischen(onVor, onNaechster).testTag("monatsraster"),
+            modifier = Modifier.fillMaxWidth().blaetternWischen(onVor, onNaechster).testTag("monatsraster"),
         ) { s ->
             Column {
                 Row(Modifier.fillMaxWidth()) {
@@ -142,33 +139,6 @@ fun KalenderScreen(
             }
         }
         Legende()
-    }
-}
-
-/** Mindeststrecke, ab der ein horizontales Wischen den Monat wechselt. */
-private val WISCH_SCHWELLE = 60.dp
-
-/** Wischen nach links → Folgemonat, nach rechts → Vormonat. Vertikales Scrollen und Tippen bleiben unberührt. */
-private fun Modifier.monatsWischen(onVor: () -> Unit, onNaechster: () -> Unit): Modifier = composed {
-    val vor by rememberUpdatedState(onVor)
-    val naechster by rememberUpdatedState(onNaechster)
-    pointerInput(Unit) {
-        val schwelle = WISCH_SCHWELLE.toPx()
-        var strecke = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { strecke = 0f },
-            onDragCancel = { strecke = 0f },
-            onDragEnd = {
-                when {
-                    strecke <= -schwelle -> naechster()
-                    strecke >= schwelle -> vor()
-                }
-                strecke = 0f
-            },
-        ) { change, delta ->
-            change.consume()
-            strecke += delta
-        }
     }
 }
 
