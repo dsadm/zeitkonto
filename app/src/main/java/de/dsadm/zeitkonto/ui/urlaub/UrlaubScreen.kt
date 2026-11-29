@@ -1,6 +1,21 @@
 package de.dsadm.zeitkonto.ui.urlaub
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import java.util.Locale
+import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +75,7 @@ fun UrlaubRoute(viewModel: UrlaubViewModel = hiltViewModel()) {
             formularAendern = viewModel::formularAendern,
             formularSpeichern = viewModel::formularSpeichern,
             formularSchliessen = viewModel::formularSchliessen,
+            bearbeiten = viewModel::bearbeiten,
             loeschenAnfragen = viewModel::loeschenAnfragen,
             loeschenBestaetigen = viewModel::loeschenBestaetigen,
             loeschenAbbrechen = viewModel::loeschenAbbrechen,
@@ -74,6 +90,7 @@ data class UrlaubAktionen(
     val formularAendern: ((AbwesenheitFormular) -> AbwesenheitFormular) -> Unit = {},
     val formularSpeichern: () -> Unit = {},
     val formularSchliessen: () -> Unit = {},
+    val bearbeiten: (AbwesenheitsBlock) -> Unit = {},
     val loeschenAnfragen: (AbwesenheitsBlock) -> Unit = {},
     val loeschenBestaetigen: () -> Unit = {},
     val loeschenAbbrechen: () -> Unit = {},
@@ -86,14 +103,18 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
+    val liste = rememberLazyListState()
+    // Beim Scrollen schrumpft der Knopf auf das Symbol (wie beim Zeitkonto)
+    val knopfAusgeklappt by remember { derivedStateOf { liste.firstVisibleItemIndex == 0 } }
     Box(modifier.fillMaxSize()) {
         LazyColumn(
+            state = liste,
             modifier = Modifier
                 .fillMaxSize()
                 .blaetternWischen(aktionen.vorjahr.takeIf { state.vorjahrMoeglich }, aktionen.folgejahr)
                 .testTag("urlaubsliste"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { JahrWahl(state, aktionen) }
             item { KontoKarte(konto) }
@@ -104,16 +125,25 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
                     )
                 }
             }
-            item { Abschnitt(stringResource(R.string.url_abwesenheiten)) }
+            // Geplantes zuerst (nächster Termin oben), danach Vergangenes (jüngstes oben)
+            val geplant = state.bloecke.filter { it.inZukunft }.sortedBy { it.von }
+            val vergangen = state.bloecke.filterNot { it.inZukunft }.sortedByDescending { it.von }
             if (state.bloecke.isEmpty()) {
+                item { Abschnitt(stringResource(R.string.url_abwesenheiten)) }
                 item { Text(stringResource(R.string.url_keine), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(state.bloecke, key = { it.schluessel }) { block ->
-                BlockZeile(block, onLoeschen = { aktionen.loeschenAnfragen(block) })
+            listOf(R.string.url_abschnitt_geplant to geplant, R.string.url_abschnitt_vergangen to vergangen).forEach { (titel, liste) ->
+                if (liste.isNotEmpty()) {
+                    item(key = "kopf_$titel") { Abschnitt(stringResource(titel)) }
+                    items(liste, key = { it.schluessel }) { block ->
+                        BlockZeile(block, onBearbeiten = { aktionen.bearbeiten(block) }, onLoeschen = { aktionen.loeschenAnfragen(block) })
+                    }
+                }
             }
         }
         ExtendedFloatingActionButton(
             onClick = aktionen.eintragen,
+            expanded = knopfAusgeklappt,
             icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
             text = { Text(stringResource(R.string.url_eintragen)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("eintragen"),
@@ -142,8 +172,9 @@ private fun JahrWahl(state: UrlaubUiState, aktionen: UrlaubAktionen) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.url_vorjahr))
         }
         Text(
-            stringResource(R.string.url_jahr, state.jahr),
+            state.jahr.toString(),
             style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).testTag("jahr"),
         )
         IconButton(onClick = aktionen.folgejahr) {
@@ -154,51 +185,88 @@ private fun JahrWahl(state: UrlaubUiState, aktionen: UrlaubAktionen) {
 
 @Composable
 private fun KontoKarte(konto: UrlaubsKonto) {
+    val farben = MaterialTheme.colorScheme
     Flaeche(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.url_rest), style = MaterialTheme.typography.titleMedium)
-            Text(
-                Formatierung.tage(konto.rest),
-                style = MaterialTheme.typography.displayMedium,
-                color = if (konto.rest < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("rest"),
-            )
-            HorizontalDivider()
-            Zeile(stringResource(R.string.url_anspruch), Formatierung.tage(konto.anspruch))
-            Zeile(stringResource(R.string.url_uebertrag), Formatierung.tage(konto.uebertrag))
-            if (konto.verfallen > 0) {
-                Zeile(stringResource(R.string.url_verfallen), "−" + Formatierung.tage(konto.verfallen))
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp)) {
+            Text(stringResource(R.string.url_rest).uppercase(Locale.GERMANY), style = AbschnittStil, color = farben.onSurfaceVariant)
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    Formatierung.tage(konto.rest),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = if (konto.rest < 0) farben.error else farben.onSurface,
+                    modifier = Modifier.alignByBaseline().testTag("rest"),
+                )
+                Text(
+                    stringResource(if (konto.rest == 1.0) R.string.url_einheit_tag else R.string.url_einheit_tage),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline().padding(start = 6.dp),
+                )
             }
-            Zeile(stringResource(R.string.url_genommen), Formatierung.tage(konto.genommen))
-            Zeile(stringResource(R.string.url_geplant), Formatierung.tage(konto.geplant))
+            VerbrauchsBalken(konto)
+
+            HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 8.dp), color = LocalZusatzFarben.current.flaecheRand)
+            // Als Rechnung lesbar: Anspruch + Übertrag − Verfallen − Genommen − Geplant = Rest
+            Zeile(stringResource(R.string.url_anspruch), Formatierung.tage(konto.anspruch))
+            Zeile(stringResource(R.string.url_uebertrag), "+" + Formatierung.tage(konto.uebertrag))
+            if (konto.verfallen > 0) Zeile(stringResource(R.string.url_verfallen), "−" + Formatierung.tage(konto.verfallen))
+            Zeile(stringResource(R.string.url_genommen), "−" + Formatierung.tage(konto.genommen))
+            Zeile(stringResource(R.string.url_geplant), "−" + Formatierung.tage(konto.geplant))
         }
+    }
+}
+
+/** Anteil von genommen (voll) und geplant (hell) am verfügbaren Urlaub – derselbe Balken wie beim Zeitkonto. */
+@Composable
+private fun VerbrauchsBalken(konto: UrlaubsKonto) {
+    val farben = MaterialTheme.colorScheme
+    val verfuegbar = konto.anspruch + konto.uebertrag - konto.verfallen
+    if (verfuegbar <= 0) return
+    val genommen = (konto.genommen / verfuegbar).toFloat().coerceIn(0f, 1f)
+    val bisGeplant = ((konto.genommen + konto.geplant) / verfuegbar).toFloat().coerceIn(0f, 1f)
+    Box(
+        Modifier.padding(top = 16.dp).fillMaxWidth().height(8.dp).clip(CircleShape)
+            .background(farben.surfaceContainerHigh).testTag("urlaub_balken"),
+    ) {
+        if (bisGeplant > 0f) Box(Modifier.fillMaxWidth(bisGeplant).fillMaxHeight().clip(CircleShape).background(farben.primary.copy(alpha = 0.35f)))
+        if (genommen > 0f) Box(Modifier.fillMaxWidth(genommen).fillMaxHeight().clip(CircleShape).background(farben.primary))
     }
 }
 
 @Composable
 private fun Zeile(label: String, wert: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.weight(1f))
-        Text(wert, style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+        )
+        Text(wert, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
     }
 }
 
+/** Abwesenheit: Tippen öffnet sie zum Ändern, der Papierkorb löscht (mit Rückfrage). */
 @Composable
-private fun BlockZeile(block: AbwesenheitsBlock, onLoeschen: () -> Unit) {
+private fun BlockZeile(block: AbwesenheitsBlock, onBearbeiten: () -> Unit, onLoeschen: () -> Unit) {
     val typ = stringResource(block.typ.bezeichnung)
     val details = buildList {
         add(pluralStringResource(R.plurals.tage, block.anzahlTage, block.anzahlTage))
         if (block.umfang == Umfang.HALB) add(stringResource(R.string.umfang_halb))
-        if (block.typ == AbwesenheitsTyp.URLAUB) add(stringResource(R.string.url_urlaubstage, Formatierung.tage(block.urlaubstage)))
-        if (block.inZukunft) add(stringResource(R.string.url_markierung_geplant))
+        // Nur erwähnen, wenn die Urlaubstage von der Tageanzahl abweichen (z. B. halbe Tage, Krank im Urlaub)
+        if (block.typ == AbwesenheitsTyp.URLAUB && block.urlaubstage != block.anzahlTage.toDouble()) {
+            add(stringResource(R.string.url_urlaubstage, Formatierung.tage(block.urlaubstage)))
+        }
         block.notiz?.let(::add)
     }.joinToString(" · ")
     Flaeche(Modifier.fillMaxWidth()) {
         ListItem(
+            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.url_aendern), onClick = onBearbeiten),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             supportingContent = { Text(details) },
             trailingContent = {
                 IconButton(onClick = onLoeschen) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen))
+                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
         ) { Text("$typ: ${Formatierung.zeitraum(block.von, block.bis)}") }

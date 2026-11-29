@@ -12,6 +12,7 @@ import de.dsadm.zeitkonto.ui.export.ExportViewModel
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.ui.heute.HeuteMeldung
 import de.dsadm.zeitkonto.ui.heute.HeuteViewModel
+import de.dsadm.zeitkonto.ui.heute.StempelArt
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubViewModel
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoViewModel
 import kotlinx.coroutines.flow.first
@@ -78,6 +79,31 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         vm.gehen()
         val meldung = runBlocking { withTimeout(10_000) { vm.meldungen.first() } }
         assertThat(meldung).isEqualTo(HeuteMeldung.NICHT_ANWESEND)
+    }
+
+    @Test
+    fun `Stempel bestaetigen und rueckgaengig machen`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.kommen()
+        val kommen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        assertThat(kommen.art).isEqualTo(StempelArt.KOMMEN)
+        assertThat(kommen.uhrzeit).isEqualTo(LocalTime.of(8, 0))
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+
+        // Versehentliches Gehen zurücknehmen: Buchung läuft weiter
+        zeit.aktuell = um(25, 9)
+        vm.gehen()
+        val gehen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        assertThat(gehen.art).isEqualTo(StempelArt.GEHEN)
+        vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
+        vm.rueckgaengig(gehen)
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET && it.buchungen.single().laeuft }
+
+        // Versehentliches Kommen zurücknehmen: Buchung verschwindet
+        vm.rueckgaengig(kommen)
+        vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND && it.buchungen.isEmpty() }
     }
 
     @Test
@@ -229,6 +255,32 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
         vm.loeschenBestaetigen()
         val nachher = vm.uiState.warteAuf { it.bloecke.isEmpty() && it.loeschenBestaetigen == null }
         assertThat(nachher.konto?.rest).isEqualTo(30.0)
+    }
+
+    @Test
+    fun `Urlaub aendern ersetzt den Block`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.abwesenheitEintragen()
+        vm.formularAendern { it.copy(von = LocalDate.of(2026, 12, 14), bis = LocalDate.of(2026, 12, 18), notiz = "Ski") }
+        vm.uiState.warteAuf { it.formular?.vorschau != null }
+        vm.formularSpeichern()
+        val alt = vm.uiState.warteAuf { it.bloecke.isNotEmpty() && it.formular == null }.bloecke.single()
+
+        vm.bearbeiten(alt)
+        val f = vm.uiState.warteAuf { it.formular?.vorschau != null }.formular!!
+        assertThat(f.von).isEqualTo(alt.von)
+        assertThat(f.notiz).isEqualTo("Ski")
+        assertThat(f.ersetzt?.schluessel).isEqualTo(alt.schluessel)
+
+        // Um zwei Tage verkürzen: 14.–16.12. → 3 Urlaubstage, alter Block weg
+        vm.formularAendern { it.copy(bis = LocalDate.of(2026, 12, 16)) }
+        vm.uiState.warteAuf { it.formular?.vorschau?.arbeitstage == 3 }
+        vm.formularSpeichern()
+        val s = vm.uiState.warteAuf { it.formular == null && it.bloecke.singleOrNull()?.anzahlTage == 3 }
+        assertThat(s.bloecke.single().schluessel).isNotEqualTo(alt.schluessel)
+        assertThat(s.bloecke.single().notiz).isEqualTo("Ski")
+        assertThat(s.konto?.rest).isEqualTo(27.0)
     }
 
     @Test

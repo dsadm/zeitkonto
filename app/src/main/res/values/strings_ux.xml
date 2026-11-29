@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UX-Überarbeitung: Heute -->
+    <string name="heute_gestempelt_kommen">Gekommen um %1$s</string>
+    <string name="heute_gestempelt_pause_start">Pause seit %1$s</string>
+    <string name="heute_gestempelt_pause_ende">Pause beendet um %1$s</string>
+    <string name="heute_gestempelt_gehen">Gegangen um %1$s</string>
+    <string name="heute_noch_offen_label">Noch offen</string>
+    <string name="heute_bearbeiten">Bearbeiten</string>
+
+    <!-- UX-Überarbeitung: Zeitkonto -->
+    <string name="zk_heute_bisher">%1$s heute bisher</string>
+    <string name="zk_diese_woche">Diese Woche</string>
+    <string name="zk_woche_kopf">KW %1$d · %2$s</string>
+    <string name="zk_tag_ist_soll">%1$s von %2$s</string>
+    <string name="zk_woche_aufklappen">Tage anzeigen</string>
+    <string name="zk_woche_zuklappen">Tage ausblenden</string>
+
+    <!-- UX-Überarbeitung: Urlaub -->
+    <string name="url_einheit_tage">Tage</string>
+    <string name="url_einheit_tag">Tag</string>
+    <string name="url_abschnitt_geplant">Geplant</string>
+    <string name="url_abschnitt_vergangen">Vergangen</string>
+    <string name="url_aendern">Ändern</string>
+    <string name="abw_titel_aendern">Abwesenheit ändern</string>
+</resources>

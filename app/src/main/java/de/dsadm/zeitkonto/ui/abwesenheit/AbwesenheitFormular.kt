@@ -20,6 +20,9 @@ data class AbwesenheitVorschau(
     val soll: Duration,
 )
 
+/** Bestehende Abwesenheit, die beim Speichern durch die neue Eingabe ersetzt wird. */
+data class Ersetzung(val schluessel: String, val istBlock: Boolean)
+
 /** Zustand des Dialogs „Abwesenheit eintragen“ bzw. „Gleittag planen“. */
 data class AbwesenheitFormular(
     val typ: AbwesenheitsTyp,
@@ -32,6 +35,8 @@ data class AbwesenheitFormular(
     val typWaehlbar: Boolean = true,
     val vorschau: AbwesenheitVorschau? = null,
     val fehler: FormularFehler? = null,
+    /** Gesetzt beim Ändern: Diese Abwesenheit wird nach dem Speichern entfernt. */
+    val ersetzt: Ersetzung? = null,
 ) {
     val stundenErfassbar: Boolean get() = typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT
     val speicherbar: Boolean get() = fehler == null && vorschau != null && vorschau.arbeitstage > 0

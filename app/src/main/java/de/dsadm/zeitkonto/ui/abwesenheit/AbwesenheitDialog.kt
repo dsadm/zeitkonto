@@ -58,7 +58,15 @@ fun AbwesenheitDialog(
     AlertDialog(
         onDismissRequest = onSchliessen,
         title = {
-            Text(stringResource(if (formular.typWaehlbar) R.string.abw_titel_eintragen else R.string.abw_titel_gleittag))
+            Text(
+                stringResource(
+                    when {
+                        formular.ersetzt != null -> R.string.abw_titel_aendern
+                        formular.typWaehlbar -> R.string.abw_titel_eintragen
+                        else -> R.string.abw_titel_gleittag
+                    },
+                ),
+            )
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

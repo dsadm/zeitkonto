@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Work
@@ -30,6 +31,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,7 +41,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -90,7 +92,28 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
                 HeuteMeldung.BEREITS_IN_PAUSE -> R.string.meldung_bereits_in_pause
                 HeuteMeldung.KEINE_PAUSE -> R.string.meldung_keine_pause
             }
+            snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(resources.getString(text))
+        }
+    }
+    // Jeder Stempel wird bestätigt und lässt sich zurücknehmen (Schutz vor Fehltipps)
+    LaunchedEffect(viewModel) {
+        viewModel.gestempelt.collect { g ->
+            val text = when (g.art) {
+                StempelArt.KOMMEN -> R.string.heute_gestempelt_kommen
+                StempelArt.PAUSE_START -> R.string.heute_gestempelt_pause_start
+                StempelArt.PAUSE_ENDE -> R.string.heute_gestempelt_pause_ende
+                StempelArt.GEHEN -> R.string.heute_gestempelt_gehen
+            }
+            // Neuer Stempel ersetzt die vorige Bestätigung, statt sich dahinter einzureihen
+            snackbar.currentSnackbarData?.dismiss()
+            launch {
+                val r = snackbar.showSnackbar(
+                    resources.getString(text, Formatierung.uhrzeit(g.uhrzeit)),
+                    actionLabel = resources.getString(R.string.rueckgaengig),
+                )
+                if (r == SnackbarResult.ActionPerformed) viewModel.rueckgaengig(g)
+            }
         }
     }
     HeuteScreen(
@@ -102,6 +125,7 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
         onKorrigieren = onKorrigieren,
         onLoeschen = { id ->
             viewModel.loeschen(id)
+            snackbar.currentSnackbarData?.dismiss()
             scope.launch {
                 val r = snackbar.showSnackbar(
                     resources.getString(R.string.heute_buchung_geloescht),
@@ -134,7 +158,7 @@ fun HeuteScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ZeitKarte(state) }
+        item { ZeitKarte(state, onHomeoffice) }
         items(state.vergesseneTage) { tag ->
             HinweisKarte(
                 stringResource(R.string.heute_vergessen, Formatierung.datum(tag)),
@@ -148,18 +172,23 @@ fun HeuteScreen(
             item { HinweisKarte(stringResource(R.string.heute_warnung_abwesenheit)) }
         }
         item { StempelKnoepfe(state, onKommen, onPause, onGehen) }
-        item { Abschnitt(stringResource(R.string.heute_buchungen)) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Abschnitt(stringResource(R.string.heute_buchungen), Modifier.weight(1f))
+                if (state.buchungen.isNotEmpty()) {
+                    TextButton(
+                        onClick = { onKorrigieren(state.datum) },
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.padding(top = 8.dp).height(36.dp).testTag("bearbeiten"),
+                    ) {
+                        Text(stringResource(R.string.heute_bearbeiten))
+                    }
+                }
+            }
+        }
         item {
             Flaeche(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.fillMaxWidth().clickable { onHomeoffice(!state.homeoffice) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.heute_homeoffice), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = state.homeoffice, onCheckedChange = onHomeoffice, modifier = Modifier.testTag("homeoffice"))
-                }
                 if (state.buchungen.isEmpty()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text(
                         stringResource(R.string.heute_keine_buchungen),
                         style = MaterialTheme.typography.bodyMedium,
@@ -167,10 +196,10 @@ fun HeuteScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 }
-                state.buchungen.forEach { zeile ->
+                state.buchungen.forEachIndexed { i, zeile ->
                     // Schlüssel je Buchung: sonst erbt nach dem Löschen die nächste Zeile den Wisch-Zustand
                     key(zeile.id) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         BuchungsZeile(zeile, onOeffnen = { onKorrigieren(state.datum) }, onLoeschen = { onLoeschen(zeile.id) })
                     }
                 }
@@ -180,16 +209,27 @@ fun HeuteScreen(
 }
 
 @Composable
-private fun ZeitKarte(state: HeuteUiState) {
+private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
     val laufend = state.buchungen.lastOrNull { it.laeuft && (it.typ == BuchungsTyp.PAUSE) == (state.status == StempelStatus.IN_PAUSE) }
     val freierTag = state.soll.isZero && state.ist.isZero
     Flaeche(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                Formatierung.datumLang(state.datum),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Homeoffice gehört zum Tag, nicht zu den Buchungen – daher als Chip neben dem Datum
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    Formatierung.datumLang(state.datum),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                FilterChip(
+                    selected = state.homeoffice,
+                    onClick = { onHomeoffice(!state.homeoffice) },
+                    label = { Text(stringResource(R.string.heute_homeoffice)) },
+                    leadingIcon = { Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                    modifier = Modifier.testTag("homeoffice"),
+                )
+            }
             StatusZeile(state.status, laufend?.beginn?.let(Formatierung::uhrzeit))
             val besonderheit = listOfNotNull(
                 state.feiertag?.let { stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)) },
@@ -227,13 +267,21 @@ private fun ZeitKarte(state: HeuteUiState) {
             }
             if (!freierTag) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Kennzahl(
-                        stringResource(R.string.heute_tagessaldo_label),
-                        Formatierung.dauer(state.tagessaldo, vorzeichen = true),
-                        Modifier.weight(1f),
-                        // Während der Arbeit ist ein Minus normal – erst danach farbig werten
-                        farbe = if (state.status == StempelStatus.NICHT_ANWESEND) saldoFarbe(state.tagessaldo) else MaterialTheme.colorScheme.onSurface,
-                    )
+                    // Während der Arbeit ist ein Minus normal: dann die Restzeit zeigen, erst danach den Saldo werten
+                    if (state.status != StempelStatus.NICHT_ANWESEND && state.tagessaldo.isNegative) {
+                        Kennzahl(
+                            stringResource(R.string.heute_noch_offen_label),
+                            Formatierung.dauer(state.tagessaldo.negated()),
+                            Modifier.weight(1f).testTag("noch_offen"),
+                        )
+                    } else {
+                        Kennzahl(
+                            stringResource(R.string.heute_tagessaldo_label),
+                            Formatierung.dauer(state.tagessaldo, vorzeichen = true),
+                            Modifier.weight(1f),
+                            farbe = saldoFarbe(state.tagessaldo),
+                        )
+                    }
                     when {
                         state.gehenUm != null -> Kennzahl(
                             stringResource(R.string.heute_soll_um_label),

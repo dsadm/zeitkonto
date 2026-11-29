@@ -112,6 +112,31 @@ class ScreenTests {
     }
 
     @Test
+    fun `Heute zeigt waehrend der Arbeit die Restzeit und Homeoffice als Chip`() {
+        var homeoffice: Boolean? = null
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 25),
+                        ist = Duration.ofMinutes(252),
+                        soll = Duration.ofHours(8),
+                        tagessaldo = Duration.ofMinutes(-228),
+                        status = StempelStatus.ARBEITET,
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = { homeoffice = it },
+                )
+            }
+        }
+        compose.onNodeWithText("Noch offen").assertIsDisplayed()
+        compose.onNodeWithText("3:48").assertIsDisplayed()
+        compose.onNodeWithText("Tagessaldo").assertDoesNotExist()
+        compose.onNodeWithTag("homeoffice").performClick()
+        assertTrue(homeoffice == true)
+    }
+
+    @Test
     fun `Heute in der Pause zeigt Pause seit und Pause beenden`() {
         compose.setContent {
             ZeitkontoTheme {
@@ -214,13 +239,13 @@ class ScreenTests {
                 )
             }
         }
-        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+        compose.onNodeWithTag("jahr").assertTextEquals("2026")
         compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeRight() }
-        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+        compose.onNodeWithTag("jahr").assertTextEquals("2026")
         compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeLeft() }
-        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2027")
+        compose.onNodeWithTag("jahr").assertTextEquals("2027")
         compose.onNodeWithTag("urlaubsliste").performTouchInput { swipeRight() }
-        compose.onNodeWithTag("jahr").assertTextEquals("Urlaub 2026")
+        compose.onNodeWithTag("jahr").assertTextEquals("2026")
     }
 
     @Test
@@ -244,6 +269,30 @@ class ScreenTests {
     }
 
     @Test
+    fun `Zeitkonto wertet das heutige Minus erst nach dem Ausstempeln und klappt die laufende Woche auf`() {
+        val tag = de.dsadm.zeitkonto.ui.zeitkonto.TagZeile(
+            LocalDate.of(2026, 11, 25), Duration.ofHours(8), Duration.ofHours(4), Duration.ofHours(-4), null, null, false,
+        )
+        val woche = de.dsadm.zeitkonto.ui.zeitkonto.WocheZeile(
+            2026, 48, tag.datum, tag.datum, tag.soll, tag.ist, tag.saldo, listOf(tag), aktuell = true,
+        )
+        compose.setContent {
+            ZeitkontoTheme {
+                ZeitkontoScreen(
+                    state = ZeitkontoUiState(
+                        laden = false, saldo = Duration.ofHours(6), saldoVortag = Duration.ofHours(10),
+                        eingestempelt = true, wochen = listOf(woche),
+                    ),
+                    onGleittagPlanen = {}, onFormularAendern = {}, onFormularSpeichern = {}, onFormularSchliessen = {},
+                )
+            }
+        }
+        compose.onNodeWithText("-4:00 heute bisher").assertIsDisplayed()
+        compose.onNodeWithText("Diese Woche").assertIsDisplayed()
+        compose.onNodeWithText("4:00 von 8:00").assertExists()
+    }
+
+    @Test
     fun `Urlaub zeigt Rest, Verfallshinweis und Bloecke`() {
         val konto = UrlaubsKonto(
             jahr = 2027, anspruch = 30.0, uebertrag = 5.0, verfallsdatum = LocalDate.of(2027, 3, 31),
@@ -259,7 +308,9 @@ class ScreenTests {
             }
         }
         compose.onNodeWithTag("rest").assertTextEquals("25")
-        compose.onNodeWithText("2 Tage Übertrag verfallen am 31.03.2027, wenn sie nicht vorher genommen werden.").assertIsDisplayed()
+        val verfall = "2 Tage Übertrag verfallen am 31.03.2027, wenn sie nicht vorher genommen werden."
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText(verfall))
+        compose.onNodeWithText(verfall).assertIsDisplayed()
         compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText("Urlaub: 05.07. – 09.07.2027"))
         compose.onNodeWithText("Urlaub: 05.07. – 09.07.2027").assertIsDisplayed()
     }

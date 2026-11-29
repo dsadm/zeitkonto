@@ -13,6 +13,9 @@ import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
+import de.dsadm.zeitkonto.ui.abwesenheit.Ersetzung
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +44,8 @@ data class AbwesenheitsBlock(
     val urlaubstage: Double,
     val notiz: String?,
     val inZukunft: Boolean,
+    /** Erfasste Stunden (Dienstreise, Schulung), sonst null. */
+    val stunden: Duration? = null,
 )
 
 data class UrlaubUiState(
@@ -95,6 +100,7 @@ class UrlaubViewModel @Inject constructor(
                     urlaubstage = sortiert.sumOf { k.tag(it.datum).urlaubstage },
                     notiz = erster.notiz,
                     inZukunft = erster.datum.isAfter(heute),
+                    stunden = erster.stunden,
                 )
             }
             .sortedBy { it.von }
@@ -117,6 +123,19 @@ class UrlaubViewModel @Inject constructor(
         formular.value = AbwesenheitFormular(typ = typ)
     }
 
+    /** Öffnet das Formular mit den Werten der Abwesenheit; Speichern ersetzt sie. */
+    fun bearbeiten(block: AbwesenheitsBlock) {
+        formular.value = AbwesenheitFormular(
+            typ = block.typ,
+            von = block.von,
+            bis = block.bis,
+            umfang = block.umfang,
+            stundenText = block.stunden?.let(Formatierung::dauerEingabe).orEmpty(),
+            notiz = block.notiz.orEmpty(),
+            ersetzt = Ersetzung(block.schluessel, block.istBlock),
+        )
+    }
+
     fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
         formular.update { f -> f?.let(aenderung) }
     }
@@ -128,7 +147,13 @@ class UrlaubViewModel @Inject constructor(
     fun formularSpeichern() {
         val roh = formular.value ?: return
         viewModelScope.launch {
-            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) formular.value = null
+            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) {
+                // Erst nach erfolgreichem Speichern die alte Fassung entfernen – so geht nie etwas verloren
+                roh.ersetzt?.let { alt ->
+                    if (alt.istBlock) abwesenheiten.loescheBlock(alt.schluessel) else abwesenheiten.loeschen(alt.schluessel)
+                }
+                formular.value = null
+            }
         }
     }
 

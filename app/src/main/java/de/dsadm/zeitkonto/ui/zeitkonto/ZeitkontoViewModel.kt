@@ -9,6 +9,8 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
+import de.dsadm.zeitkonto.domain.rechner.StempelStatus
+import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
@@ -48,6 +50,8 @@ data class WocheZeile(
     val ist: Duration,
     val saldo: Duration,
     val tage: List<TagZeile>,
+    /** Enthält den heutigen Tag (wird beim Öffnen aufgeklappt gezeigt). */
+    val aktuell: Boolean = false,
 )
 
 data class ZeitkontoUiState(
@@ -65,6 +69,8 @@ data class ZeitkontoUiState(
     val obergrenzeUeberschritten: Boolean = false,
     val wochen: List<WocheZeile> = emptyList(),
     val formular: AbwesenheitFormular? = null,
+    /** Eingestempelt: Das heutige Minus ist dann noch kein Defizit, sondern offene Restzeit. */
+    val eingestempelt: Boolean = false,
 )
 
 @HiltViewModel
@@ -108,6 +114,7 @@ class ZeitkontoViewModel @Inject constructor(
                     soll = soll,
                     ist = ist,
                     saldo = ist - soll,
+                    aktuell = !heute.isAfter(tage.last().datum),
                     tage = tage.map {
                         TagZeile(it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice)
                     },
@@ -124,6 +131,7 @@ class ZeitkontoViewModel @Inject constructor(
             obergrenze = daten.einstellungen.saldoObergrenze,
             obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
             wochen = wochen,
+            eingestempelt = Stempeln.status(daten.buchungen) != StempelStatus.NICHT_ANWESEND,
         )
     }
 

@@ -27,6 +27,7 @@ import de.dsadm.zeitkonto.ui.urlaub.AbwesenheitsBlock
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubAktionen
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubScreen
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubUiState
+import de.dsadm.zeitkonto.ui.zeitkonto.TagZeile
 import de.dsadm.zeitkonto.ui.zeitkonto.WocheZeile
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoScreen
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoUiState
@@ -95,11 +96,16 @@ class ReadmeBilder {
         val wochen = salden.mapIndexed { i, s ->
             val montag = heute.with(DayOfWeek.MONDAY).minusWeeks(i.toLong())
             val soll = Duration.ofHours(if (i == 0) 24 else 40)
+            // Laufende Woche Mo–Mi mit Tagen (in der App aufgeklappt): +1:30, +2:28, heute -2:23
+            val tage = if (i != 0) emptyList() else listOf(90, 148, -143).mapIndexed { t, m ->
+                val acht = Duration.ofHours(8)
+                TagZeile(montag.plusDays(t.toLong()), acht, acht.plusMinutes(m.toLong()), Duration.ofMinutes(m.toLong()), null, null, t == 1)
+            }
             WocheZeile(
                 jahr = montag.get(IsoFields.WEEK_BASED_YEAR), kw = montag.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR),
-                von = montag, bis = montag.plusDays(6),
+                von = montag, bis = if (i == 0) heute else montag.plusDays(6),
                 soll = soll, ist = soll.plusMinutes(s.toLong()), saldo = Duration.ofMinutes(s.toLong()),
-                tage = emptyList(),
+                tage = tage, aktuell = i == 0,
             )
         }
         return ZeitkontoUiState(
@@ -111,6 +117,7 @@ class ReadmeBilder {
             saldoNachPlanung = Duration.ofMinutes(1105 - 480),
             obergrenze = Duration.ofHours(40),
             wochen = wochen,
+            eingestempelt = true,
         )
     }
 

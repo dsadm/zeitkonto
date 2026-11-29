@@ -43,7 +43,7 @@
     <string name="heute_abwesenheit_halb">%1$s (halber Tag)</string>
     <string name="heute_warnung_hoechst">Mehr als %1$s Arbeitszeit heute</string>
     <string name="heute_warnung_abwesenheit">Gearbeitet an einem Abwesenheitstag – die Zeit wird zusätzlich gutgeschrieben</string>
-    <string name="heute_vergessen">Offene Buchung vom %1$s – Ausstempeln vergessen? Bitte im Kalender korrigieren.</string>
+    <string name="heute_vergessen">Offene Buchung vom %1$s – Ausstempeln vergessen?</string>
     <string name="buchung_arbeit">Arbeit</string>
     <string name="buchung_pause">Pause</string>
     <string name="buchung_laeuft">läuft</string>
@@ -80,7 +80,7 @@
     <string name="url_verfallen">Verfallen</string>
     <string name="url_genommen">Genommen</string>
     <string name="url_geplant">Geplant</string>
-    <string name="url_rest">Rest</string>
+    <string name="url_rest">Resturlaub</string>
     <string name="url_verfall_droht">%1$s Tage Übertrag verfallen am %2$s, wenn sie nicht vorher genommen werden.</string>
     <string name="url_abwesenheiten">Abwesenheiten</string>
     <string name="url_keine">Keine Abwesenheiten eingetragen</string>

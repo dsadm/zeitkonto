@@ -12,6 +12,7 @@ import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.Stempeln
@@ -73,6 +74,11 @@ data class HeuteUiState(
 
 enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KEINE_PAUSE }
 
+enum class StempelArt { KOMMEN, PAUSE_START, PAUSE_ENDE, GEHEN }
+
+/** Erfolgreiches Stempeln – für die Bestätigung mit „Rückgängig“. */
+data class Gestempelt(val art: StempelArt, val uhrzeit: LocalTime, val buchung: Zeitbuchung)
+
 @HiltViewModel
 class HeuteViewModel @Inject constructor(
     kontoRepository: KontoRepository,
@@ -83,6 +89,9 @@ class HeuteViewModel @Inject constructor(
 
     private val meldungenKanal = Channel<HeuteMeldung>(Channel.BUFFERED)
     val meldungen: Flow<HeuteMeldung> = meldungenKanal.receiveAsFlow()
+
+    private val gestempeltKanal = Channel<Gestempelt>(Channel.BUFFERED)
+    val gestempelt: Flow<Gestempelt> = gestempeltKanal.receiveAsFlow()
 
     val uiState: StateFlow<HeuteUiState> =
         combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit)) { daten, jetzt -> berechne(daten, jetzt) }
@@ -134,13 +143,22 @@ class HeuteViewModel @Inject constructor(
         )
     }
 
-    fun kommen() = stempeln { buchungen.kommen() }
+    fun kommen() = stempeln(StempelArt.KOMMEN) { buchungen.kommen() }
 
-    fun pause() = stempeln {
-        if (uiState.value.status == StempelStatus.IN_PAUSE) buchungen.pauseBeenden() else buchungen.pauseStarten()
+    fun pause() = if (uiState.value.status == StempelStatus.IN_PAUSE) {
+        stempeln(StempelArt.PAUSE_ENDE) { buchungen.pauseBeenden() }
+    } else {
+        stempeln(StempelArt.PAUSE_START) { buchungen.pauseStarten() }
     }
 
-    fun gehen() = stempeln { buchungen.gehen() }
+    fun gehen() = stempeln(StempelArt.GEHEN) { buchungen.gehen() }
+
+    /** Macht einen Stempel rückgängig: neue Buchung entfernen, beendete wieder öffnen. */
+    fun rueckgaengig(g: Gestempelt) {
+        viewModelScope.launch {
+            if (g.buchung.ende == null) buchungen.loeschen(g.buchung.id) else buchungen.speichern(g.buchung.copy(ende = null))
+        }
+    }
 
     fun loeschen(id: String) {
         viewModelScope.launch { buchungen.loeschen(id) }
@@ -154,10 +172,14 @@ class HeuteViewModel @Inject constructor(
         viewModelScope.launch { konfiguration.setzeHomeoffice(zeit.heute(), an) }
     }
 
-    private fun stempeln(aktion: suspend () -> StempelErgebnis) {
+    private fun stempeln(art: StempelArt, aktion: suspend () -> StempelErgebnis) {
         viewModelScope.launch {
-            val meldung = when (aktion()) {
-                is StempelErgebnis.Ok -> null
+            val meldung = when (val ergebnis = aktion()) {
+                is StempelErgebnis.Ok -> {
+                    val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
+                    gestempeltKanal.send(Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung))
+                    null
+                }
                 StempelErgebnis.BereitsAnwesend -> HeuteMeldung.BEREITS_ANWESEND
                 StempelErgebnis.NichtAnwesend -> HeuteMeldung.NICHT_ANWESEND
                 StempelErgebnis.BereitsInPause -> HeuteMeldung.BEREITS_IN_PAUSE
