@@ -2,12 +2,12 @@ package de.dsadm.zeitkonto.data
 
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
-import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
-import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.Korrektur
 import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.StempelErgebnis
-import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Bundesland
@@ -46,9 +46,9 @@ class RepositoryTest {
     private lateinit var db: ZeitkontoDatabase
     private val zeit = TestZeitgeber()
     private val ids = TestIds()
-    private lateinit var buchungen: ZeitbuchungRepositoryImpl
-    private lateinit var abwesenheiten: AbwesenheitRepositoryImpl
-    private lateinit var konfig: KonfigurationRepositoryImpl
+    private lateinit var buchungen: ZeitbuchungRepository
+    private lateinit var abwesenheiten: AbwesenheitRepository
+    private lateinit var konfig: KonfigurationRepository
     private lateinit var konto: KontoRepositoryImpl
     private val kontoScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
@@ -61,9 +61,9 @@ class RepositoryTest {
     @Before
     fun setUp() {
         db = inMemoryDb()
-        buchungen = ZeitbuchungRepositoryImpl(db, zeit, ids)
-        abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
-        konfig = KonfigurationRepositoryImpl(db, zeit, ids)
+        buchungen = ZeitbuchungRepository(db, zeit, ids)
+        abwesenheiten = AbwesenheitRepository(db, zeit, ids)
+        konfig = KonfigurationRepository(db, zeit, ids)
         konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
     }
 

@@ -13,15 +13,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
-import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
-import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.IdGenerator
-import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
-import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
-import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
-import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import android.os.Build
 import de.dsadm.zeitkonto.BuildConfig
@@ -102,9 +96,6 @@ annotation class AppScope
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
-    @Binds abstract fun zeitbuchungen(impl: ZeitbuchungRepositoryImpl): ZeitbuchungRepository
-    @Binds abstract fun abwesenheiten(impl: AbwesenheitRepositoryImpl): AbwesenheitRepository
-    @Binds abstract fun konfiguration(impl: KonfigurationRepositoryImpl): KonfigurationRepository
     @Binds abstract fun konto(impl: KontoRepositoryImpl): KontoRepository
     @Binds abstract fun geheimnisse(impl: KeystoreGeheimnisSpeicher): GeheimnisSpeicher
     @Binds abstract fun schnellzugriff(impl: SystemAktualisierer): SchnellzugriffAktualisierer

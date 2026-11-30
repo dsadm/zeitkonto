@@ -8,10 +8,10 @@ import de.dsadm.zeitkonto.data.TestZeitgeber
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.inMemoryDb
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
-import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
-import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
-import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Jahreskonfig
@@ -50,9 +50,9 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var db: ZeitkontoDatabase
     protected val zeit = TestZeitgeber()
     protected val ids = TestIds()
-    protected lateinit var buchungen: ZeitbuchungRepositoryImpl
-    protected lateinit var abwesenheiten: AbwesenheitRepositoryImpl
-    protected lateinit var konfig: KonfigurationRepositoryImpl
+    protected lateinit var buchungen: ZeitbuchungRepository
+    protected lateinit var abwesenheiten: AbwesenheitRepository
+    protected lateinit var konfig: KonfigurationRepository
     protected lateinit var konto: KontoRepositoryImpl
     protected lateinit var prefs: AppPreferences
     protected lateinit var dataStore: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
@@ -72,9 +72,9 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     fun basisSetUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = inMemoryDb()
-        buchungen = ZeitbuchungRepositoryImpl(db, zeit, ids)
-        abwesenheiten = AbwesenheitRepositoryImpl(db, zeit, ids)
-        konfig = KonfigurationRepositoryImpl(db, zeit, ids)
+        buchungen = ZeitbuchungRepository(db, zeit, ids)
+        abwesenheiten = AbwesenheitRepository(db, zeit, ids)
+        konfig = KonfigurationRepository(db, zeit, ids)
         konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
         val datei = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "test-${UUID.randomUUID()}.preferences_pb")
         dataStore = PreferenceDataStoreFactory.create(scope = prefsScope) { datei }
