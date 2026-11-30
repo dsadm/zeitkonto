@@ -83,6 +83,7 @@ class ReadmeBilder {
         fortschritt = 0.70f,
         tagessaldo = Duration.ofMinutes(-143),
         status = StempelStatus.ARBEITET,
+        seit = LocalTime.of(12, 20),
         gehenUm = LocalTime.of(16, 12),
         buchungen = listOf(
             BuchungZeile("1", BuchungsTyp.ARBEIT, LocalTime.of(7, 35), LocalTime.of(11, 50), Duration.ofMinutes(255), laeuft = false),

@@ -1,9 +1,7 @@
 package de.dsadm.zeitkonto.schnellzugriff
 
-import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
-import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import java.time.Duration
 import java.time.Instant
@@ -39,28 +37,17 @@ object SchnellStatusRechner {
     fun berechne(daten: KontoDaten?, jetzt: Instant, zone: ZoneId): SchnellStatus {
         val standZeit = jetzt.atZone(zone).toLocalTime()
         if (daten == null) return SchnellStatus(eingerichtet = false, stand = standZeit)
-        val heute = jetzt.atZone(zone).toLocalDate()
         val konto = Zeitkonto(daten)
-        val tag = konto.tag(heute, jetzt)
-        val status = Stempeln.status(daten.buchungen)
-        val offen = daten.buchungen.filter { it.offen }
-        val laufend = when (status) {
-            StempelStatus.IN_PAUSE -> offen.filter { it.typ == BuchungsTyp.PAUSE }
-            StempelStatus.ARBEITET -> offen.filter { it.typ == BuchungsTyp.ARBEIT }
-            StempelStatus.NICHT_ANWESEND -> emptyList()
-        }.maxByOrNull { it.beginn }
-        val heutigeBuchungen = daten.buchungen.filter { it.datum == heute }
-        val restSoll = (tag.soll.soll - tag.gutschrift).coerceAtLeast(Duration.ZERO)
-        val gehen = Stempeln.voraussichtlichesGehen(jetzt, zone, heutigeBuchungen, restSoll, daten.einstellungen.pausenRegel)
+        val heute = konto.heute(jetzt, zone)
         return SchnellStatus(
             eingerichtet = true,
-            status = status,
-            seit = laufend?.beginn?.atZone(zone)?.toLocalTime(),
-            istHeute = tag.ist,
-            sollHeute = tag.soll.soll,
-            gehenUm = gehen?.toLocalTime(),
-            saldoVortag = konto.saldo(heute.minusDays(1)).saldo,
-            vergessen = Stempeln.vergesseneBuchungen(daten.buchungen, heute).isNotEmpty(),
+            status = heute.status,
+            seit = heute.seit?.atZone(zone)?.toLocalTime(),
+            istHeute = heute.tag.ist,
+            sollHeute = heute.tag.soll.soll,
+            gehenUm = heute.gehenUm?.toLocalTime(),
+            saldoVortag = konto.saldo(heute.datum.minusDays(1)).saldo,
+            vergessen = heute.vergessen,
             stand = standZeit,
         )
     }

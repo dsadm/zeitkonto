@@ -9,8 +9,6 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
-import de.dsadm.zeitkonto.domain.rechner.StempelStatus
-import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
@@ -134,7 +132,7 @@ class ZeitkontoViewModel @Inject constructor(
             obergrenze = daten.einstellungen.saldoObergrenze,
             obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
             wochen = wochen,
-            tagOffen = Stempeln.status(daten.buchungen) != StempelStatus.NICHT_ANWESEND || daten.buchungen.none { it.datum == heute },
+            tagOffen = k.heute(jetzt, zeit.zone()).laeuftNoch,
         )
     }
 

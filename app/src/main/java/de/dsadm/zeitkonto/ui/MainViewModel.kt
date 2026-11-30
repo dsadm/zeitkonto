@@ -9,7 +9,6 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
-import de.dsadm.zeitkonto.domain.rechner.Erinnerung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,9 +67,7 @@ class MainViewModel @Inject constructor(
         val offen = daten.buchungen
             .filter { it.offen && it.typ == BuchungsTyp.ARBEIT && it.id !in weg && (angefordert || it.datum.isBefore(heute)) }
             .minByOrNull { it.beginn } ?: return null
-        val tagesBuchungen = daten.buchungen.filter { it.datum == offen.datum }
-        val soll = Zeitkonto(daten).tag(offen.datum).soll.soll
-        val vorschlag = minOf(Erinnerung.vorgeschlagenesEnde(offen, tagesBuchungen, soll, daten.einstellungen.pausenRegel), jetzt)
+        val vorschlag = minOf(Zeitkonto(daten).vorgeschlagenesEnde(offen), jetzt)
         return VergessenDialog(
             buchungId = offen.id,
             datum = offen.datum,

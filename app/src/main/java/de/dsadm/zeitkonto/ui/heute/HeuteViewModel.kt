@@ -15,7 +15,6 @@ import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
-import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.common.ticker
@@ -54,6 +53,10 @@ data class HeuteUiState(
     val fortschritt: Float = 0f,
     val tagessaldo: Duration = Duration.ZERO,
     val status: StempelStatus = StempelStatus.NICHT_ANWESEND,
+    /** Beginn der laufenden Arbeit bzw. Pause. */
+    val seit: LocalTime? = null,
+    /** Tag läuft oder hat noch nicht begonnen: ein negativer Tagessaldo ist „noch offen“. */
+    val tagLaeuftNoch: Boolean = true,
     val buchungen: List<BuchungZeile> = emptyList(),
     val pauseGesamt: Duration = Duration.ZERO,
     val pauseAutomatisch: Duration = Duration.ZERO,
@@ -64,12 +67,13 @@ data class HeuteUiState(
     val abwesenheitUmfang: Umfang? = null,
     val warnungen: Set<TagesWarnung> = emptySet(),
     val maxTagesarbeitszeit: Duration = Duration.ofHours(10),
-    /** Offene Buchungen von Vortagen („Ausstempeln vergessen?“) – Beginntage. */
+    /** Offene Buchungen von Vortagen („Ausstempeln vergessen?“) – Beginntage. Sperren das Stempeln. */
     val vergesseneTage: List<LocalDate> = emptyList(),
 ) {
-    val kommenMoeglich: Boolean get() = status == StempelStatus.NICHT_ANWESEND
-    val pauseMoeglich: Boolean get() = status != StempelStatus.NICHT_ANWESEND
-    val gehenMoeglich: Boolean get() = status != StempelStatus.NICHT_ANWESEND
+    val stempelnMoeglich: Boolean get() = vergesseneTage.isEmpty()
+    val kommenMoeglich: Boolean get() = stempelnMoeglich && status == StempelStatus.NICHT_ANWESEND
+    val pauseMoeglich: Boolean get() = stempelnMoeglich && status != StempelStatus.NICHT_ANWESEND
+    val gehenMoeglich: Boolean get() = stempelnMoeglich && status != StempelStatus.NICHT_ANWESEND
 }
 
 enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KEINE_PAUSE }
@@ -100,26 +104,23 @@ class HeuteViewModel @Inject constructor(
 
     private fun berechne(daten: KontoDaten, jetzt: Instant): HeuteUiState {
         val zone = zeit.zone()
-        val heute = jetzt.atZone(zone).toLocalDate()
-        val konto = Zeitkonto(daten)
-        val tag = konto.tag(heute, jetzt)
-        val heutigeBuchungen = daten.buchungen.filter { it.datum == heute }
-        val status = Stempeln.status(daten.buchungen)
-        val restSoll = (tag.soll.soll - tag.gutschrift).coerceAtLeast(Duration.ZERO)
-        val gehen = Stempeln.voraussichtlichesGehen(jetzt, zone, heutigeBuchungen, restSoll, daten.einstellungen.pausenRegel)
+        val stand = Zeitkonto(daten).heute(jetzt, zone)
+        val tag = stand.tag
         val fortschritt = when {
             tag.soll.soll.isZero -> if (tag.ist.isZero) 0f else 1f
             else -> (tag.ist.seconds.toFloat() / tag.soll.soll.seconds).coerceIn(0f, 1f)
         }
         return HeuteUiState(
             laden = false,
-            datum = heute,
+            datum = stand.datum,
             ist = tag.ist,
             soll = tag.soll.soll,
             fortschritt = fortschritt,
             tagessaldo = tag.saldo,
-            status = status,
-            buchungen = heutigeBuchungen.sortedBy { it.beginn }.map { b ->
+            status = stand.status,
+            seit = stand.seit?.atZone(zone)?.toLocalTime(),
+            tagLaeuftNoch = stand.laeuftNoch,
+            buchungen = stand.buchungen.map { b ->
                 val ende = b.ende ?: jetzt
                 BuchungZeile(
                     id = b.id,
@@ -132,14 +133,14 @@ class HeuteViewModel @Inject constructor(
             },
             pauseGesamt = tag.arbeitszeit.pauseGesamt,
             pauseAutomatisch = tag.arbeitszeit.pauseAutomatisch,
-            gehenUm = gehen?.toLocalTime(),
+            gehenUm = stand.gehenUm?.toLocalTime(),
             homeoffice = tag.homeoffice,
             feiertag = tag.soll.feiertag?.art,
             abwesenheit = tag.abwesenheit?.typ,
             abwesenheitUmfang = tag.abwesenheit?.umfang,
             warnungen = tag.warnungen,
             maxTagesarbeitszeit = daten.einstellungen.maxTagesarbeitszeit,
-            vergesseneTage = Stempeln.vergesseneBuchungen(daten.buchungen, heute).map { it.datum }.distinct(),
+            vergesseneTage = stand.vergesseneTage,
         )
     }
 
@@ -173,6 +174,8 @@ class HeuteViewModel @Inject constructor(
     }
 
     private fun stempeln(art: StempelArt, aktion: suspend () -> StempelErgebnis) {
+        // Vergessene Buchung eines Vortags: erst korrigieren, sonst würde „Gehen“ sie jetzt beenden
+        if (!uiState.value.stempelnMoeglich) return
         viewModelScope.launch {
             val meldung = when (val ergebnis = aktion()) {
                 is StempelErgebnis.Ok -> {

@@ -16,7 +16,6 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.Arbeitszeit
-import de.dsadm.zeitkonto.domain.rechner.Erinnerung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
@@ -181,8 +180,7 @@ class TagViewModel @Inject constructor(
         val b = d.buchungen.firstOrNull { it.id == id } ?: return
         // Vergessene (offene) Buchung eines vergangenen Tages: Ende vorschlagen
         val vorschlag = if (b.offen && b.typ == BuchungsTyp.ARBEIT && datum != zeit.heute()) {
-            val soll = Zeitkonto(d).tag(datum).soll.soll
-            Erinnerung.vorgeschlagenesEnde(b, tagesBuchungen(d), soll, d.einstellungen.pausenRegel).atZone(b.zeitzone).toLocalTime()
+            Zeitkonto(d).vorgeschlagenesEnde(b).atZone(b.zeitzone).toLocalTime()
         } else {
             null
         }

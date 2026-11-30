@@ -11,6 +11,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.IsoFields
 
 /** Unveränderlicher Schnappschuss aller Daten, aus dem alles berechnet wird. Gelöschte Einträge sind bereits entfernt. */
@@ -67,6 +68,20 @@ class Zeitkonto(private val daten: KontoDaten) {
         abwesenheiten = abwesenheitenJeTag[datum].orEmpty(),
         homeoffice = datum in homeofficeTage,
         jetzt = jetzt,
+    )
+
+    /** Stand des Tages, in den [jetzt] in [zone] fällt. */
+    fun heute(jetzt: Instant, zone: ZoneId): Tagesstand = Tagesstand.berechne(this, daten.buchungen, jetzt, zone)
+
+    /**
+     * Vorgeschlagenes Ende für eine offene (vergessene) Arbeitsbuchung: wann das Soll ihres Tages
+     * erreicht gewesen wäre.
+     */
+    fun vorgeschlagenesEnde(offen: Zeitbuchung): Instant = Erinnerung.vorgeschlagenesEnde(
+        offen = offen,
+        buchungenDesTages = buchungenJeTag[offen.datum].orEmpty(),
+        tagessoll = tag(offen.datum).soll.soll,
+        regel = einstellungen.pausenRegel,
     )
 
     fun tage(von: LocalDate, bis: LocalDate, jetzt: Instant? = null): List<TagesErgebnis> =

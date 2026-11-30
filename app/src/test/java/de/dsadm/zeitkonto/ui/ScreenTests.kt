@@ -159,6 +159,28 @@ class ScreenTests {
     }
 
     @Test
+    fun `Heute mit vergessener Buchung zeigt Korrigieren statt Stempeln`() {
+        var korrigiert: LocalDate? = null
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 30),
+                        soll = Duration.ofHours(8),
+                        vergesseneTage = listOf(LocalDate.of(2026, 11, 27)),
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                    onKorrigieren = { korrigiert = it },
+                )
+            }
+        }
+        compose.onNodeWithTag("kommen").assertDoesNotExist()
+        compose.onNodeWithTag("erst_korrigieren").performClick()
+        assertTrue(korrigiert == LocalDate.of(2026, 11, 27))
+    }
+
+    @Test
     fun `Heute in der Pause zeigt Pause seit und Pause beenden`() {
         compose.setContent {
             ZeitkontoTheme {
@@ -168,6 +190,7 @@ class ScreenTests {
                         datum = LocalDate.of(2026, 11, 25),
                         soll = Duration.ofHours(8),
                         status = StempelStatus.IN_PAUSE,
+                        seit = LocalTime.of(12, 0),
                         buchungen = listOf(
                             BuchungZeile("a", BuchungsTyp.ARBEIT, LocalTime.of(8, 0), null, Duration.ofHours(4), laeuft = true),
                             BuchungZeile("p", BuchungsTyp.PAUSE, LocalTime.of(12, 0), null, Duration.ofMinutes(5), laeuft = true),

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Warning
@@ -171,7 +172,7 @@ fun HeuteScreen(
         if (TagesWarnung.ARBEIT_AN_ABWESENHEITSTAG in state.warnungen) {
             item { HinweisKarte(stringResource(R.string.heute_warnung_abwesenheit)) }
         }
-        item { StempelKnoepfe(state, onKommen, onPause, onGehen) }
+        item { StempelKnoepfe(state, onKommen, onPause, onGehen, onKorrigieren) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Abschnitt(stringResource(R.string.heute_buchungen), Modifier.weight(1f))
@@ -210,7 +211,6 @@ fun HeuteScreen(
 
 @Composable
 private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
-    val laufend = state.buchungen.lastOrNull { it.laeuft && (it.typ == BuchungsTyp.PAUSE) == (state.status == StempelStatus.IN_PAUSE) }
     val freierTag = state.soll.isZero && state.ist.isZero
     Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,7 +230,7 @@ private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
                     modifier = Modifier.testTag("homeoffice"),
                 )
             }
-            StatusZeile(state.status, laufend?.beginn?.let(Formatierung::uhrzeit))
+            StatusZeile(state.status, state.seit?.let(Formatierung::uhrzeit))
             val besonderheit = listOfNotNull(
                 state.feiertag?.let { stringResource(R.string.heute_feiertag, stringResource(it.bezeichnung)) },
                 state.abwesenheit?.let {
@@ -269,8 +269,7 @@ private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     // Während der Arbeit (und morgens vor dem ersten Stempel) ist ein Minus normal:
                     // dann die Restzeit zeigen, erst nach dem Gehen den Saldo werten
-                    val tagOffen = state.status != StempelStatus.NICHT_ANWESEND || state.buchungen.isEmpty()
-                    if (tagOffen && state.tagessaldo.isNegative) {
+                    if (state.tagLaeuftNoch && state.tagessaldo.isNegative) {
                         Kennzahl(
                             stringResource(R.string.heute_noch_offen_label),
                             Formatierung.dauer(state.tagessaldo.negated()),
@@ -347,8 +346,23 @@ private fun statusText(status: StempelStatus): String = stringResource(
  * bei der Arbeit → Pause (tonal) und Gehen (betont); in der Pause → Pause beenden (betont) und Gehen.
  */
 @Composable
-private fun StempelKnoepfe(state: HeuteUiState, onKommen: () -> Unit, onPause: () -> Unit, onGehen: () -> Unit) {
+private fun StempelKnoepfe(
+    state: HeuteUiState,
+    onKommen: () -> Unit,
+    onPause: () -> Unit,
+    onGehen: () -> Unit,
+    onKorrigieren: (LocalDate) -> Unit,
+) {
     val hoehe = 60.dp
+    // Vergessene Buchung eines Vortags: Stempeln erst nach der Korrektur (wie Widget und Kachel)
+    val vergessen = state.vergesseneTage.firstOrNull()
+    if (vergessen != null) {
+        OutlinedButton(
+            onClick = { onKorrigieren(vergessen) },
+            modifier = Modifier.fillMaxWidth().height(hoehe).testTag("erst_korrigieren"),
+        ) { KnopfInhalt(Icons.Outlined.EditCalendar, stringResource(R.string.heute_erst_korrigieren, Formatierung.datum(vergessen))) }
+        return
+    }
     when (state.status) {
         StempelStatus.NICHT_ANWESEND -> Button(
             onClick = onKommen,

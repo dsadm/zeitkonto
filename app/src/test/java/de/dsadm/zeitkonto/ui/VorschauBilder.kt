@@ -77,6 +77,7 @@ class VorschauBilder {
         fortschritt = 0.525f,
         tagessaldo = Duration.ofMinutes(-228),
         status = StempelStatus.ARBEITET,
+        seit = LocalTime.of(7, 48),
         gehenUm = LocalTime.of(16, 42),
         buchungen = listOf(
             BuchungZeile("1", BuchungsTyp.ARBEIT, LocalTime.of(7, 48), null, Duration.ofMinutes(252), laeuft = true),

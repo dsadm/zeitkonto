@@ -115,10 +115,18 @@ class HeuteViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Offene Buchung vom Vortag wird gemeldet`() {
+    fun `Offene Buchung vom Vortag wird gemeldet und sperrt das Stempeln`() {
         blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
-        val s = vm().uiState.warteAuf { !it.laden }
+        val vm = vm()
+        val s = vm.uiState.warteAuf { !it.laden }
         assertThat(s.vergesseneTage).containsExactly(LocalDate.of(2026, 11, 24))
+        // Heute ist niemand anwesend, und Gehen darf die Buchung von gestern nicht jetzt beenden
+        assertThat(s.status).isEqualTo(StempelStatus.NICHT_ANWESEND)
+        assertThat(s.tagLaeuftNoch).isTrue()
+        assertThat(s.gehenMoeglich).isFalse()
+        assertThat(s.kommenMoeglich).isFalse()
+        vm.gehen()
+        assertThat(runBlocking { buchungen.offene.first() }.single().id).isEqualTo("alt")
     }
 }
 
