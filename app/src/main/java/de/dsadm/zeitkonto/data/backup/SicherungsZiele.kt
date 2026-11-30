@@ -78,13 +78,23 @@ fun pruefeHttps(url: String) {
     if (!url.trim().startsWith("https://", ignoreCase = true)) throw SicherungsFehler(FehlerGrund.UNSICHER)
 }
 
-/** Dateinamen: zeitkonto-YYYYMMDD-HHMMSS-<geraet>.json (Zeit in UTC). */
+/**
+ * Dateinamen: zeitkonto-YYYYMMDD-HHMMSS-<geraet>_<kennung>.json (Zeit in UTC). Die Kennung stammt
+ * aus der app-eigenen Geräte-Id und unterscheidet Geräte gleichen Modells; ältere Dateien haben
+ * keine Kennung.
+ */
 object BackupDateiname {
     private val ZEIT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
-    private val MUSTER = Regex("""zeitkonto-(\d{8}-\d{6})-([A-Za-z0-9_-]+)\.json""")
+    private val MUSTER = Regex("""zeitkonto-(\d{8}-\d{6})-([A-Za-z0-9-]+?)(?:_([0-9a-f]{8}))?\.json""")
 
-    fun erzeugen(zeitpunkt: Instant, geraet: String): String =
-        "zeitkonto-${ZEIT.format(zeitpunkt.atOffset(ZoneOffset.UTC))}-${kuerzel(geraet)}.json"
+    fun erzeugen(zeitpunkt: Instant, geraet: String, kennung: String?): String =
+        "zeitkonto-${ZEIT.format(zeitpunkt.atOffset(ZoneOffset.UTC))}-${kuerzel(geraet)}${kennung?.let { "_$it" }.orEmpty()}.json"
+
+    /** Kurze Kennung aus der Geräte-Id (die ersten 8 Hex-Zeichen). */
+    fun kennung(geraetId: String): String = geraetId.lowercase().filter { it in '0'..'9' || it in 'a'..'f' }.take(8).padEnd(8, '0')
+
+    /** Kennung aus einem Dateinamen; `null` bei älteren Dateien ohne Kennung. */
+    fun kennungAus(name: String): String? = MUSTER.matchEntire(name)?.groupValues?.get(3)?.ifEmpty { null }
 
     fun kuerzel(geraet: String): String = geraet.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(40).ifEmpty { "geraet" }
 

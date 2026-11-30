@@ -11,11 +11,8 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import okhttp3.OkHttpClient
 import java.io.File
-import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -132,19 +129,6 @@ class SicherungsDienst @Inject constructor(
         )
     }
 
-    /** Prüfsumme über die Nutzdaten (ohne Zeitstempel der Datei) – erkennt „nichts geändert“. */
-    fun pruefsumme(daten: BackupDaten): String {
-        val bytes = BackupJson.json.encodeToString(BackupDaten.serializer(), daten).toByteArray(Charsets.UTF_8)
-        return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-    }
-
-    /** Kodiert die Datei als JSON, verschlüsselt mit dem gespeicherten Schlüssel, falls eingerichtet. */
-    fun kodiere(datei: BackupDatei, konfig: SicherungKonfig): ByteArray {
-        val klartext = BackupJson.json.encodeToString(BackupDatei.serializer(), datei).toByteArray(Charsets.UTF_8)
-        val schluessel = gespeicherterSchluessel(konfig) ?: return klartext
-        return BackupVerschluesselung.verschluesseln(klartext, schluessel, datei.erstelltAm, datei.geraetName)
-    }
-
     private fun gespeicherterSchluessel(k: SicherungKonfig): AbgeleiteterSchluessel? {
         val geheim = k.schluesselGeheim ?: return null
         val salt = k.schluesselSalt ?: return null
@@ -162,13 +146,13 @@ class SicherungsDienst @Inject constructor(
         if (!konfig.zielKonfiguriert) return SicherungsErgebnis.KeinZiel
         return try {
             val datei = erstelleDatei()
-            val hash = pruefsumme(datei.daten)
+            val hash = BackupCodec.pruefsumme(datei.daten)
             if (anlass == SicherungsAnlass.AUTOMATISCH && hash == konfig.letzterHash) return SicherungsErgebnis.Unveraendert
             val ziel = ziele.ziel(konfig) ?: return SicherungsErgebnis.KeinZiel
-            val name = BackupDateiname.erzeugen(zeit.jetzt(), datei.geraetName)
-            ziel.schreiben(name, kodiere(datei, konfig))
+            val name = dateiname(datei)
+            ziel.schreiben(name, BackupCodec.kodiere(datei, gespeicherterSchluessel(konfig)))
             // Vor einer Änderung nie aufräumen: Die gewählte Sicherung könnte die älteste sein
-            if (anlass != SicherungsAnlass.VOR_AENDERUNG) aufraeumen(ziel, datei.geraetName, konfig.versionen)
+            if (anlass != SicherungsAnlass.VOR_AENDERUNG) aufraeumen(ziel, datei, konfig.versionen)
             prefs.erfolg(zeit.jetzt(), hash)
             SicherungsErgebnis.Gesichert(name)
         } catch (e: Exception) {
@@ -194,17 +178,12 @@ class SicherungsDienst @Inject constructor(
         aenderung()
     }
 
-    /**
-     * Behält die [anzahl] neuesten Versionen dieses Geräts; Sicherungen anderer Geräte und
-     * [geschuetzt] (die gerade wiederhergestellte Datei) bleiben unberührt.
-     */
-    private suspend fun aufraeumen(ziel: SicherungsZiel, geraetName: String, anzahl: Int, geschuetzt: String? = null) {
-        val eigene = BackupDateiname.kuerzel(geraetName)
-        ziel.auflisten()
-            .filter { BackupDateiname.geraet(it) == eigene }
-            .sortedByDescending { BackupDateiname.zeitpunkt(it) }
-            .drop(anzahl.coerceAtLeast(1))
-            .filter { it != geschuetzt }
+    private fun dateiname(datei: BackupDatei) =
+        BackupDateiname.erzeugen(Instant.parse(datei.erstelltAm), datei.geraetName, BackupDateiname.kennung(datei.geraetId))
+
+    /** Löscht, was [BackupCodec.zuLoeschen] für dieses Gerät auswählt. */
+    private suspend fun aufraeumen(ziel: SicherungsZiel, datei: BackupDatei, anzahl: Int, geschuetzt: String? = null) {
+        BackupCodec.zuLoeschen(ziel.auflisten(), BackupDateiname.kennung(datei.geraetId), anzahl, geschuetzt)
             .forEach { ziel.loeschen(it) }
     }
 
@@ -212,9 +191,9 @@ class SicherungsDienst @Inject constructor(
     suspend fun sicherheitskopie(geschuetzt: String? = null): String {
         val datei = erstelleDatei()
         val lokal = ziele.lokal()
-        val name = BackupDateiname.erzeugen(zeit.jetzt(), datei.geraetName)
-        lokal.schreiben(name, BackupJson.json.encodeToString(BackupDatei.serializer(), datei).toByteArray(Charsets.UTF_8))
-        aufraeumen(lokal, datei.geraetName, LOKALE_KOPIEN, geschuetzt)
+        val name = dateiname(datei)
+        lokal.schreiben(name, BackupCodec.kodiere(datei, schluessel = null))
+        aufraeumen(lokal, datei, LOKALE_KOPIEN, geschuetzt)
         return name
     }
 
@@ -237,49 +216,19 @@ class SicherungsDienst @Inject constructor(
         return ziel.lesen(e.name)
     }
 
-    /**
-     * Liest und entschlüsselt eine Backup-Datei und hebt sie auf das aktuelle Schema.
-     * Verschlüsselte Dateien: zuerst mit dem gespeicherten Schlüssel (gleicher Salt), sonst per [passwort].
-     * @throws PasswortNoetigException wenn verschlüsselt und kein passendes Passwort vorliegt
-     * @throws FalschesPasswortException bei falschem Passwort
-     * @throws BackupVersionException wenn die Datei von einer neueren App-Version stammt
-     */
+    /** [BackupCodec.dekodiere] mit dem auf diesem Gerät gespeicherten Schlüssel, sofern lesbar. */
     suspend fun dekodiere(inhalt: ByteArray, passwort: CharArray?): Pair<BackupDatei, Boolean> {
-        val verschluesselt = BackupVerschluesselung.istVerschluesselt(inhalt)
-        val klartext = if (!verschluesselt) {
-            inhalt
+        val gespeichert = if (BackupVerschluesselung.istVerschluesselt(inhalt)) {
+            runCatching { gespeicherterSchluessel(prefs.konfig.first()) }.getOrNull()
         } else {
-            val huelle = BackupVerschluesselung.huelle(inhalt)
-            val konfig = prefs.konfig.first()
-            val eigener = runCatching { gespeicherterSchluessel(konfig) }.getOrNull()
-                ?.takeIf { BackupVerschluesselung.b64(it.salt) == huelle.salt && it.iterationen == huelle.iterationen }
-            when {
-                eigener != null -> BackupVerschluesselung.entschluesseln(huelle, eigener.schluessel)
-                passwort != null -> BackupVerschluesselung.entschluesseln(inhalt, passwort)
-                else -> throw PasswortNoetigException()
-            }
+            null
         }
-        val json = BackupJson.json.parseToJsonElement(klartext.toString(Charsets.UTF_8)).jsonObject
-        val aktuell: JsonObject = BackupMigration.aufAktuell(json)
-        return BackupJson.json.decodeFromJsonElement(BackupDatei.serializer(), aktuell) to verschluesselt
+        return BackupCodec.dekodiere(inhalt, gespeichert, passwort)
     }
 
     suspend fun vorschau(e: BackupEintrag, passwort: CharArray?): BackupVorschau {
         val (datei, verschluesselt) = dekodiere(lesen(e), passwort)
-        val tage = datei.daten.zeitbuchungen.filter { it.zeit.deletedAt == null }.map { it.beginn.take(10) }.map(LocalDate::parse) +
-            datei.daten.abwesenheiten.filter { it.zeit.deletedAt == null }.map { LocalDate.parse(it.datum) }
-        return BackupVorschau(
-            eintrag = e,
-            schemaVersion = datei.schemaVersion,
-            appVersion = datei.appVersion,
-            erstelltAm = Instant.parse(datei.erstelltAm),
-            geraetName = datei.geraetName,
-            anzahlBuchungen = datei.daten.zeitbuchungen.count { it.zeit.deletedAt == null },
-            anzahlAbwesenheiten = datei.daten.abwesenheiten.count { it.zeit.deletedAt == null },
-            von = tage.minOrNull(),
-            bis = tage.maxOrNull(),
-            verschluesselt = verschluesselt,
-        )
+        return BackupCodec.vorschau(e, datei, verschluesselt)
     }
 
     /** Ersetzt alle Daten durch den Inhalt des Backups, mit [mitSicherheitsnetz]. */

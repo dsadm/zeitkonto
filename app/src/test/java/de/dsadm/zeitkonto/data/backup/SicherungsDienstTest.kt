@@ -63,6 +63,9 @@ class SicherungsDienstTest : ViewModelTestBasis() {
 
     private fun zielEinrichten() = blockierend { sPrefs.setzeOrdner("content://test/ordner", "Test") }
     private fun dateien() = fabrik.ordner.listFiles()?.map { it.name }?.sorted().orEmpty()
+
+    /** Dateiname-Endung dieses Testgeräts: Kürzel plus Kennung aus der Geräte-Id. */
+    private val ich: String get() = "Testger-t_" + BackupDateiname.kennung(runBlocking { sPrefs.geraetId() })
     private fun buchung(id: String, tag: Int) = blockierend {
         buchungen.speichern(Zeitbuchung(id, um(tag, 8), um(tag, 16, 30), BERLIN, BuchungsTyp.ARBEIT))
     }
@@ -79,7 +82,7 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         val e = runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
         assertThat(e).isInstanceOf(SicherungsErgebnis.Gesichert::class.java)
         val name = (e as SicherungsErgebnis.Gesichert).name
-        assertThat(name).isEqualTo("zeitkonto-20261125-070000-Testger-t.json")
+        assertThat(name).isEqualTo("zeitkonto-20261125-070000-$ich.json")
         val json = BackupJson.json.parseToJsonElement(File(fabrik.ordner, name).readText()).jsonObject
         assertThat(json["schemaVersion"].toString()).isEqualTo("1")
         assertThat(json["appVersion"].toString()).isEqualTo("\"1.2.3\"")
@@ -107,8 +110,8 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         zeit.vor(Duration.ofMinutes(1))
         runBlocking { dienst.sichern(SicherungsAnlass.AUTOMATISCH) }
         assertThat(dateien()).containsExactly(
-            "zeitkonto-20261125-070200-Testger-t.json",
-            "zeitkonto-20261125-070300-Testger-t.json",
+            "zeitkonto-20261125-070200-$ich.json",
+            "zeitkonto-20261125-070300-$ich.json",
         ).inOrder()
     }
 
@@ -118,10 +121,18 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         blockierend { sPrefs.setzeVersionen(1) }
         fabrik.ordner.mkdirs()
         File(fabrik.ordner, "zeitkonto-20250101-120000-Altes-Telefon.json").writeText("{}")
+        // Zweites Gerät gleichen Modells und eine ältere eigene Datei ohne Kennung
+        File(fabrik.ordner, "zeitkonto-20250102-120000-Testger-t_00000000.json").writeText("{}")
+        File(fabrik.ordner, "zeitkonto-20250103-120000-Testger-t.json").writeText("{}")
         runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
         zeit.vor(Duration.ofMinutes(1))
         runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
-        assertThat(dateien()).containsExactly("zeitkonto-20250101-120000-Altes-Telefon.json", "zeitkonto-20261125-070100-Testger-t.json")
+        assertThat(dateien()).containsExactly(
+            "zeitkonto-20250101-120000-Altes-Telefon.json",
+            "zeitkonto-20250102-120000-Testger-t_00000000.json",
+            "zeitkonto-20250103-120000-Testger-t.json",
+            "zeitkonto-20261125-070100-$ich.json",
+        )
     }
 
     @Test

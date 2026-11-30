@@ -96,7 +96,7 @@ class BackupMigrationTest {
 class BackupDateinameTest {
     @Test
     fun `Dateiname enthaelt Zeitpunkt und Geraet`() {
-        val name = BackupDateiname.erzeugen(Instant.parse("2026-11-29T16:36:05Z"), "Google Pixel 10 Pro XL")
+        val name = BackupDateiname.erzeugen(Instant.parse("2026-11-29T16:36:05Z"), "Google Pixel 10 Pro XL", null)
         assertThat(name).isEqualTo("zeitkonto-20261129-163605-Google-Pixel-10-Pro-XL.json")
         assertThat(BackupDateiname.istBackup(name)).isTrue()
         assertThat(BackupDateiname.zeitpunkt(name)).isEqualTo(Instant.parse("2026-11-29T16:36:05Z"))
