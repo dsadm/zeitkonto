@@ -2,25 +2,36 @@ package de.dsadm.zeitkonto.data.repository
 
 import de.dsadm.zeitkonto.di.AppScope
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
+import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Der Schnappschuss aller Daten für die Berechnung. */
+/** Der Datenstand für die Berechnung, als fertiges [Zeitkonto]. */
 interface KontoRepository {
-    /** Schnappschuss aller Daten für die Berechnung; `null` vor der Einrichtung. Fortlaufend, geteilt. */
-    val kontoDaten: Flow<KontoDaten?>
+    /**
+     * Das Zeitkonto zum aktuellen Datenstand; `null` vor der Einrichtung. Fortlaufend und geteilt:
+     * je Datenstand gibt es genau eine Instanz für alle Screens, Widget und Hintergrund, sodass
+     * abgeschlossene Tage nur einmal gerechnet werden.
+     */
+    val konto: Flow<Zeitkonto?>
+
+    /** Die Rohdaten hinter [konto], für Abnehmer, die nicht rechnen. */
+    val kontoDaten: Flow<KontoDaten?> get() = konto.map { it?.daten }
 
     /**
      * Einmalige, frisch aus der Datenbank gelesene Abfrage – für Lesen direkt nach dem Schreiben.
-     * [kontoDaten] kann dann noch kurz den Stand vor der Änderung liefern.
+     * [konto] kann dann noch kurz den Stand vor der Änderung liefern.
      */
-    suspend fun aktuell(): KontoDaten? = kontoDaten.first()
+    suspend fun aktuellesKonto(): Zeitkonto? = konto.first()
+
+    suspend fun aktuell(): KontoDaten? = aktuellesKonto()?.daten
 }
 
 @Singleton
@@ -46,8 +57,8 @@ class KontoRepositoryImpl @Inject constructor(
         einst?.let { KontoDaten(it, modelle, b, a, tagesinfos, jahreskonfigs) }
     }
 
-    override val kontoDaten: Flow<KontoDaten?> =
-        frisch.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
+    override val konto: Flow<Zeitkonto?> = frisch.map { it?.let(::Zeitkonto) }
+        .shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
 
-    override suspend fun aktuell(): KontoDaten? = frisch.first()
+    override suspend fun aktuellesKonto(): Zeitkonto? = frisch.first()?.let(::Zeitkonto)
 }

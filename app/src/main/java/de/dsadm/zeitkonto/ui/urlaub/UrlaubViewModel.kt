@@ -9,7 +9,6 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Ersetzung
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
@@ -70,18 +69,18 @@ class UrlaubViewModel @Inject constructor(
     private val loeschen = MutableStateFlow<AbwesenheitsBlock?>(null)
 
     val uiState: StateFlow<UrlaubUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), jahr, formular.eingabe, loeschen) { daten, j, f, l ->
-            berechne(daten, j).copy(
-                formular = formular.anzeige(f, daten),
+        combine(kontoRepository.konto.filterNotNull(), jahr, formular.eingabe, loeschen) { konto, j, f, l ->
+            berechne(konto, j).copy(
+                formular = formular.anzeige(f, konto),
                 loeschenBestaetigen = l,
             )
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UrlaubUiState())
 
-    private fun berechne(daten: KontoDaten, jahr: Int): UrlaubUiState {
+    private fun berechne(k: Zeitkonto, jahr: Int): UrlaubUiState {
         val heute = zeit.heute()
-        val k = Zeitkonto(daten)
+        val daten = k.daten
         val bloecke = daten.abwesenheiten
             .filter { it.datum.year == jahr }
             .groupBy { it.blockId ?: it.id }

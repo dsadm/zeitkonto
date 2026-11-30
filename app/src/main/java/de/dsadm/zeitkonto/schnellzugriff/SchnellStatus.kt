@@ -1,6 +1,5 @@
 package de.dsadm.zeitkonto.schnellzugriff
 
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import java.time.Duration
@@ -34,10 +33,9 @@ data class SchnellStatus(
 }
 
 object SchnellStatusRechner {
-    fun berechne(daten: KontoDaten?, jetzt: Instant, zone: ZoneId): SchnellStatus {
+    fun berechne(konto: Zeitkonto?, jetzt: Instant, zone: ZoneId): SchnellStatus {
         val standZeit = jetzt.atZone(zone).toLocalTime()
-        if (daten == null) return SchnellStatus(eingerichtet = false, stand = standZeit)
-        val konto = Zeitkonto(daten)
+        if (konto == null) return SchnellStatus(eingerichtet = false, stand = standZeit)
         val heute = konto.heute(jetzt, zone)
         return SchnellStatus(
             eingerichtet = true,

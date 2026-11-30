@@ -8,7 +8,6 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.export.Auswertung
 import de.dsadm.zeitkonto.domain.export.Monatsabschluss
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
-import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Duration
@@ -45,7 +44,7 @@ class ExportDienst @Inject constructor(
 ) {
     private val berichte = Berichte(AndroidTexte(context))
 
-    private suspend fun konto() = Zeitkonto(checkNotNull(kontoRepository.aktuell()))
+    private suspend fun konto() = checkNotNull(kontoRepository.aktuellesKonto())
     private suspend fun pdf(bericht: Bericht) = withContext(Dispatchers.Default) { PdfBericht.zeichnen(bericht) }
 
     // --- Homeoffice ---

@@ -8,7 +8,6 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
@@ -81,16 +80,16 @@ class ZeitkontoViewModel @Inject constructor(
     private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
 
     val uiState: StateFlow<ZeitkontoUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit, 60_000), formular.eingabe) { daten, jetzt, f ->
-            berechne(daten, jetzt).copy(formular = formular.anzeige(f, daten))
+        combine(kontoRepository.konto.filterNotNull(), ticker(zeit, 60_000), formular.eingabe) { konto, jetzt, f ->
+            berechne(konto, jetzt).copy(formular = formular.anzeige(f, konto))
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZeitkontoUiState())
 
-    private fun berechne(daten: KontoDaten, jetzt: Instant): ZeitkontoUiState {
+    private fun berechne(k: Zeitkonto, jetzt: Instant): ZeitkontoUiState {
         val zone = zeit.zone()
         val heute = jetzt.atZone(zone).toLocalDate()
-        val k = Zeitkonto(daten)
+        val daten = k.daten
         val stand = k.saldoJetzt(jetzt, zone)
         val vortag = k.saldo(heute.minusDays(1))
         val planung = k.geplanteGleittage(heute)

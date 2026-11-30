@@ -8,7 +8,6 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,17 +56,17 @@ class MainViewModel @Inject constructor(
     private val fehler = MutableStateFlow(false)
 
     val vergessen: StateFlow<VergessenDialog?> = combine(
-        kontoRepository.kontoDaten.filterNotNull(), korrekturAngefordert, verworfen, fehler,
-    ) { daten, angefordert, weg, f -> kandidat(daten, angefordert, weg)?.copy(fehler = f) }
+        kontoRepository.konto.filterNotNull(), korrekturAngefordert, verworfen, fehler,
+    ) { konto, angefordert, weg, f -> kandidat(konto, angefordert, weg)?.copy(fehler = f) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private fun kandidat(daten: KontoDaten, angefordert: Boolean, weg: Set<String>): VergessenDialog? {
+    private fun kandidat(konto: Zeitkonto, angefordert: Boolean, weg: Set<String>): VergessenDialog? {
         val jetzt = zeit.jetzt()
         val heute = zeit.heute()
-        val offen = daten.buchungen
+        val offen = konto.daten.buchungen
             .filter { it.offen && it.typ == BuchungsTyp.ARBEIT && it.id !in weg && (angefordert || it.datum.isBefore(heute)) }
             .minByOrNull { it.beginn } ?: return null
-        val vorschlag = minOf(Zeitkonto(daten).vorgeschlagenesEnde(offen), jetzt)
+        val vorschlag = minOf(konto.vorgeschlagenesEnde(offen), jetzt)
         return VergessenDialog(
             buchungId = offen.id,
             datum = offen.datum,

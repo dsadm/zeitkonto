@@ -75,13 +75,13 @@ class EinstellungenViewModel @Inject constructor(
     private val modellFormular = MutableStateFlow<ModellFormular?>(null)
 
     val uiState: StateFlow<EinstellungenUiState> = combine(
-        kontoRepository.kontoDaten.filterNotNull(),
+        kontoRepository.konto.filterNotNull(),
         prefs.einstellungen,
         jahr,
         modellFormular,
-    ) { daten, app, j, formular ->
+    ) { konto, app, j, formular ->
         val heute = zeit.heute()
-        val konto = Zeitkonto(daten)
+        val daten = konto.daten
         val aktuell = konto.sollRechner.modellAm(heute)
         EinstellungenUiState(
             laden = false,

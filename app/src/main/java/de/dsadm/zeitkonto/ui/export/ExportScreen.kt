@@ -54,7 +54,6 @@ import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.export.Auswertung
 import de.dsadm.zeitkonto.domain.export.Monatsabschluss
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
-import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.export.ExportDienst
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
@@ -105,8 +104,7 @@ class ExportViewModel @Inject constructor(
 ) : ViewModel() {
     private val zustand = MutableStateFlow(ExportUiState(zeit.heute().year, YearMonth.from(zeit.heute())))
     val uiState: StateFlow<ExportUiState> =
-        combine(zustand, kontoRepository.kontoDaten.filterNotNull()) { s, d ->
-            val k = Zeitkonto(d)
+        combine(zustand, kontoRepository.konto.filterNotNull()) { s, k ->
             val jetzt = zeit.jetzt()
             s.copy(
                 steuer = Auswertung.steuer(k, s.jahr, jetzt, zeit.zone()),

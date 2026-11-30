@@ -75,8 +75,8 @@ object AbwesenheitFormularLogik {
         kontoRepository: KontoRepository,
         repository: AbwesenheitRepository,
     ): Boolean {
-        val daten = kontoRepository.aktuell() ?: return false
-        val formular = aktualisiere(roh, Zeitkonto(daten))
+        val konto = kontoRepository.aktuellesKonto() ?: return false
+        val formular = aktualisiere(roh, konto)
         if (!formular.speicherbar) return false
         speichere(formular, repository)
         return true

@@ -2,7 +2,6 @@ package de.dsadm.zeitkonto.ui.abwesenheit
 
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,9 +24,9 @@ class AbwesenheitFormularSteuerung(
     /** Roheingabe; in den UI-State kommt sie über [anzeige]. */
     val eingabe: StateFlow<AbwesenheitFormular?> = roh
 
-    /** Formular mit Vorschau und Validierung für den Datenstand [daten]. */
-    fun anzeige(eingabe: AbwesenheitFormular?, daten: KontoDaten): AbwesenheitFormular? =
-        eingabe?.let { AbwesenheitFormularLogik.aktualisiere(it, Zeitkonto(daten)) }
+    /** Formular mit Vorschau und Validierung für den Datenstand von [konto]. */
+    fun anzeige(eingabe: AbwesenheitFormular?, konto: Zeitkonto): AbwesenheitFormular? =
+        eingabe?.let { AbwesenheitFormularLogik.aktualisiere(it, konto) }
 
     fun oeffnen(formular: AbwesenheitFormular) {
         roh.value = formular

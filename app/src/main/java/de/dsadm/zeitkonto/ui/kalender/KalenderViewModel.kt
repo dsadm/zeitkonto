@@ -8,7 +8,6 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +63,7 @@ class KalenderViewModel @Inject constructor(
     private val monat = MutableStateFlow(YearMonth.from(zeit.heute()))
 
     val uiState: StateFlow<KalenderUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), monat) { daten, m -> berechne(daten, m) }
+        combine(kontoRepository.konto.filterNotNull(), monat) { konto, m -> berechne(konto, m) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KalenderUiState())
 
@@ -74,11 +73,10 @@ class KalenderViewModel @Inject constructor(
         monat.value = YearMonth.from(zeit.heute())
     }
 
-    private fun berechne(daten: KontoDaten, m: YearMonth): KalenderUiState {
+    private fun berechne(konto: Zeitkonto, m: YearMonth): KalenderUiState {
         val jetzt = zeit.jetzt()
         val zone = zeit.zone()
         val heute = jetzt.atZone(zone).toLocalDate()
-        val konto = Zeitkonto(daten)
         // with(MONDAY/SUNDAY) bleibt in derselben ISO-Woche
         val start = m.atDay(1).with(DayOfWeek.MONDAY)
         val ende = m.atEndOfMonth().with(DayOfWeek.SUNDAY)

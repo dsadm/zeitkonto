@@ -13,7 +13,6 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
@@ -98,13 +97,14 @@ class HeuteViewModel @Inject constructor(
     val gestempelt: Flow<Gestempelt> = gestempeltKanal.receiveAsFlow()
 
     val uiState: StateFlow<HeuteUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit)) { daten, jetzt -> berechne(daten, jetzt) }
+        combine(kontoRepository.konto.filterNotNull(), ticker(zeit)) { konto, jetzt -> berechne(konto, jetzt) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HeuteUiState())
 
-    private fun berechne(daten: KontoDaten, jetzt: Instant): HeuteUiState {
+    private fun berechne(konto: Zeitkonto, jetzt: Instant): HeuteUiState {
         val zone = zeit.zone()
-        val stand = Zeitkonto(daten).heute(jetzt, zone)
+        val daten = konto.daten
+        val stand = konto.heute(jetzt, zone)
         val tag = stand.tag
         val fortschritt = when {
             tag.soll.soll.isZero -> if (tag.ist.isZero) 0f else 1f

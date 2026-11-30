@@ -103,9 +103,10 @@ data class Zeitraum(val tage: List<TagesErgebnis>) {
 
 /**
  * Fassade über die Domain-Rechner. Saldo und Resturlaub werden nie gespeichert, sondern
- * stets aus den Buchungen berechnet.
+ * stets aus den Buchungen berechnet. Unveränderlich und thread-sicher: Eine Instanz je
+ * Datenstand kann von allen Abnehmern geteilt werden; abgeschlossene Tage rechnet sie nur einmal.
  */
-class Zeitkonto(private val daten: KontoDaten) {
+class Zeitkonto(val daten: KontoDaten) {
     val einstellungen: Einstellungen get() = daten.einstellungen
     val sollRechner = SollRechner(daten.einstellungen, daten.modelle)
     private val tagesRechner = TagesRechner(daten.einstellungen, sollRechner)

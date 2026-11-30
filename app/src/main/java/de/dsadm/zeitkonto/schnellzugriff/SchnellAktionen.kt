@@ -40,10 +40,10 @@ class SchnellAktionen @Inject constructor(
     private val zeit: Zeitgeber,
     private val aktualisierer: SchnellzugriffAktualisierer,
 ) {
-    suspend fun status(): SchnellStatus = SchnellStatusRechner.berechne(konto.aktuell(), zeit.jetzt(), zeit.zone())
+    suspend fun status(): SchnellStatus = SchnellStatusRechner.berechne(konto.aktuellesKonto(), zeit.jetzt(), zeit.zone())
 
     /** Aktueller Status bei jeder Datenänderung (für eine laufende Widget-Sitzung). */
-    val statusFlow: Flow<SchnellStatus> = konto.kontoDaten.map { SchnellStatusRechner.berechne(it, zeit.jetzt(), zeit.zone()) }
+    val statusFlow: Flow<SchnellStatus> = konto.konto.map { SchnellStatusRechner.berechne(it, zeit.jetzt(), zeit.zone()) }
 
     /**
      * Kommen, wenn nicht anwesend, sonst Gehen (beendet auch eine laufende Pause).

@@ -20,17 +20,19 @@ import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Ersetzung
-import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -306,7 +308,19 @@ class RepositoryTest {
     }
 
     @Test
-    fun `KontoDaten liefern berechenbaren Saldo`() = runTest {
+    fun `Alle Abnehmer teilen ein Zeitkonto je Datenstand`(): Unit = runBlocking {
+        konfig.speichereEinstellungen(einstellungen)
+        konfig.speichereModell(modell)
+        val erster = CompletableDeferred<Any>()
+        val abnehmer = launch(Dispatchers.Default) { konto.konto.filterNotNull().collect { erster.complete(it) } }
+        val a = withTimeout(10_000) { erster.await() }
+        val b = withTimeout(10_000) { konto.konto.filterNotNull().first() }
+        assertThat(b).isSameInstanceAs(a)
+        abnehmer.cancel()
+    }
+
+    @Test
+    fun `Zeitkonto liefert berechenbaren Saldo`() = runTest {
         assertThat(konto.kontoDaten.first()).isNull()
         konfig.speichereEinstellungen(einstellungen.copy(stichtag = LocalDate.of(2026, 11, 25), startsaldo = Duration.ofHours(5)))
         konfig.speichereModell(modell)
@@ -315,7 +329,8 @@ class RepositoryTest {
         buchungen.gehen()
         abwesenheiten.eintragen(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 11, 26), AbwesenheitsTyp.GLEITTAG, Umfang.GANZ)
 
-        val k = Zeitkonto(konto.kontoDaten.first()!!)
+        // Lesen direkt nach dem Schreiben: frisch aus der Datenbank, nicht über den geteilten Strom
+        val k = konto.aktuellesKonto()!!
         assertThat(k.saldo(LocalDate.of(2026, 11, 25)).saldo).isEqualTo(Duration.ofHours(5).plusMinutes(75))
         assertThat(k.saldo(LocalDate.of(2026, 11, 26)).saldo).isEqualTo(Duration.ofHours(-3).plusMinutes(75))
     }

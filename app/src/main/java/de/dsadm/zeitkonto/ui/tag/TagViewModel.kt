@@ -113,25 +113,25 @@ class TagViewModel @Inject constructor(
     private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<Loeschanfrage?>(null)
 
-    private val daten: StateFlow<KontoDaten?> = kontoRepository.kontoDaten
+    private val konto: StateFlow<Zeitkonto?> = kontoRepository.konto
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val uiState: StateFlow<TagUiState> = combine(
-        daten.filterNotNull(),
+        konto.filterNotNull(),
         editor,
         formular.eingabe,
         loeschen,
-    ) { d, e, f, l ->
+    ) { k, e, f, l ->
         // Formular-Vorschau immer aus dem aktuellen Datenstand ableiten
-        berechne(d).copy(editor = e, formular = formular.anzeige(f, d), loeschen = l)
+        berechne(k).copy(editor = e, formular = formular.anzeige(f, k), loeschen = l)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TagUiState())
 
     private fun tagesBuchungen(d: KontoDaten) = d.buchungen.filter { it.datum == datum }.sortedBy { it.beginn }
 
-    private fun berechne(d: KontoDaten): TagUiState {
-        val konto = Zeitkonto(d)
+    private fun berechne(konto: Zeitkonto): TagUiState {
+        val d = konto.daten
         val t = konto.tag(datum, if (datum == zeit.heute()) zeit.jetzt() else null)
         return TagUiState(
             laden = false,
@@ -177,11 +177,11 @@ class TagViewModel @Inject constructor(
     }
 
     fun buchungBearbeiten(id: String) {
-        val d = daten.value ?: return
-        val b = d.buchungen.firstOrNull { it.id == id } ?: return
+        val k = konto.value ?: return
+        val b = k.daten.buchungen.firstOrNull { it.id == id } ?: return
         // Vergessene (offene) Buchung eines vergangenen Tages: Ende vorschlagen
         val vorschlag = if (b.offen && b.typ == BuchungsTyp.ARBEIT && datum != zeit.heute()) {
-            Zeitkonto(d).vorgeschlagenesEnde(b).atZone(b.zeitzone).toLocalTime()
+            k.vorgeschlagenesEnde(b).atZone(b.zeitzone).toLocalTime()
         } else {
             null
         }
