@@ -16,6 +16,8 @@ data class AppEinstellungen(
     /** Uhrzeit der Erinnerung „Ausstempeln vergessen?“. */
     val erinnerungUhrzeit: LocalTime = LocalTime.of(20, 0),
     val erinnerungAktiv: Boolean = true,
+    /** Abendliche Erinnerung, wenn an einem Arbeitstag nichts eingetragen ist. */
+    val eintragErinnerungAktiv: Boolean = true,
     /** Android Auto Backup einbeziehen (Phase 4). */
     val androidAutoBackup: Boolean = true,
     /** Einrichtungsassistent wurde abgeschlossen. */
@@ -31,6 +33,7 @@ class AppPreferences @Inject constructor(
     private object Keys {
         val ERINNERUNG_MINUTE_DES_TAGES = intPreferencesKey("erinnerung_minute_des_tages")
         val ERINNERUNG_AKTIV = booleanPreferencesKey("erinnerung_aktiv")
+        val EINTRAG_ERINNERUNG_AKTIV = booleanPreferencesKey("eintrag_erinnerung_aktiv")
         val ANDROID_AUTO_BACKUP = booleanPreferencesKey("android_auto_backup")
         val EINRICHTUNG_ABGESCHLOSSEN = booleanPreferencesKey("einrichtung_abgeschlossen")
         val APP_SPERRE = booleanPreferencesKey("app_sperre")
@@ -42,6 +45,7 @@ class AppPreferences @Inject constructor(
             erinnerungUhrzeit = p[Keys.ERINNERUNG_MINUTE_DES_TAGES]
                 ?.let { LocalTime.of(it / 60, it % 60) } ?: standard.erinnerungUhrzeit,
             erinnerungAktiv = p[Keys.ERINNERUNG_AKTIV] ?: standard.erinnerungAktiv,
+            eintragErinnerungAktiv = p[Keys.EINTRAG_ERINNERUNG_AKTIV] ?: standard.eintragErinnerungAktiv,
             androidAutoBackup = p[Keys.ANDROID_AUTO_BACKUP] ?: standard.androidAutoBackup,
             einrichtungAbgeschlossen = p[Keys.EINRICHTUNG_ABGESCHLOSSEN] ?: standard.einrichtungAbgeschlossen,
             appSperre = p[Keys.APP_SPERRE] ?: standard.appSperre,
@@ -57,6 +61,10 @@ class AppPreferences @Inject constructor(
             it[Keys.ERINNERUNG_MINUTE_DES_TAGES] = uhrzeit.hour * 60 + uhrzeit.minute
             it[Keys.ERINNERUNG_AKTIV] = aktiv
         }
+    }
+
+    suspend fun setzeEintragErinnerung(aktiv: Boolean) {
+        dataStore.edit { it[Keys.EINTRAG_ERINNERUNG_AKTIV] = aktiv }
     }
 
     suspend fun setzeAndroidAutoBackup(aktiv: Boolean) {

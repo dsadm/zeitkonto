@@ -123,6 +123,7 @@ data class EinstellungenDto(
 data class AppEinstellungenDto(
     val erinnerungMinuteDesTages: Int = 20 * 60,
     val erinnerungAktiv: Boolean = true,
+    val eintragErinnerungAktiv: Boolean = true,
 )
 
 object BackupJson {

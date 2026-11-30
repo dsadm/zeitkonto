@@ -17,18 +17,24 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
+import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import de.dsadm.zeitkonto.domain.rechner.EintragErinnerung
 import de.dsadm.zeitkonto.domain.rechner.Erinnerung
+import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.ui.MainActivity
 import kotlinx.coroutines.flow.first
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -76,6 +82,67 @@ class ErinnerungWorker @AssistedInject constructor(
             benachrichtigungen.ausstempelnVergessen()
         }
         planer.planen(einstellungen.erinnerungUhrzeit, einstellungen.erinnerungAktiv)
+        return Result.success()
+    }
+}
+
+/**
+ * Plant die abendliche Erinnerung „Heute noch keine Zeit erfasst“ auf den nächsten Arbeitstag ohne
+ * Eintrag. Wird bei jeder Datenänderung neu geplant, damit die gelernte Uhrzeit mitwandert.
+ */
+@Singleton
+class EintragErinnerungPlaner @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val zeit: Zeitgeber,
+) {
+    /** Nächster Termin nach aktuellem Stand; `null` = keiner (abgeschaltet, nicht eingerichtet, kein Soll). */
+    fun ziel(daten: KontoDaten?, aktiv: Boolean): ZonedDateTime? =
+        if (!aktiv || daten == null) null else EintragErinnerung.naechsterZeitpunkt(zeit.jetzt().atZone(zeit.zone()), daten)
+
+    fun planen(ziel: ZonedDateTime?) {
+        val workManager = WorkManager.getInstance(context)
+        if (ziel == null) {
+            workManager.cancelUniqueWork(ARBEIT_NAME)
+            return
+        }
+        val verzoegerung = Duration.between(zeit.jetzt(), ziel.toInstant()).toMillis().coerceAtLeast(0)
+        val anfrage = OneTimeWorkRequestBuilder<EintragErinnerungWorker>()
+            .setInitialDelay(verzoegerung, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(DATUM to ziel.toLocalDate().toString()))
+            .addTag(ARBEIT_NAME)
+            .build()
+        workManager.enqueueUniqueWork(ARBEIT_NAME, ExistingWorkPolicy.REPLACE, anfrage)
+    }
+
+    companion object {
+        const val ARBEIT_NAME = "erinnerung_eintrag"
+        const val DATUM = "datum"
+    }
+}
+
+/**
+ * Zeigt die Benachrichtigung, wenn am geplanten Tag noch nichts eingetragen ist, und plant den
+ * nächsten Termin. Läuft der Worker (etwa wegen Doze) erst am Folgetag, entfällt die Erinnerung.
+ */
+@HiltWorker
+class EintragErinnerungWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val konto: KontoRepository,
+    private val prefs: AppPreferences,
+    private val planer: EintragErinnerungPlaner,
+    private val benachrichtigungen: Benachrichtigungen,
+    private val zeit: Zeitgeber,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val aktiv = prefs.einstellungen.first().eintragErinnerungAktiv
+        val daten = konto.aktuell()
+        val heute = zeit.jetzt().atZone(zeit.zone()).toLocalDate()
+        val geplant = inputData.getString(EintragErinnerungPlaner.DATUM)?.let(LocalDate::parse)
+        if (aktiv && daten != null && geplant == heute && EintragErinnerung.erinnernNoetig(heute, daten)) {
+            benachrichtigungen.eintragFehlt()
+        }
+        planer.planen(planer.ziel(daten, aktiv))
         return Result.success()
     }
 }
@@ -131,8 +198,42 @@ class Benachrichtigungen @Inject constructor(
         return true
     }
 
+    /** „Heute noch keine Zeit erfasst“; Tippen öffnet die App. @return true, wenn angezeigt. */
+    fun eintragFehlt(): Boolean {
+        if (!darfBenachrichtigen()) return false
+        kanalAnlegen()
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending = PendingIntent.getActivity(
+            context, ID_EINTRAG_FEHLT, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val benachrichtigung = NotificationCompat.Builder(context, KANAL_ERINNERUNG)
+            .setSmallIcon(R.drawable.ic_stat_zeitkonto)
+            .setContentTitle(context.getString(R.string.benachrichtigung_eintrag_titel))
+            .setContentText(context.getString(R.string.benachrichtigung_eintrag_text))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, KANAL_ERINNERUNG)
+                    .setSmallIcon(R.drawable.ic_stat_zeitkonto)
+                    .setContentTitle(context.getString(R.string.app_name))
+                    .setContentText(context.getString(R.string.benachrichtigung_oeffentlich))
+                    .build(),
+            )
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(ID_EINTRAG_FEHLT, benachrichtigung)
+        } catch (_: SecurityException) {
+            return false
+        }
+        return true
+    }
+
     companion object {
         const val KANAL_ERINNERUNG = "erinnerung"
         const val ID_VERGESSEN = 1
+        const val ID_EINTRAG_FEHLT = 2
     }
 }

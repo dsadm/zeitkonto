@@ -112,6 +112,7 @@ class SicherungsDienst @Inject constructor(
                 appEinstellungen = AppEinstellungenDto(
                     erinnerungMinuteDesTages = app.erinnerungUhrzeit.hour * 60 + app.erinnerungUhrzeit.minute,
                     erinnerungAktiv = app.erinnerungAktiv,
+                    eintragErinnerungAktiv = app.eintragErinnerungAktiv,
                 ),
             )
         }
@@ -282,6 +283,7 @@ class SicherungsDienst @Inject constructor(
         }
         val m = d.appEinstellungen.erinnerungMinuteDesTages.coerceIn(0, 24 * 60 - 1)
         appPrefs.setzeErinnerung(LocalTime.of(m / 60, m % 60), d.appEinstellungen.erinnerungAktiv)
+        appPrefs.setzeEintragErinnerung(d.appEinstellungen.eintragErinnerungAktiv)
         if (einstellungen != null) appPrefs.setzeEinrichtungAbgeschlossen()
     }
 

@@ -131,6 +131,10 @@ fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) berechtigung.launch(Manifest.permission.POST_NOTIFICATIONS)
             viewModel.setzeErinnerungAktiv(true)
         },
+        onEintragErinnerungAn = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) berechtigung.launch(Manifest.permission.POST_NOTIFICATIONS)
+            viewModel.setzeEintragErinnerungAktiv(true)
+        },
         onSicherung = onSicherung,
         onExport = onExport,
     )
@@ -145,6 +149,7 @@ fun EinstellungenScreen(
     state: EinstellungenUiState,
     vm: EinstellungenViewModel,
     onErinnerungAn: () -> Unit,
+    onEintragErinnerungAn: () -> Unit = { vm.setzeEintragErinnerungAktiv(true) },
     onSicherung: () -> Unit = {},
     onExport: () -> Unit = {},
     onAppSperre: (Boolean) -> Unit = vm::setzeAppSperre,
@@ -280,6 +285,11 @@ fun EinstellungenScreen(
                     eingerueckt = true,
                 ) { dialog = Dialog.ERINNERUNG_UHRZEIT }
             }
+            Trenner()
+            Schalter(
+                R.string.einst_eintrag_erinnerung, R.string.einst_eintrag_erinnerung_hinweis,
+                state.app.eintragErinnerungAktiv, Icons.Outlined.EventBusy,
+            ) { an -> if (an) onEintragErinnerungAn() else vm.setzeEintragErinnerungAktiv(false) }
             Trenner()
             Schalter(R.string.einst_app_sperre, R.string.einst_app_sperre_kurz, state.app.appSperre, Icons.Outlined.Fingerprint, onAendern = onAppSperre)
             if (sperreNichtVerfuegbar && !state.app.appSperre) {

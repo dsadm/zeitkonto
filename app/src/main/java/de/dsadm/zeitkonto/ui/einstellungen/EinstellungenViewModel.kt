@@ -195,6 +195,10 @@ class EinstellungenViewModel @Inject constructor(
         viewModelScope.launch { prefs.setzeErinnerung(uiState.value.app.erinnerungUhrzeit, an) }
     }
 
+    fun setzeEintragErinnerungAktiv(an: Boolean) {
+        viewModelScope.launch { prefs.setzeEintragErinnerung(an) }
+    }
+
     fun setzeAppSperre(an: Boolean) {
         viewModelScope.launch { prefs.setzeAppSperre(an) }
     }

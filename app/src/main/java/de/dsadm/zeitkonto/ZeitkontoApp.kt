@@ -10,9 +10,11 @@ import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.di.AppScope
 import de.dsadm.zeitkonto.erinnerung.Benachrichtigungen
+import de.dsadm.zeitkonto.erinnerung.EintragErinnerungPlaner
 import de.dsadm.zeitkonto.erinnerung.ErinnerungPlaner
 import de.dsadm.zeitkonto.schnellzugriff.SchnellzugriffAktualisierer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -27,6 +29,7 @@ class ZeitkontoApp : Application(), Configuration.Provider {
     @Inject lateinit var prefs: AppPreferences
     @Inject lateinit var planer: ErinnerungPlaner
     @Inject lateinit var benachrichtigungen: Benachrichtigungen
+    @Inject lateinit var eintragPlaner: EintragErinnerungPlaner
     @Inject lateinit var sicherungPrefs: SicherungPreferences
     @Inject lateinit var sicherungPlaner: SicherungPlaner
     @Inject lateinit var konto: KontoRepository
@@ -45,6 +48,14 @@ class ZeitkontoApp : Application(), Configuration.Provider {
                 .map { it.erinnerungUhrzeit to it.erinnerungAktiv }
                 .distinctUntilChanged()
                 .collect { (uhrzeit, aktiv) -> planer.planen(uhrzeit, aktiv) }
+        }
+        // Erinnerung „Heute noch keine Zeit erfasst“: nach jeder Datenänderung neu planen (gelernte Uhrzeit)
+        appScope.launch {
+            combine(konto.kontoDaten, prefs.einstellungen.map { it.eintragErinnerungAktiv }.distinctUntilChanged()) { daten, aktiv ->
+                eintragPlaner.ziel(daten, aktiv)
+            }
+                .distinctUntilChanged()
+                .collect { eintragPlaner.planen(it) }
         }
         // Tägliche Sicherung entsprechend der Konfiguration planen
         appScope.launch {

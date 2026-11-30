@@ -149,7 +149,7 @@
 
     <!-- Benachrichtigung -->
     <string name="benachrichtigung_kanal_erinnerung">Erinnerungen</string>
-    <string name="benachrichtigung_kanal_erinnerung_beschreibung">Hinweis, wenn eine Arbeitszeit noch nicht ausgestempelt ist</string>
+    <string name="benachrichtigung_kanal_erinnerung_beschreibung">Hinweis, wenn noch eingestempelt oder an einem Arbeitstag nichts eingetragen ist</string>
     <string name="benachrichtigung_vergessen_titel">Ausstempeln vergessen?</string>
     <string name="benachrichtigung_vergessen_text">Du bist noch eingestempelt. Tippen, um das Ende einzutragen.</string>
 </resources>
