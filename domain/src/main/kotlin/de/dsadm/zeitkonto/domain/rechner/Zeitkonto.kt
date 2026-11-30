@@ -6,6 +6,7 @@ import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.Tagesinfo
+import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import java.time.Duration
 import java.time.Instant
@@ -29,6 +30,28 @@ data class SaldoStand(
     /** Saldo umgerechnet in Gleittage (bezogen auf das durchschnittliche Tagessoll des aktuellen Modells). */
     val gleittage: Double,
     val obergrenzeUeberschritten: Boolean,
+)
+
+/** Eingabe für eine neue Abwesenheit über einen Zeitraum. */
+data class AbwesenheitsEntwurf(
+    val von: LocalDate,
+    val bis: LocalDate,
+    val typ: AbwesenheitsTyp,
+    val umfang: Umfang = Umfang.GANZ,
+    /** Nur für Dienstreise/Schulung; `null` = Tagessoll. */
+    val stunden: Duration? = null,
+)
+
+/** Ergebnis von [Zeitkonto.vorschau]. */
+data class AbwesenheitsVorschau(
+    /** Tage, an denen eingetragen wird (ohne Wochenenden, freie Tage, Feiertage). */
+    val tage: List<LocalDate>,
+    /** Verbrauchte Urlaubstage – nur an Tagen, an denen die neue Abwesenheit gewertet wird. */
+    val urlaubstage: Double,
+    /** Abgedeckter Teil des Solls; bei Gleittagen die Wirkung auf den Saldo. */
+    val freiesSoll: Duration,
+    /** Tage, an denen eine andere Abwesenheit Vorrang hat (z. B. Krank). */
+    val verdraengt: Int,
 )
 
 /** Bereits eingetragene, aber noch nicht erreichte Gleittage. */
@@ -181,13 +204,43 @@ class Zeitkonto(private val daten: KontoDaten) {
             .map { tag(it) }
             .filter { it.abwesenheit?.typ == AbwesenheitsTyp.GLEITTAG && !it.soll.soll.isZero }
             .forEach {
-                // Halber Gleittag: die andere Hälfte wird gearbeitet → nur der freie Anteil zählt.
-                // Am halben Sondertag ist das Soll bereits halbiert und der Gleittag die kleinste Einheit.
-                val anteil = if (it.soll.halberTag) 1.0 else it.abwesenheit!!.umfang.faktor
-                tage += if (it.soll.halberTag) 0.5 else anteil
-                abzug += it.soll.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
+                // Halber Gleittag: die andere Hälfte wird gearbeitet → nur der freie Anteil zählt
+                tage += it.abwesenheitTage
+                abzug += it.abwesenheitSoll
             }
         return GleittagPlanung(tage, abzug)
+    }
+
+    /**
+     * Was das Eintragen von [entwurf] bewirken würde, berechnet mit denselben Regeln wie der
+     * gespeicherte Stand (Vorrang, halbe Sondertage). Abwesenheiten, auf die [ersetzt] zutrifft,
+     * gelten als entfernt (Ändern einer bestehenden Abwesenheit).
+     */
+    fun vorschau(entwurf: AbwesenheitsEntwurf, ersetzt: (Abwesenheit) -> Boolean = { false }): AbwesenheitsVorschau {
+        val tage = arbeitstageImZeitraum(entwurf.von, entwurf.bis)
+        var urlaubstage = 0.0
+        var freiesSoll = Duration.ZERO
+        var verdraengt = 0
+        for (datum in tage) {
+            val neu = Abwesenheit(VORSCHAU_ID, datum, entwurf.typ, entwurf.umfang, entwurf.stunden)
+            val t = tagesRechner.bewerte(
+                datum = datum,
+                buchungen = buchungen(datum),
+                abwesenheiten = abwesenheitenJeTag[datum].orEmpty().filterNot(ersetzt) + neu,
+                homeoffice = datum in homeofficeTage,
+            )
+            if (t.abwesenheit?.id != VORSCHAU_ID) {
+                verdraengt++
+                continue
+            }
+            urlaubstage += t.urlaubstage
+            freiesSoll += t.abwesenheitSoll
+        }
+        return AbwesenheitsVorschau(tage, urlaubstage, freiesSoll, verdraengt)
+    }
+
+    private companion object {
+        const val VORSCHAU_ID = "\u0000vorschau"
     }
 
     fun urlaub(jahr: Int, heute: LocalDate): UrlaubsKonto =

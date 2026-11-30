@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.ui.abwesenheit
 
 import com.google.common.truth.Truth.assertThat
+import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
@@ -13,17 +14,16 @@ import java.time.Duration
 import java.time.LocalDate
 
 class AbwesenheitFormularLogikTest {
-    private val konto = Zeitkonto(
-        KontoDaten(
-            Einstellungen(stichtag = LocalDate.of(2026, 1, 1)),
-            listOf(
-                Arbeitszeitmodell.gleichverteilt(
-                    "m", LocalDate.of(2026, 1, 1), Duration.ofHours(40),
-                    setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-                ),
+    private val daten = KontoDaten(
+        Einstellungen(stichtag = LocalDate.of(2026, 1, 1)),
+        listOf(
+            Arbeitszeitmodell.gleichverteilt(
+                "m", LocalDate.of(2026, 1, 1), Duration.ofHours(40),
+                setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
             ),
         ),
     )
+    private val konto = Zeitkonto(daten)
 
     private fun aktualisiere(f: AbwesenheitFormular) = AbwesenheitFormularLogik.aktualisiere(f, konto)
 
@@ -50,6 +50,20 @@ class AbwesenheitFormularLogikTest {
         )
         assertThat(f.vorschau?.soll).isEqualTo(Duration.ofHours(8))
         assertThat(f.vorschau?.urlaubstage).isEqualTo(0.0)
+    }
+
+    @Test
+    fun `Urlaubsvorschau beachtet Krank und die ersetzte Fassung`() {
+        val krank = Abwesenheit("k", LocalDate.of(2026, 11, 25), AbwesenheitsTyp.KRANK)
+        val alt = listOf(24, 26).map { Abwesenheit("u$it", LocalDate.of(2026, 11, it), AbwesenheitsTyp.URLAUB, blockId = "b") }
+        val mitBestand = Zeitkonto(daten.copy(abwesenheiten = listOf(krank) + alt))
+        val f = AbwesenheitFormular(AbwesenheitsTyp.URLAUB, LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 27))
+        // Neu eintragen: 24./26. schon Urlaub, 25. krank → nur der 27. verbraucht Urlaub
+        assertThat(AbwesenheitFormularLogik.aktualisiere(f, mitBestand).vorschau?.urlaubstage).isEqualTo(1.0)
+        // Den Block ändern: die alte Fassung fällt weg, Krank bleibt vorrangig
+        val aendern = f.copy(ersetzt = Ersetzung("b", istBlock = true))
+        assertThat(AbwesenheitFormularLogik.aktualisiere(aendern, mitBestand).vorschau?.urlaubstage).isEqualTo(3.0)
+        assertThat(AbwesenheitFormularLogik.aktualisiere(aendern, mitBestand).vorschau?.arbeitstage).isEqualTo(4)
     }
 
     @Test

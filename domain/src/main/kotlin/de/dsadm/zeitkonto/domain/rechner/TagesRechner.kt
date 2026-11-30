@@ -29,6 +29,13 @@ data class TagesErgebnis(
     val verdraengteAbwesenheiten: List<Abwesenheit>,
     /** Gutschrift durch die Abwesenheit. */
     val gutschrift: Duration,
+    /**
+     * Wie viele Tage die gewertete Abwesenheit zählt (0, 0,5 oder 1; 0 an Tagen ohne Soll).
+     * Am halben Sondertag ist sie die kleinste Einheit und zählt 0,5.
+     */
+    val abwesenheitTage: Double,
+    /** Der Teil des Tagessolls, den die gewertete Abwesenheit abdeckt (bei Gleittag: der freie Anteil). */
+    val abwesenheitSoll: Duration,
     /** Verbrauchte Urlaubstage (0, 0,5 oder 1). */
     val urlaubstage: Double,
     val homeoffice: Boolean,
@@ -82,11 +89,12 @@ class TagesRechner(
             AbwesenheitsTyp.Wirkung.ARBEITSZEIT -> gewertet.stunden ?: anteiligesSoll
         }
 
-        val urlaubstage = if (gewertet?.typ?.verbrauchtUrlaub == true && soll.arbeitstag) {
-            if (soll.halberTag) 0.5 else gewertet.umfang.faktor
-        } else {
-            0.0
+        val abwesenheitTage = when {
+            gewertet == null || !soll.arbeitstag -> 0.0
+            soll.halberTag -> 0.5
+            else -> gewertet.umfang.faktor
         }
+        val urlaubstage = if (gewertet?.typ?.verbrauchtUrlaub == true) abwesenheitTage else 0.0
 
         val warnungen = buildSet {
             val arbeit = arbeitszeit.netto +
@@ -105,6 +113,8 @@ class TagesRechner(
             abwesenheit = gewertet,
             verdraengteAbwesenheiten = sortiert.drop(1),
             gutschrift = gutschrift,
+            abwesenheitTage = abwesenheitTage,
+            abwesenheitSoll = anteiligesSoll,
             urlaubstage = urlaubstage,
             homeoffice = homeoffice,
             warnungen = warnungen,

@@ -156,7 +156,7 @@ object Auswertung {
         val abwesenheiten = zeitraum.tage
             .filter { it.abwesenheit != null && it.soll.arbeitstag }
             .groupBy { it.abwesenheit!!.typ }
-            .mapValues { (_, l) -> l.sumOf { if (it.soll.halberTag) 0.5 else it.abwesenheit!!.umfang.faktor } }
+            .mapValues { (_, l) -> l.sumOf { it.abwesenheitTage } }
             .toSortedMap(compareBy { it.vorrang })
         return Monatsabschluss(
             monat = monat,

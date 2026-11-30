@@ -2,8 +2,10 @@ package de.dsadm.zeitkonto.ui.abwesenheit
 
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
+import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.AbwesenheitsEntwurf
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import java.time.Duration
@@ -14,14 +16,16 @@ enum class FormularFehler { KEIN_ZEITRAUM, ENDE_VOR_BEGINN, KEINE_ARBEITSTAGE, S
 data class AbwesenheitVorschau(
     /** Anzahl der Tage, die eingetragen werden (ohne Wochenenden, freie Tage, Feiertage). */
     val arbeitstage: Int,
-    /** Verbrauchte Urlaubstage (nur bei URLAUB). */
+    /** Verbrauchte Urlaubstage (nur bei URLAUB; Tage mit vorrangiger Abwesenheit zählen nicht). */
     val urlaubstage: Double,
-    /** Summe des Solls dieser Tage (z. B. Wirkung eines Gleittags auf den Saldo). */
+    /** Abgedeckter Teil des Solls (z. B. Wirkung eines Gleittags auf den Saldo). */
     val soll: Duration,
 )
 
 /** Bestehende Abwesenheit, die beim Speichern durch die neue Eingabe ersetzt wird. */
-data class Ersetzung(val schluessel: String, val istBlock: Boolean)
+data class Ersetzung(val schluessel: String, val istBlock: Boolean) {
+    fun trifft(a: Abwesenheit): Boolean = if (istBlock) a.blockId == schluessel else a.id == schluessel
+}
 
 /** Zustand des Dialogs „Abwesenheit eintragen“ bzw. „Gleittag planen“. */
 data class AbwesenheitFormular(
@@ -58,19 +62,12 @@ object AbwesenheitFormularLogik {
         if (konto == null || von == null || bis == null || bis.isBefore(von)) {
             return formular.copy(vorschau = null, fehler = fehler)
         }
-        val tage = konto.arbeitstageImZeitraum(von, bis)
-        val sollRechner = konto.sollRechner
-        var urlaub = 0.0
-        var soll = Duration.ZERO
-        for (tag in tage) {
-            val s = sollRechner.soll(tag)
-            val anteil = if (s.halberTag) 1.0 else formular.umfang.faktor
-            soll += s.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
-            if (formular.typ.verbrauchtUrlaub) urlaub += if (s.halberTag) 0.5 else formular.umfang.faktor
-        }
+        val stunden = if (formular.stundenErfassbar) runCatching { Formatierung.parseStunden(formular.stundenText) }.getOrNull() else null
+        // Dieselben Regeln wie nach dem Speichern: Vorrang (z. B. Krank), halbe Sondertage, ersetzte Fassung
+        val v = konto.vorschau(AbwesenheitsEntwurf(von, bis, formular.typ, formular.umfang, stunden)) { formular.ersetzt?.trifft(it) == true }
         return formular.copy(
-            vorschau = AbwesenheitVorschau(tage.size, urlaub, soll),
-            fehler = fehler ?: if (tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
+            vorschau = AbwesenheitVorschau(v.tage.size, v.urlaubstage, v.freiesSoll),
+            fehler = fehler ?: if (v.tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
         )
     }
 
