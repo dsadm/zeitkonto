@@ -14,8 +14,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.repository.IdGenerator
-import de.dsadm.zeitkonto.data.repository.KontoRepository
-import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import android.os.Build
 import de.dsadm.zeitkonto.BuildConfig
@@ -108,7 +106,6 @@ annotation class AppScope
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
-    @Binds abstract fun konto(impl: KontoRepositoryImpl): KontoRepository
     @Binds abstract fun geheimnisse(impl: KeystoreGeheimnisSpeicher): GeheimnisSpeicher
     @Binds abstract fun schnellzugriff(impl: SystemAktualisierer): SchnellzugriffAktualisierer
 }

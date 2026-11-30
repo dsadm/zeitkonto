@@ -5,7 +5,7 @@ import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.Korrektur
-import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.StempelErgebnis
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
@@ -51,7 +51,7 @@ class RepositoryTest {
     private lateinit var buchungen: ZeitbuchungRepository
     private lateinit var abwesenheiten: AbwesenheitRepository
     private lateinit var konfig: KonfigurationRepository
-    private lateinit var konto: KontoRepositoryImpl
+    private lateinit var konto: KontoRepository
     private val kontoScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     private val einstellungen = Einstellungen(stichtag = LocalDate.of(2026, 1, 1))
@@ -66,7 +66,7 @@ class RepositoryTest {
         buchungen = ZeitbuchungRepository(db, zeit, ids)
         abwesenheiten = AbwesenheitRepository(db, zeit, ids)
         konfig = KonfigurationRepository(db, zeit, ids)
-        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
+        konto = KontoRepository(konfig, buchungen, abwesenheiten, kontoScope)
     }
 
     @After

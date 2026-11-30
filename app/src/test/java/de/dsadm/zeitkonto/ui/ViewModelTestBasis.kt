@@ -10,7 +10,7 @@ import de.dsadm.zeitkonto.data.inMemoryDb
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
-import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
@@ -53,7 +53,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
     protected lateinit var buchungen: ZeitbuchungRepository
     protected lateinit var abwesenheiten: AbwesenheitRepository
     protected lateinit var konfig: KonfigurationRepository
-    protected lateinit var konto: KontoRepositoryImpl
+    protected lateinit var konto: KontoRepository
     protected lateinit var prefs: AppPreferences
     protected lateinit var dataStore: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     private val prefsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -75,7 +75,7 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
         buchungen = ZeitbuchungRepository(db, zeit, ids)
         abwesenheiten = AbwesenheitRepository(db, zeit, ids)
         konfig = KonfigurationRepository(db, zeit, ids)
-        konto = KontoRepositoryImpl(konfig, buchungen, abwesenheiten, kontoScope)
+        konto = KontoRepository(konfig, buchungen, abwesenheiten, kontoScope)
         val datei = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "test-${UUID.randomUUID()}.preferences_pb")
         dataStore = PreferenceDataStoreFactory.create(scope = prefsScope) { datei }
         prefs = AppPreferences(dataStore)
