@@ -18,6 +18,7 @@ import de.dsadm.zeitkonto.domain.model.PausenStufe
 import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -161,6 +162,30 @@ class RepositoryTest {
 
         abwesenheiten.loescheBlock(neu.first().blockId!!)
         assertThat(abwesenheiten.alle.first()).isEmpty()
+    }
+
+    @Test
+    fun `Abwesenheit ersetzen in einem Schritt`() = runTest {
+        konfig.speichereEinstellungen(einstellungen)
+        konfig.speichereModell(modell)
+        val alt = abwesenheiten.eintragen(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 3), AbwesenheitsTyp.URLAUB)
+        val block = Ersetzung(alt.first().blockId!!, istBlock = true)
+
+        // Überlappend verlängern: danach nur die neue Fassung, kein Tag doppelt
+        val neu = abwesenheiten.eintragen(LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 8), AbwesenheitsTyp.URLAUB, ersetzt = block)
+        val stand = abwesenheiten.alle.first()
+        assertThat(stand.map { it.datum.dayOfMonth }).containsExactly(2, 3, 5, 8)
+        assertThat(stand.map { it.blockId }.toSet()).containsExactly(neu.first().blockId)
+
+        // Ohne Arbeitstag wird nichts ersetzt: die bisherige Fassung bleibt
+        val ersetzt = Ersetzung(neu.first().blockId!!, istBlock = true)
+        assertThat(abwesenheiten.eintragen(LocalDate.of(2026, 6, 6), LocalDate.of(2026, 6, 7), AbwesenheitsTyp.URLAUB, ersetzt = ersetzt)).isEmpty()
+        assertThat(abwesenheiten.alle.first()).hasSize(4)
+
+        // Einzeltag ersetzen
+        val einzel = Ersetzung(stand.first { it.datum.dayOfMonth == 8 }.id, istBlock = false)
+        abwesenheiten.eintragen(LocalDate.of(2026, 6, 9), LocalDate.of(2026, 6, 9), AbwesenheitsTyp.KRANK, ersetzt = einzel)
+        assertThat(abwesenheiten.alle.first().map { it.datum.dayOfMonth }).containsExactly(2, 3, 5, 9)
     }
 
     @Test

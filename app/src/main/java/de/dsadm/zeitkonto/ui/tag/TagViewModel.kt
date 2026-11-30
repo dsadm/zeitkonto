@@ -20,7 +20,7 @@ import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
-import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
+import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,7 +109,7 @@ class TagViewModel @Inject constructor(
     val datum: LocalDate = LocalDate.parse(checkNotNull(savedStateHandle.get<String>(ARG_DATUM)))
 
     private val editor = MutableStateFlow<BuchungEditor?>(null)
-    private val formular = MutableStateFlow<AbwesenheitFormular?>(null)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<Loeschanfrage?>(null)
 
     private val daten: StateFlow<KontoDaten?> = kontoRepository.kontoDaten
@@ -118,11 +118,11 @@ class TagViewModel @Inject constructor(
     val uiState: StateFlow<TagUiState> = combine(
         daten.filterNotNull(),
         editor,
-        formular,
+        formular.eingabe,
         loeschen,
     ) { d, e, f, l ->
         // Formular-Vorschau immer aus dem aktuellen Datenstand ableiten
-        berechne(d).copy(editor = e, formular = f?.let { AbwesenheitFormularLogik.aktualisiere(it, Zeitkonto(d)) }, loeschen = l)
+        berechne(d).copy(editor = e, formular = formular.anzeige(f, d), loeschen = l)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TagUiState())
@@ -232,23 +232,14 @@ class TagViewModel @Inject constructor(
 
     // Abwesenheiten
     fun abwesenheitNeu() {
-        formular.value = AbwesenheitFormular(typ = AbwesenheitsTyp.URLAUB, von = datum, bis = datum)
+        formular.oeffnen(AbwesenheitFormular(typ = AbwesenheitsTyp.URLAUB, von = datum, bis = datum))
     }
 
-    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
-        formular.update { f -> f?.let(aenderung) }
-    }
+    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) = formular.aendern(aenderung)
 
-    fun formularSchliessen() {
-        formular.value = null
-    }
+    fun formularSchliessen() = formular.schliessen()
 
-    fun formularSpeichern() {
-        val roh = formular.value ?: return
-        viewModelScope.launch {
-            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) formular.value = null
-        }
-    }
+    fun formularSpeichern() = formular.speichern()
 
     fun abwesenheitLoeschenAnfragen(a: Abwesenheit) {
         loeschen.value = Loeschanfrage.Eintrag(a)

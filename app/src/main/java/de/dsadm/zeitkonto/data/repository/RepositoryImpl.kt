@@ -15,6 +15,7 @@ import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.Tagesinfo
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.SollRechner
 import de.dsadm.zeitkonto.domain.rechner.ZeitraumPlaner
@@ -132,13 +133,16 @@ class AbwesenheitRepositoryImpl @Inject constructor(
         umfang: Umfang,
         stunden: Duration?,
         notiz: String?,
+        ersetzt: Ersetzung?,
     ): List<Abwesenheit> = db.withTransaction {
         val einstellungen = db.einstellungenDao().lade()?.toDomain()
             ?: error("Einstellungen fehlen – Einrichtung nicht abgeschlossen")
         val modelle = db.arbeitszeitmodellDao().beobachteAlle().first().map { it.toDomain() }
         val tage = ZeitraumPlaner.arbeitstage(von, bis, SollRechner(einstellungen, modelle))
+        if (tage.isEmpty()) return@withTransaction emptyList()
         val blockId = ids.neu()
         val jetzt = zeit.jetzt()
+        ersetzt?.let { if (it.istBlock) dao.loescheBlock(it.schluessel, jetzt) else dao.loesche(it.schluessel, jetzt) }
         val neu = tage.map { Abwesenheit(ids.neu(), it, typ, umfang, stunden, notiz, blockId) }
         dao.speichere(neu.map { it.toEntity(jetzt, jetzt) })
         neu

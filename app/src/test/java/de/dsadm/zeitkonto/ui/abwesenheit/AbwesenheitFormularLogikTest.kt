@@ -6,6 +6,7 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import org.junit.Test

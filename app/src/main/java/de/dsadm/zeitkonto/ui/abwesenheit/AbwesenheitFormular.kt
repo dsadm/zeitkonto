@@ -2,10 +2,10 @@ package de.dsadm.zeitkonto.ui.abwesenheit
 
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
-import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.AbwesenheitsEntwurf
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import java.time.Duration
@@ -21,11 +21,6 @@ data class AbwesenheitVorschau(
     /** Abgedeckter Teil des Solls (z. B. Wirkung eines Gleittags auf den Saldo). */
     val soll: Duration,
 )
-
-/** Bestehende Abwesenheit, die beim Speichern durch die neue Eingabe ersetzt wird. */
-data class Ersetzung(val schluessel: String, val istBlock: Boolean) {
-    fun trifft(a: Abwesenheit): Boolean = if (istBlock) a.blockId == schluessel else a.id == schluessel
-}
 
 /** Zustand des Dialogs „Abwesenheit eintragen“ bzw. „Gleittag planen“. */
 data class AbwesenheitFormular(
@@ -64,7 +59,7 @@ object AbwesenheitFormularLogik {
         }
         val stunden = if (formular.stundenErfassbar) runCatching { Formatierung.parseStunden(formular.stundenText) }.getOrNull() else null
         // Dieselben Regeln wie nach dem Speichern: Vorrang (z. B. Krank), halbe Sondertage, ersetzte Fassung
-        val v = konto.vorschau(AbwesenheitsEntwurf(von, bis, formular.typ, formular.umfang, stunden)) { formular.ersetzt?.trifft(it) == true }
+        val v = konto.vorschau(AbwesenheitsEntwurf(von, bis, formular.typ, formular.umfang, stunden), formular.ersetzt)
         return formular.copy(
             vorschau = AbwesenheitVorschau(v.tage.size, v.urlaubstage, v.freiesSoll),
             fehler = fehler ?: if (v.tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
@@ -99,6 +94,7 @@ object AbwesenheitFormularLogik {
             umfang = formular.umfang,
             stunden = stunden,
             notiz = formular.notiz.trim().ifEmpty { null },
+            ersetzt = formular.ersetzt,
         ).size
     }
 }

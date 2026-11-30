@@ -42,6 +42,15 @@ data class AbwesenheitsEntwurf(
     val stunden: Duration? = null,
 )
 
+/** Bestehende Abwesenheit (ganzer Block oder Einzeltag), die durch eine neue Eingabe ersetzt wird. */
+data class Ersetzung(
+    /** blockId bzw. bei einem Einzeltag ohne Block die Id der Abwesenheit. */
+    val schluessel: String,
+    val istBlock: Boolean,
+) {
+    fun trifft(a: Abwesenheit): Boolean = if (istBlock) a.blockId == schluessel else a.id == schluessel
+}
+
 /** Ergebnis von [Zeitkonto.vorschau]. */
 data class AbwesenheitsVorschau(
     /** Tage, an denen eingetragen wird (ohne Wochenenden, freie Tage, Feiertage). */
@@ -213,10 +222,10 @@ class Zeitkonto(private val daten: KontoDaten) {
 
     /**
      * Was das Eintragen von [entwurf] bewirken würde, berechnet mit denselben Regeln wie der
-     * gespeicherte Stand (Vorrang, halbe Sondertage). Abwesenheiten, auf die [ersetzt] zutrifft,
-     * gelten als entfernt (Ändern einer bestehenden Abwesenheit).
+     * gespeicherte Stand (Vorrang, halbe Sondertage). Die [ersetzt]e Abwesenheit gilt als entfernt
+     * (Ändern einer bestehenden Abwesenheit).
      */
-    fun vorschau(entwurf: AbwesenheitsEntwurf, ersetzt: (Abwesenheit) -> Boolean = { false }): AbwesenheitsVorschau {
+    fun vorschau(entwurf: AbwesenheitsEntwurf, ersetzt: Ersetzung? = null): AbwesenheitsVorschau {
         val tage = arbeitstageImZeitraum(entwurf.von, entwurf.bis)
         var urlaubstage = 0.0
         var freiesSoll = Duration.ZERO
@@ -226,7 +235,7 @@ class Zeitkonto(private val daten: KontoDaten) {
             val t = tagesRechner.bewerte(
                 datum = datum,
                 buchungen = buchungen(datum),
-                abwesenheiten = abwesenheitenJeTag[datum].orEmpty().filterNot(ersetzt) + neu,
+                abwesenheiten = abwesenheitenJeTag[datum].orEmpty().filterNot { ersetzt?.trifft(it) == true } + neu,
                 homeoffice = datum in homeofficeTage,
             )
             if (t.abwesenheit?.id != VORSCHAU_ID) {

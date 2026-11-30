@@ -8,12 +8,12 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
-import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
-import de.dsadm.zeitkonto.ui.abwesenheit.Ersetzung
+import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
@@ -66,14 +66,13 @@ class UrlaubViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val jahr = MutableStateFlow(zeit.heute().year)
-    /** Roheingabe; Vorschau und Validierung werden aus den aktuellen Daten abgeleitet. */
-    private val formular = MutableStateFlow<AbwesenheitFormular?>(null)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<AbwesenheitsBlock?>(null)
 
     val uiState: StateFlow<UrlaubUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), jahr, formular, loeschen) { daten, j, f, l ->
+        combine(kontoRepository.kontoDaten.filterNotNull(), jahr, formular.eingabe, loeschen) { daten, j, f, l ->
             berechne(daten, j).copy(
-                formular = f?.let { AbwesenheitFormularLogik.aktualisiere(it, Zeitkonto(daten)) },
+                formular = formular.anzeige(f, daten),
                 loeschenBestaetigen = l,
             )
         }
@@ -120,42 +119,30 @@ class UrlaubViewModel @Inject constructor(
     fun folgejahr() = jahr.update { it + 1 }
 
     fun abwesenheitEintragen(typ: AbwesenheitsTyp = AbwesenheitsTyp.URLAUB) {
-        formular.value = AbwesenheitFormular(typ = typ)
+        formular.oeffnen(AbwesenheitFormular(typ = typ))
     }
 
     /** Öffnet das Formular mit den Werten der Abwesenheit; Speichern ersetzt sie. */
     fun bearbeiten(block: AbwesenheitsBlock) {
-        formular.value = AbwesenheitFormular(
-            typ = block.typ,
-            von = block.von,
-            bis = block.bis,
-            umfang = block.umfang,
-            stundenText = block.stunden?.let(Formatierung::dauerEingabe).orEmpty(),
-            notiz = block.notiz.orEmpty(),
-            ersetzt = Ersetzung(block.schluessel, block.istBlock),
+        formular.oeffnen(
+            AbwesenheitFormular(
+                typ = block.typ,
+                von = block.von,
+                bis = block.bis,
+                umfang = block.umfang,
+                stundenText = block.stunden?.let(Formatierung::dauerEingabe).orEmpty(),
+                notiz = block.notiz.orEmpty(),
+                ersetzt = Ersetzung(block.schluessel, block.istBlock),
+            ),
         )
     }
 
-    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
-        formular.update { f -> f?.let(aenderung) }
-    }
+    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) = formular.aendern(aenderung)
 
-    fun formularSchliessen() {
-        formular.value = null
-    }
+    fun formularSchliessen() = formular.schliessen()
 
-    fun formularSpeichern() {
-        val roh = formular.value ?: return
-        viewModelScope.launch {
-            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) {
-                // Erst nach erfolgreichem Speichern die alte Fassung entfernen – so geht nie etwas verloren
-                roh.ersetzt?.let { alt ->
-                    if (alt.istBlock) abwesenheiten.loescheBlock(alt.schluessel) else abwesenheiten.loeschen(alt.schluessel)
-                }
-                formular.value = null
-            }
-        }
-    }
+    /** Beim Ändern ersetzt das Speichern die bisherige Fassung in derselben Transaktion. */
+    fun formularSpeichern() = formular.speichern()
 
     fun loeschenAnfragen(block: AbwesenheitsBlock) {
         loeschen.value = block

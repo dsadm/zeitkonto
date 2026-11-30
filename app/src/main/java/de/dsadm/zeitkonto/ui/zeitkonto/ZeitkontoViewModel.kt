@@ -11,10 +11,9 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
-import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularLogik
+import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
 import de.dsadm.zeitkonto.ui.common.ticker
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -22,8 +21,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -81,12 +78,11 @@ class ZeitkontoViewModel @Inject constructor(
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    /** Roheingabe des Formulars; Vorschau und Validierung werden aus den aktuellen Daten abgeleitet. */
-    private val formular = MutableStateFlow<AbwesenheitFormular?>(null)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
 
     val uiState: StateFlow<ZeitkontoUiState> =
-        combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit, 60_000), formular) { daten, jetzt, f ->
-            berechne(daten, jetzt).copy(formular = f?.let { AbwesenheitFormularLogik.aktualisiere(it, Zeitkonto(daten)) })
+        combine(kontoRepository.kontoDaten.filterNotNull(), ticker(zeit, 60_000), formular.eingabe) { daten, jetzt, f ->
+            berechne(daten, jetzt).copy(formular = formular.anzeige(f, daten))
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZeitkontoUiState())
@@ -130,21 +126,12 @@ class ZeitkontoViewModel @Inject constructor(
 
     fun gleittagPlanen() {
         val morgen = zeit.heute().plusDays(1)
-        formular.value = AbwesenheitFormular(typ = AbwesenheitsTyp.GLEITTAG, von = morgen, bis = morgen, typWaehlbar = false)
+        formular.oeffnen(AbwesenheitFormular(typ = AbwesenheitsTyp.GLEITTAG, von = morgen, bis = morgen, typWaehlbar = false))
     }
 
-    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
-        formular.update { f -> f?.let(aenderung) }
-    }
+    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) = formular.aendern(aenderung)
 
-    fun formularSchliessen() {
-        formular.value = null
-    }
+    fun formularSchliessen() = formular.schliessen()
 
-    fun formularSpeichern() {
-        val roh = formular.value ?: return
-        viewModelScope.launch {
-            if (AbwesenheitFormularLogik.speichereAktuell(roh, kontoRepository, abwesenheiten)) formular.value = null
-        }
-    }
+    fun formularSpeichern() = formular.speichern()
 }

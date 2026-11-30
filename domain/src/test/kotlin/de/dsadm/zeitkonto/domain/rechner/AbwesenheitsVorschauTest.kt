@@ -47,7 +47,7 @@ class AbwesenheitsVorschauTest {
         val entwurf = AbwesenheitsEntwurf(d("2026-11-24"), d("2026-11-26"), AbwesenheitsTyp.URLAUB)
         // Ohne Ersetzung würde der alte Urlaub die neuen Tage verdrängen
         assertEquals(1.0, k.vorschau(entwurf).urlaubstage)
-        assertEquals(3.0, k.vorschau(entwurf) { it.blockId == "b" }.urlaubstage)
+        assertEquals(3.0, k.vorschau(entwurf, Ersetzung("b", istBlock = true)).urlaubstage)
     }
 
     @Test

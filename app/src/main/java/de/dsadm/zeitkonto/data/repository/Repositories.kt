@@ -8,6 +8,7 @@ import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.Tagesinfo
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
+import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -56,7 +57,11 @@ interface AbwesenheitRepository {
     /**
      * Trägt eine Abwesenheit für einen Zeitraum ein; Wochenenden, freie Wochentage und
      * Feiertage werden ausgelassen. Alle Tage erhalten dieselbe blockId.
-     * @return die angelegten Abwesenheiten (leer, wenn der Zeitraum keinen Arbeitstag enthält)
+     *
+     * Mit [ersetzt] wird die bisherige Fassung in derselben Transaktion entfernt: Es gibt nie
+     * einen Zwischenstand mit beiden Fassungen oder keiner.
+     * @return die angelegten Abwesenheiten (leer, wenn der Zeitraum keinen Arbeitstag enthält –
+     *   dann bleibt auch die ersetzte Fassung erhalten)
      */
     suspend fun eintragen(
         von: LocalDate,
@@ -65,6 +70,7 @@ interface AbwesenheitRepository {
         umfang: Umfang = Umfang.GANZ,
         stunden: Duration? = null,
         notiz: String? = null,
+        ersetzt: Ersetzung? = null,
     ): List<Abwesenheit>
 
     suspend fun speichern(abwesenheit: Abwesenheit)
