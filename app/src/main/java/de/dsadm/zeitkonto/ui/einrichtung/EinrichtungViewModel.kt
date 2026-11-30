@@ -61,6 +61,8 @@ data class EinrichtungUiState(
     val vorschau: EinrichtungVorschau? = null,
     val speichert: Boolean = false,
     val fertig: Boolean = false,
+    /** Aus der Zusammenfassung zum Ändern geöffnet: „Weiter“ führt direkt zurück zur Übersicht. */
+    val ausZusammenfassung: Boolean = false,
 ) {
     val ersterSchritt: Boolean get() = schritt == EinrichtungSchritt.WILLKOMMEN
     val letzterSchritt: Boolean get() = schritt == EinrichtungSchritt.ZUSAMMENFASSUNG
@@ -129,7 +131,14 @@ class EinrichtungViewModel @Inject constructor(
             zustand.update { it.copy(fehler = fehler) }
             return
         }
-        if (!s.letzterSchritt) zustand.update { it.copy(schritt = EinrichtungSchritt.entries[s.schritt.ordinal + 1], fehler = emptySet()) }
+        if (s.letzterSchritt) return
+        val naechster = if (s.ausZusammenfassung) EinrichtungSchritt.ZUSAMMENFASSUNG else EinrichtungSchritt.entries[s.schritt.ordinal + 1]
+        zustand.update { it.copy(schritt = naechster, fehler = emptySet(), ausZusammenfassung = false) }
+    }
+
+    /** Springt aus der Zusammenfassung zu einem Schritt; „Weiter“ führt danach direkt zurück. */
+    fun zuSchritt(schritt: EinrichtungSchritt) {
+        zustand.update { it.copy(schritt = schritt, fehler = emptySet(), ausZusammenfassung = schritt != EinrichtungSchritt.ZUSAMMENFASSUNG) }
     }
 
     fun zurueck() {

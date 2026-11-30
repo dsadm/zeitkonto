@@ -1,6 +1,13 @@
 package de.dsadm.zeitkonto.ui.einrichtung
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -25,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -72,6 +78,7 @@ fun EinrichtungRoute(onFertig: () -> Unit, viewModel: EinrichtungViewModel = hil
             arbeitstag = viewModel::arbeitstagUmschalten,
             weiter = viewModel::weiter,
             zurueck = viewModel::zurueck,
+            zuSchritt = viewModel::zuSchritt,
             abschliessen = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     berechtigung.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -89,6 +96,7 @@ data class EinrichtungAktionen(
     val arbeitstag: (DayOfWeek) -> Unit = {},
     val weiter: () -> Unit = {},
     val zurueck: () -> Unit = {},
+    val zuSchritt: (EinrichtungSchritt) -> Unit = {},
     val abschliessen: () -> Unit = {},
 )
 
@@ -99,9 +107,23 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
         return
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp)) {
-        Text(stringResource(R.string.einr_titel), style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.padding(4.dp))
-        LinearProgressIndicator(progress = { state.fortschritt }, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(stringResource(R.string.einr_titel), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.einr_schritt_von, state.schritt.ordinal + 1, EinrichtungSchritt.entries.size),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp).testTag("schritt"),
+            )
+        }
+        LinearProgressIndicator(
+            progress = { state.fortschritt },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(6.dp),
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -112,7 +134,7 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
                 EinrichtungSchritt.BUNDESLAND -> BundeslandSchritt(state, aktionen)
                 EinrichtungSchritt.URLAUB -> UrlaubSchritt(state, aktionen)
                 EinrichtungSchritt.ZEITKONTO -> ZeitkontoSchritt(state, aktionen)
-                EinrichtungSchritt.ZUSAMMENFASSUNG -> Zusammenfassung(state)
+                EinrichtungSchritt.ZUSAMMENFASSUNG -> Zusammenfassung(state, aktionen.zuSchritt)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -124,7 +146,9 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
                     Text(stringResource(R.string.einr_fertig))
                 }
             } else {
-                Button(onClick = aktionen.weiter, modifier = Modifier.weight(1f).testTag("weiter")) { Text(stringResource(R.string.einr_weiter)) }
+                Button(onClick = aktionen.weiter, modifier = Modifier.weight(1f).testTag("weiter")) {
+                    Text(stringResource(if (state.ausZusammenfassung) R.string.einr_zur_uebersicht else R.string.einr_weiter))
+                }
             }
         }
     }
@@ -148,12 +172,10 @@ private fun Fehler(sichtbar: Boolean, text: Int) {
 private fun Arbeitszeit(state: EinrichtungUiState, aktionen: EinrichtungAktionen) {
     val f = state.formular
     Text(stringResource(R.string.einr_arbeitszeit_titel), style = MaterialTheme.typography.titleLarge)
-    Text(stringResource(R.string.einr_arbeitstage))
+    Unterzeile(stringResource(R.string.einr_arbeitstage))
     WochentagAuswahl(f.modell.arbeitstage, aktionen.arbeitstag)
     Fehler(EinrichtungFehler.KEINE_ARBEITSTAGE in state.fehler, R.string.fehler_keine_arbeitstage_gewaehlt)
-    ListItem(trailingContent = { Switch(f.modell.individuell, onCheckedChange = aktionen.individuell) }) {
-        Text(stringResource(R.string.einr_individuell))
-    }
+    SchalterZeile(stringResource(R.string.einr_individuell), null, f.modell.individuell, aktionen.individuell)
     if (!f.modell.individuell) {
         OutlinedTextField(
             value = f.modell.wochenstundenText,
@@ -221,16 +243,14 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
     val f = state.formular
     var datumWahl by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(R.string.einr_urlaub_titel), style = MaterialTheme.typography.titleLarge)
-    TageFeld(f.urlaubsanspruchText, R.string.einr_urlaubsanspruch, EinrichtungFehler.URLAUBSANSPRUCH in state.fehler) { t ->
-        aktionen.aendern { it.copy(urlaubsanspruchText = t) }
-    }
-    Text(stringResource(R.string.einr_urlaubsanspruch_hinweis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    ListItem(
-        trailingContent = {
-            Switch(f.eintrittImJahr, onCheckedChange = { an -> aktionen.aendern { it.copy(eintrittImJahr = an) } })
-        },
-        supportingContent = { Text(stringResource(R.string.einr_eintritt_hinweis)) },
-    ) { Text(stringResource(R.string.einr_eintritt, f.stichtag.year)) }
+    TageFeld(
+        f.urlaubsanspruchText, R.string.einr_urlaubsanspruch, EinrichtungFehler.URLAUBSANSPRUCH in state.fehler, R.string.einr_urlaubsanspruch_hinweis,
+    ) { t -> aktionen.aendern { it.copy(urlaubsanspruchText = t) } }
+    SchalterZeile(
+        stringResource(R.string.einr_eintritt, f.stichtag.year),
+        stringResource(R.string.einr_eintritt_hinweis),
+        f.eintrittImJahr,
+    ) { an -> aktionen.aendern { it.copy(eintrittImJahr = an) } }
     if (f.eintrittImJahr) {
         OutlinedButton(onClick = { datumWahl = true }, modifier = Modifier.fillMaxWidth()) {
             Text(f.eintrittsdatum?.let(Formatierung::datum) ?: stringResource(R.string.einr_eintrittsdatum_waehlen))
@@ -243,10 +263,9 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
     TageFeld(f.uebertragText, R.string.einr_uebertrag, EinrichtungFehler.UEBERTRAG in state.fehler) { t ->
         aktionen.aendern { it.copy(uebertragText = t) }
     }
-    TageFeld(f.bereitsGenommenText, R.string.einr_bereits_genommen, EinrichtungFehler.BEREITS_GENOMMEN in state.fehler) { t ->
-        aktionen.aendern { it.copy(bereitsGenommenText = t) }
-    }
-    Text(stringResource(R.string.einr_bereits_genommen_hinweis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TageFeld(
+        f.bereitsGenommenText, R.string.einr_bereits_genommen, EinrichtungFehler.BEREITS_GENOMMEN in state.fehler, R.string.einr_bereits_genommen_hinweis,
+    ) { t -> aktionen.aendern { it.copy(bereitsGenommenText = t) } }
     if (datumWahl) {
         DatumDialog(
             datum = f.eintrittsdatum ?: f.stichtag,
@@ -260,14 +279,18 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
 }
 
 @Composable
-private fun TageFeld(wert: String, label: Int, fehler: Boolean, onAendern: (String) -> Unit) {
+private fun TageFeld(wert: String, label: Int, fehler: Boolean, hinweis: Int? = null, onAendern: (String) -> Unit) {
     OutlinedTextField(
         value = wert,
         onValueChange = onAendern,
         label = { Text(stringResource(label)) },
         singleLine = true,
         isError = fehler,
-        supportingText = { if (fehler) Text(stringResource(R.string.fehler_tage)) },
+        supportingText = when {
+            fehler -> { { Text(stringResource(R.string.fehler_tage)) } }
+            hinweis != null -> { { Text(stringResource(hinweis)) } }
+            else -> null
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -306,23 +329,51 @@ private fun ZeitkontoSchritt(state: EinrichtungUiState, aktionen: EinrichtungAkt
 }
 
 @Composable
-private fun Zusammenfassung(state: EinrichtungUiState) {
+private fun Zusammenfassung(state: EinrichtungUiState, onAendern: (EinrichtungSchritt) -> Unit) {
     val f = state.formular
     val v = state.vorschau
     Text(stringResource(R.string.einr_zusammenfassung_titel), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.einr_zusammenfassung_aendern), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Gruppiert nach Schritten; Tippen auf eine Gruppe öffnet den Schritt, „Weiter“ führt zurück hierher
+    val gruppen = listOf(
+        EinrichtungSchritt.ARBEITSZEIT to listOf(
+            stringResource(R.string.einr_wochenstunden) to (v?.let { Formatierung.dauer(it.wochenstunden) } ?: "–"),
+            stringResource(R.string.einr_arbeitstage) to f.modell.arbeitstage.sorted().joinToString(", ") { wochentagKurz(it) },
+        ),
+        EinrichtungSchritt.BUNDESLAND to listOf(stringResource(R.string.einst_bundesland) to stringResource(f.bundesland.bezeichnung)),
+        EinrichtungSchritt.URLAUB to listOf(
+            stringResource(R.string.einr_urlaubsanspruch) to (v?.anspruchEinstiegsjahr?.let(Formatierung::tage) ?: f.urlaubsanspruchText),
+            stringResource(R.string.einr_uebertrag) to f.uebertragText,
+            stringResource(R.string.einr_bereits_genommen) to f.bereitsGenommenText,
+        ),
+        EinrichtungSchritt.ZEITKONTO to listOf(
+            stringResource(R.string.einr_stichtag_kurz) to Formatierung.datum(f.stichtag),
+            stringResource(R.string.einr_startsaldo) to f.startsaldoText,
+        ),
+    )
     Flaeche(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Zeile(stringResource(R.string.einr_wochenstunden), v?.let { Formatierung.dauer(it.wochenstunden) } ?: "–")
-            Zeile(stringResource(R.string.einr_arbeitstage), f.modell.arbeitstage.sorted().joinToString(", ") { wochentagKurz(it) })
-            Zeile(stringResource(R.string.einst_bundesland), stringResource(f.bundesland.bezeichnung))
-            Zeile(stringResource(R.string.einr_urlaubsanspruch), v?.anspruchEinstiegsjahr?.let(Formatierung::tage) ?: f.urlaubsanspruchText)
-            Zeile(stringResource(R.string.einr_uebertrag), f.uebertragText)
-            Zeile(stringResource(R.string.einr_bereits_genommen), f.bereitsGenommenText)
-            Zeile(stringResource(R.string.einr_stichtag_kurz), Formatierung.datum(f.stichtag))
-            Zeile(stringResource(R.string.einr_startsaldo), f.startsaldoText)
+        gruppen.forEachIndexed { i, (schritt, zeilen) ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(R.string.einr_aendern)) { onAendern(schritt) }
+                    .testTag("aendern_${schritt.name.lowercase()}")
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    zeilen.forEach { (label, wert) -> Zeile(label, wert) }
+                }
+                Icon(
+                    Icons.Outlined.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp).size(18.dp),
+                )
+            }
         }
     }
-    Text(stringResource(R.string.einr_zusammenfassung_hinweis), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.einr_zusammenfassung_hinweis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.fehler.isNotEmpty()) {
         Text(stringResource(R.string.einr_fehler_vorhanden), color = MaterialTheme.colorScheme.error)
     }
@@ -331,8 +382,34 @@ private fun Zusammenfassung(state: EinrichtungUiState) {
 @Composable
 private fun Zeile(label: String, wert: String) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+        )
         Spacer(Modifier.width(8.dp))
-        Text(wert, style = MaterialTheme.typography.titleSmall)
+        Text(wert, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
+    }
+}
+
+/** Kleine Zwischenüberschrift innerhalb eines Schritts. */
+@Composable
+private fun Unterzeile(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Schalter bündig mit den Eingabefeldern (ohne den Einzug eines ListItems); die ganze Zeile ist antippbar. */
+@Composable
+private fun SchalterZeile(titel: String, hinweis: String?, wert: Boolean, onAendern: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onAendern(!wert) }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(titel, style = MaterialTheme.typography.bodyLarge)
+            hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Switch(wert, onCheckedChange = onAendern)
     }
 }

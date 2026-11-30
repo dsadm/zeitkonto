@@ -31,6 +31,20 @@ class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
     private fun vm() = EinrichtungViewModel(konfig, prefs, zeit, ids).verwaltet()
 
     @Test
+    fun `Aus der Zusammenfassung aendern und mit Weiter direkt zurueck`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.zuSchritt(EinrichtungSchritt.URLAUB)
+        val offen = vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.URLAUB }
+        assertThat(offen.ausZusammenfassung).isTrue()
+        vm.aendern { it.copy(urlaubsanspruchText = "28") }
+        vm.weiter()
+        val zurueck = vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.ZUSAMMENFASSUNG }
+        assertThat(zurueck.ausZusammenfassung).isFalse()
+        assertThat(zurueck.formular.urlaubsanspruchText).isEqualTo("28")
+    }
+
+    @Test
     fun `Assistent komplett durchlaufen und speichern`() {
         val vm = vm()
         val start = vm.uiState.warteAuf { !it.laden }

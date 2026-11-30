@@ -53,4 +53,9 @@
     <string name="exp_arbeitszeit_titel">Arbeitszeiten und Abwesenheiten</string>
     <string name="exp_arbeitszeit_jahr_hinweis">Jahr %1$d: alle Tage als Tabelle – für Excel oder LibreOffice.</string>
     <string name="exp_arbeitszeit_monat_hinweis">Alle Tage dieses Monats als Tabelle.</string>
+    <!-- UX-Überarbeitung: Einrichtung -->
+    <string name="einr_schritt_von">Schritt %1$d/%2$d</string>
+    <string name="einr_zur_uebersicht">Zur Übersicht</string>
+    <string name="einr_aendern">Ändern</string>
+    <string name="einr_zusammenfassung_aendern">Bitte prüfen. Tippe auf einen Bereich, um ihn zu ändern.</string>
 </resources>
