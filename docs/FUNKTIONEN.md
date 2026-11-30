@@ -6,24 +6,28 @@ Technik und Build: [ENTWICKLUNG.md](ENTWICKLUNG.md).
 ## Screens
 
 - **Heute:**
-  - große Ist-Anzeige mit Soll und Fortschrittsbalken, Tagessaldo, voraussichtliche Gehen-Zeit
-    (mit noch fälliger Pause)
-  - Knöpfe Kommen / Pause / Gehen, Homeoffice-Schalter, Liste der heutigen Buchungen
+  - große Ist-Anzeige mit Soll und Fortschrittsbalken, voraussichtliche Gehen-Zeit (mit noch
+    fälliger Pause); solange der Tag läuft „Noch offen“, nach dem Gehen der Tagessaldo
+  - Knöpfe Kommen / Pause / Gehen, jeder Stempel lässt sich direkt wieder rückgängig machen
+  - Homeoffice als Schalter-Chip, Liste der heutigen Buchungen (Wischen löscht, mit Rückgängig)
   - Hinweise bei mehr als 10 h und bei offenen Buchungen vom Vortag
 - **Zeitkonto:**
   - Saldo live inklusive heute und Stand Ende gestern, umgerechnet in Gleittage, Obergrenzen-Warnung
-  - Wochenübersicht der letzten 12 KW, aufklappbar bis auf Tagesebene
+  - Wochenübersicht seit dem Stichtag, aufklappbar bis auf Tagesebene (laufende Woche offen)
   - „Gleittag planen“
 - **Urlaub:**
-  - Jahresauswahl; Rest, Anspruch, Übertrag, verfallen, genommen, geplant; Verfallshinweis
-  - Liste der Abwesenheitsblöcke mit Löschen
+  - Jahresauswahl; Resturlaub als Rechnung aus Anspruch, Übertrag, verfallen, genommen und geplant;
+    Verfallshinweis
+  - Abwesenheiten getrennt nach geplant und vergangen; Antippen öffnet sie zum Ändern, Löschen mit
+    Rückfrage
   - Abwesenheit für einen Zeitraum eintragen, mit Vorschau der Arbeitstage und Urlaubstage
 - **Kalender:**
   - Monatsansicht Mo–So mit Kennzeichnung von Feiertagen, Abwesenheiten (Kürzel), Homeoffice,
     Tagessaldo und offenen Buchungen; Monatssumme bis heute
   - Tag antippen öffnet die Tagesansicht. Das geht auch aus der Wochenübersicht im Zeitkonto.
 - **Tagesansicht:**
-  - Buchungen nachträglich anlegen, bearbeiten (auch über Mitternacht) und löschen
+  - Buchungen nachträglich anlegen, bearbeiten (auch über Mitternacht) und im Bearbeiten-Dialog
+    löschen
   - Abwesenheiten eintragen und löschen, Homeoffice umschalten
 - **Einstellungen:**
   - Arbeitszeitmodelle mit „gültig ab“, Pausenautomatik und Pausenregel, Warnschwelle
