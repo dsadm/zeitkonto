@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto Backup bis Android 11: Datenbank und DataStore einschließen.
+<!-- Android Auto Backup bis Android 11: Datenbank und App-Einstellungen einschließen;
+     die Sicherungs-Einstellungen (datastore/sicherung) sind gerätegebunden und bleiben draußen.
      Der verlässliche Sicherungsweg ist das app-eigene Backup (Phase 4). -->
 <full-backup-content>
     <include domain="database" path="." />
-    <include domain="file" path="datastore/" />
+    <include domain="file" path="datastore/einstellungen.preferences_pb" />
 </full-backup-content>

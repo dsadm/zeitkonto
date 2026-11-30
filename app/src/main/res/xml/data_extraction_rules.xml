@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto Backup ab Android 12: Datenbank und DataStore einschließen. -->
+<!-- Android Auto Backup ab Android 12: Datenbank und App-Einstellungen einschließen;
+     die Sicherungs-Einstellungen (datastore/sicherung) sind gerätegebunden und bleiben draußen. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="database" path="." />
-        <include domain="file" path="datastore/" />
+        <include domain="file" path="datastore/einstellungen.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
-        <include domain="file" path="datastore/" />
+        <include domain="file" path="datastore/einstellungen.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

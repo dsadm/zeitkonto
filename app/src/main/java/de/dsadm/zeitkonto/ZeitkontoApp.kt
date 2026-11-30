@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import de.dsadm.zeitkonto.data.backup.SicherungPlaner
+import de.dsadm.zeitkonto.data.backup.AutoBackupEinstellung
 import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.KontoRepository
@@ -31,6 +32,7 @@ class ZeitkontoApp : Application(), Configuration.Provider {
     @Inject lateinit var benachrichtigungen: Benachrichtigungen
     @Inject lateinit var eintragPlaner: EintragErinnerungPlaner
     @Inject lateinit var sicherungPrefs: SicherungPreferences
+    @Inject lateinit var autoBackup: AutoBackupEinstellung
     @Inject lateinit var sicherungPlaner: SicherungPlaner
     @Inject lateinit var konto: KontoRepository
     @Inject lateinit var schnellzugriff: SchnellzugriffAktualisierer
@@ -42,6 +44,8 @@ class ZeitkontoApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         benachrichtigungen.kanalAnlegen()
+        // Android-Backup: Agenten-Schalter an die (evtl. vom alten Gerät übernommene) Einstellung angleichen
+        appScope.launch { autoBackup.abgleichen() }
         // Erinnerung bei jedem Start und jeder Änderung von Uhrzeit/Schalter neu planen.
         appScope.launch {
             prefs.einstellungen

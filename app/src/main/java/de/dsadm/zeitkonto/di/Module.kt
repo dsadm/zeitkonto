@@ -22,6 +22,8 @@ import de.dsadm.zeitkonto.BuildConfig
 import de.dsadm.zeitkonto.data.backup.AppInfo
 import de.dsadm.zeitkonto.data.backup.GeheimnisSpeicher
 import de.dsadm.zeitkonto.data.backup.KeystoreGeheimnisSpeicher
+import de.dsadm.zeitkonto.data.backup.SicherungSpeicher
+import de.dsadm.zeitkonto.data.backup.SicherungUmzug
 import de.dsadm.zeitkonto.schnellzugriff.SchnellzugriffAktualisierer
 import de.dsadm.zeitkonto.schnellzugriff.SystemAktualisierer
 import okhttp3.OkHttpClient
@@ -46,10 +48,20 @@ object DataModule {
             // bewusst KEIN fallbackToDestructiveMigration()
             .build()
 
+    /** App-Einstellungen; vom Android-Backup mitgenommen (siehe backup_rules.xml und data_extraction_rules.xml). */
     @Provides
     @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("einstellungen") }
+
+    /** Sicherungs-Einstellungen; gerätegebunden, daher nicht im Android-Backup. */
+    @Provides
+    @Singleton
+    @SicherungSpeicher
+    fun sicherungDataStore(@ApplicationContext context: Context, einstellungen: DataStore<Preferences>): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(migrations = listOf(SicherungUmzug(einstellungen))) {
+            context.preferencesDataStoreFile("sicherung")
+        }
 
     @Provides
     @Singleton

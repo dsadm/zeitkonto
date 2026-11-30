@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
+import javax.inject.Qualifier
 import javax.inject.Singleton
 
 enum class ZielTyp { KEIN, ORDNER, WEBDAV }
@@ -45,8 +46,18 @@ data class SicherungKonfig(
         }
 }
 
+/** Qualifier für die eigene DataStore-Datei der Sicherung (vom Android-Backup ausgenommen). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SicherungSpeicher
+
+/**
+ * Konfiguration und Status der Sicherung. Liegt in einer eigenen DataStore-Datei, die das
+ * Android-Backup nicht mitnimmt: Keystore-verschlüsselte Passwörter und Schlüssel, die
+ * Ordner-Berechtigung und die Geräte-Id gelten nur auf diesem Gerät.
+ */
 @Singleton
-class SicherungPreferences @Inject constructor(private val dataStore: DataStore<Preferences>) {
+class SicherungPreferences @Inject constructor(@param:SicherungSpeicher private val dataStore: DataStore<Preferences>) {
     private object K {
         val ZIEL = stringPreferencesKey("sicherung_ziel")
         val ORDNER_URI = stringPreferencesKey("sicherung_ordner_uri")

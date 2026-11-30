@@ -7,6 +7,7 @@ import android.app.backup.FullBackupDataOutput
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.first
 
 /**
  * Android Auto Backup, per Einstellung abschaltbar. Was gesichert wird, legen die XML-Regeln fest
@@ -32,6 +33,15 @@ class AutoBackupEinstellung @javax.inject.Inject constructor(
     suspend fun setzen(aktiv: Boolean) {
         prefs.setzeAndroidAutoBackup(aktiv)
         AutoBackupSchalter.setzen(context, aktiv)
+    }
+
+    /**
+     * Gleicht den Agenten-Schalter an den angezeigten Wert an. Nach einem Gerätewechsel ist der
+     * DataStore-Wert wiederhergestellt, die SharedPreferences des Agenten aber nicht.
+     */
+    suspend fun abgleichen() {
+        val aktiv = prefs.einstellungen.first().androidAutoBackup
+        if (AutoBackupSchalter.aktiv(context) != aktiv) AutoBackupSchalter.setzen(context, aktiv)
     }
 }
 
