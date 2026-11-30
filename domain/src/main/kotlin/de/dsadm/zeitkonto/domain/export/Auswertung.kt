@@ -4,12 +4,14 @@ import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
-import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import de.dsadm.zeitkonto.domain.rechner.Zeitraum
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
+import java.time.ZoneId
 
 /** Ein Tag mit Homeoffice-Kennzeichen (für den Nachweis gegenüber dem Finanzamt). */
 data class HomeofficeTag(
@@ -87,47 +89,47 @@ data class Monatsabschluss(
     val saldoEnde: Duration get() = saldoVormonat + differenz
 }
 
-/** Reine Auswertungen als Grundlage für CSV/PDF-Exporte. */
+/**
+ * Reine Auswertungen als Grundlage für CSV/PDF-Exporte. Gewertet wird wie im Zeitkonto
+ * ([Zeitkonto.zeitraum]): höchstens bis heute, heute live bis jetzt.
+ */
 object Auswertung {
 
-    fun homeofficeTage(konto: Zeitkonto, jahr: Int): List<HomeofficeTag> =
-        konto.tage(LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31))
+    /** Homeoffice-Tage des Jahres bis heute (auch vor dem Stichtag). */
+    fun homeofficeTage(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): List<HomeofficeTag> =
+        jahr(konto, jahr, jetzt, zone).tage
             .filter { it.homeoffice }
             .map { HomeofficeTag(it.datum, it.arbeitszeit.netto, it.abwesenheit?.typ) }
 
-    fun tage(konto: Zeitkonto, buchungen: List<Zeitbuchung>, von: LocalDate, bis: LocalDate): List<TagesAuswertung> {
-        val jeTag = buchungen.groupBy { it.datum }
-        return konto.tage(von, bis).map { t ->
-            val b = jeTag[t.datum].orEmpty()
-            val arbeit = b.filter { it.typ == BuchungsTyp.ARBEIT }
-            val az = t.arbeitszeit
-            TagesAuswertung(
-                datum = t.datum,
-                soll = t.soll.soll,
-                ist = t.ist,
-                saldo = t.saldo,
-                beginn = arbeit.minByOrNull { it.beginn }?.beginnZoned?.toLocalTime(),
-                ende = arbeit.mapNotNull { it.endeZoned }.maxByOrNull { it.toInstant() }?.toLocalTime(),
-                pause = az.pauseGesamt + az.unterbrechungen,
-                arbeitszeit = az.netto,
-                abwesenheit = t.abwesenheit?.typ,
-                abwesenheitUmfang = t.abwesenheit?.umfang,
-                feiertag = t.soll.feiertag?.art,
-                homeoffice = t.homeoffice,
-                notizen = (b.mapNotNull { it.notiz } + listOfNotNull(t.abwesenheit?.notiz)).filter { it.isNotBlank() },
-            )
-        }
+    fun tage(konto: Zeitkonto, zeitraum: Zeitraum): List<TagesAuswertung> = zeitraum.tage.map { t ->
+        val b = konto.buchungen(t.datum)
+        val arbeit = b.filter { it.typ == BuchungsTyp.ARBEIT }
+        val az = t.arbeitszeit
+        TagesAuswertung(
+            datum = t.datum,
+            soll = t.soll.soll,
+            ist = t.ist,
+            saldo = t.saldo,
+            beginn = arbeit.minByOrNull { it.beginn }?.beginnZoned?.toLocalTime(),
+            ende = arbeit.mapNotNull { it.endeZoned }.maxByOrNull { it.toInstant() }?.toLocalTime(),
+            pause = az.pauseGesamt + az.unterbrechungen,
+            arbeitszeit = az.netto,
+            abwesenheit = t.abwesenheit?.typ,
+            abwesenheitUmfang = t.abwesenheit?.umfang,
+            feiertag = t.soll.feiertag?.art,
+            homeoffice = t.homeoffice,
+            notizen = (b.mapNotNull { it.notiz } + listOfNotNull(t.abwesenheit?.notiz)).filter { it.isNotBlank() },
+        )
     }
 
     /**
-     * Ordnet jedem Tag des Jahres bis [heute] höchstens einen Arbeitsort zu. Tage ohne Arbeit
-     * (Urlaub, Krank, frei) fehlen. Vorrang: Dienstreise > Homeoffice > Büro > Schulung.
+     * Ordnet jedem Tag des Jahres bis heute höchstens einen Arbeitsort zu (auch vor dem Stichtag).
+     * Tage ohne Arbeit (Urlaub, Krank, frei) fehlen. Vorrang: Dienstreise > Homeoffice > Büro > Schulung.
      */
-    fun steuer(konto: Zeitkonto, buchungen: List<Zeitbuchung>, jahr: Int, heute: LocalDate): SteuerUebersicht {
-        val von = LocalDate.of(jahr, 1, 1)
-        val bis = minOf(LocalDate.of(jahr, 12, 31), heute)
-        if (bis.isBefore(von)) return SteuerUebersicht(jahr, null, emptyList())
-        val tage = tage(konto, buchungen, von, bis).mapNotNull { a ->
+    fun steuer(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): SteuerUebersicht {
+        val zeitraum = jahr(konto, jahr, jetzt, zone)
+        val stand = zeitraum.bis ?: return SteuerUebersicht(jahr, null, emptyList())
+        val tage = tage(konto, zeitraum).mapNotNull { a ->
             val gearbeitet = a.arbeitszeit > Duration.ZERO
             val ort = when {
                 a.abwesenheit == AbwesenheitsTyp.DIENSTREISE -> Arbeitsort.DIENSTREISE
@@ -142,33 +144,32 @@ object Auswertung {
             }
             SteuerTag(a.datum, ort, zeit, a.beginn, a.ende, a.notizen)
         }
-        return SteuerUebersicht(jahr, bis, tage)
+        return SteuerUebersicht(jahr, stand, tage)
     }
 
-    fun monatsabschluss(konto: Zeitkonto, buchungen: List<Zeitbuchung>, monat: YearMonth, heute: LocalDate): Monatsabschluss {
+    fun monatsabschluss(konto: Zeitkonto, monat: YearMonth, jetzt: Instant, zone: ZoneId): Monatsabschluss {
         val erster = monat.atDay(1)
-        val von = maxOf(erster, konto.einstellungen.stichtag)
-        val bis = minOf(monat.atEndOfMonth(), heute)
+        val heute = jetzt.atZone(zone).toLocalDate()
         // Zukünftige Monate: Vortrag = heutiger Stand (künftige Tage ohne Buchung wären sonst Minus)
-        val vortrag = konto.saldo(minOf(erster.minusDays(1), heute)).saldo
-        if (bis.isBefore(von)) {
-            return Monatsabschluss(monat, null, vortrag, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
-        }
-        val ergebnisse = konto.tage(von, bis)
-        val abwesenheiten = ergebnisse
+        val vortrag = if (erster.isAfter(heute)) konto.saldoJetzt(jetzt, zone).saldo else konto.saldo(erster.minusDays(1)).saldo
+        val zeitraum = konto.zeitraum(erster, monat.atEndOfMonth(), jetzt, zone)
+        val abwesenheiten = zeitraum.tage
             .filter { it.abwesenheit != null && it.soll.arbeitstag }
             .groupBy { it.abwesenheit!!.typ }
             .mapValues { (_, l) -> l.sumOf { if (it.soll.halberTag) 0.5 else it.abwesenheit!!.umfang.faktor } }
             .toSortedMap(compareBy { it.vorrang })
         return Monatsabschluss(
             monat = monat,
-            stand = bis,
+            stand = zeitraum.bis,
             saldoVormonat = vortrag,
-            soll = ergebnisse.fold(Duration.ZERO) { s, t -> s + t.soll.soll },
-            ist = ergebnisse.fold(Duration.ZERO) { s, t -> s + t.ist },
+            soll = zeitraum.soll,
+            ist = zeitraum.ist,
             abwesenheiten = abwesenheiten,
-            homeofficeTage = ergebnisse.count { it.homeoffice && it.arbeitszeit.netto > Duration.ZERO },
-            tage = tage(konto, buchungen, von, bis),
+            homeofficeTage = zeitraum.tage.count { it.homeoffice && it.arbeitszeit.netto > Duration.ZERO },
+            tage = tage(konto, zeitraum),
         )
     }
+
+    private fun jahr(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId) =
+        konto.zeitraum(LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31), jetzt, zone, abStichtag = false)
 }

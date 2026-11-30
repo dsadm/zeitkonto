@@ -63,7 +63,7 @@ class ExportDienst @Inject constructor(
     // --- Homeoffice ---
 
     suspend fun homeofficeCsv(jahr: Int): ByteArray {
-        val tage = Auswertung.homeofficeTage(Zeitkonto(daten()), jahr)
+        val tage = Auswertung.homeofficeTage(Zeitkonto(daten()), jahr, zeit.jetzt(), zeit.zone())
         val zeilen = mutableListOf(
             listOf(t(R.string.exp_spalte_datum), t(R.string.exp_spalte_wochentag), t(R.string.exp_spalte_arbeitszeit),
                 t(R.string.exp_spalte_stunden), t(R.string.exp_spalte_hinweis)),
@@ -80,7 +80,7 @@ class ExportDienst @Inject constructor(
     }
 
     suspend fun homeofficePdf(jahr: Int): ByteArray {
-        val tage = Auswertung.homeofficeTage(Zeitkonto(daten()), jahr)
+        val tage = Auswertung.homeofficeTage(Zeitkonto(daten()), jahr, zeit.jetzt(), zeit.zone())
         return withContext(Dispatchers.Default) { homeofficePdfRendern(jahr, tage, zeit.heute()) }
     }
 
@@ -145,18 +145,17 @@ class ExportDienst @Inject constructor(
 
     suspend fun arbeitszeitenCsv(von: LocalDate, bis: LocalDate): ByteArray {
         val d = daten()
-        // Nur der berechnete Zeitraum: ab Stichtag, höchstens bis heute
-        val start = maxOf(von, d.einstellungen.stichtag)
-        val ende = minOf(bis, zeit.heute())
+        val konto = Zeitkonto(d)
+        // Nur der gewertete Zeitraum: ab Stichtag, höchstens bis heute (heute live)
+        val zeitraum = konto.zeitraum(von, bis, zeit.jetzt(), zeit.zone())
         val zeilen = mutableListOf(
             listOf(R.string.exp_spalte_datum, R.string.exp_spalte_wochentag, R.string.exp_spalte_soll, R.string.exp_spalte_ist,
                 R.string.exp_spalte_saldo, R.string.exp_spalte_beginn, R.string.exp_spalte_ende, R.string.exp_spalte_pause,
                 R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_abwesenheit, R.string.exp_spalte_umfang,
                 R.string.exp_spalte_feiertag, R.string.exp_spalte_homeoffice, R.string.exp_spalte_notiz).map { t(it) },
         )
-        if (!start.isAfter(ende)) {
-            val tage = Auswertung.tage(Zeitkonto(d), d.buchungen, start, ende)
-            tage.forEach { a ->
+        if (zeitraum.tage.isNotEmpty()) {
+            Auswertung.tage(konto, zeitraum).forEach { a ->
                 zeilen += listOf(
                     Formatierung.datum(a.datum), wochentag(a.datum), Formatierung.dauer(a.soll), Formatierung.dauer(a.ist),
                     Formatierung.dauer(a.saldo, vorzeichen = true), a.beginn?.let(Formatierung::uhrzeit).orEmpty(),
@@ -170,9 +169,10 @@ class ExportDienst @Inject constructor(
                     a.notizen.joinToString(" | "),
                 )
             }
-            val soll = tage.fold(Duration.ZERO) { s, a -> s + a.soll }
-            val ist = tage.fold(Duration.ZERO) { s, a -> s + a.ist }
-            zeilen += listOf(t(R.string.exp_summe), "", Formatierung.dauer(soll), Formatierung.dauer(ist), Formatierung.dauer(ist - soll, vorzeichen = true))
+            zeilen += listOf(
+                t(R.string.exp_summe), "", Formatierung.dauer(zeitraum.soll), Formatierung.dauer(zeitraum.ist),
+                Formatierung.dauer(zeitraum.saldo, vorzeichen = true),
+            )
         }
         return Csv.dokument(zeilen)
     }
@@ -195,7 +195,7 @@ class ExportDienst @Inject constructor(
 
     suspend fun steuerUebersicht(jahr: Int): SteuerUebersicht {
         val d = daten()
-        return Auswertung.steuer(Zeitkonto(d), d.buchungen, jahr, zeit.heute())
+        return Auswertung.steuer(Zeitkonto(d), jahr, zeit.jetzt(), zeit.zone())
     }
 
     private fun steuerSummen(s: SteuerUebersicht): List<Pair<String, Int>> = buildList {
@@ -270,7 +270,7 @@ class ExportDienst @Inject constructor(
 
     suspend fun monatsabschluss(monat: YearMonth): Monatsabschluss {
         val d = daten()
-        return Auswertung.monatsabschluss(Zeitkonto(d), d.buchungen, monat, zeit.heute())
+        return Auswertung.monatsabschluss(Zeitkonto(d), monat, zeit.jetzt(), zeit.zone())
     }
 
     suspend fun monatsabschlussPdf(monat: YearMonth): ByteArray {

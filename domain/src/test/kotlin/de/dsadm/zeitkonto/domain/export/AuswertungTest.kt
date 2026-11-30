@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.domain.export
 
 import de.dsadm.zeitkonto.domain.TestDaten
+import de.dsadm.zeitkonto.domain.TestDaten.BERLIN
 import de.dsadm.zeitkonto.domain.TestDaten.abwesenheit
 import de.dsadm.zeitkonto.domain.TestDaten.buchung
 import de.dsadm.zeitkonto.domain.TestDaten.d
@@ -16,12 +17,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import java.time.YearMonth
 
 class AuswertungTest {
     private val modell = TestDaten.modell(d("2026-01-01"))
     private val einst = TestDaten.einstellungen(d("2026-01-01"))
+
+    private fun abend(tag: String): Instant = d(tag).atTime(23, 59).atZone(BERLIN).toInstant()
 
     @Test
     fun `Homeoffice-Tage eines Jahres mit Arbeitszeit`() {
@@ -36,7 +40,7 @@ class AuswertungTest {
             Tagesinfo("4", d("2025-12-31"), true),
         )
         val konto = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen, listOf(abwesenheit(d("2026-03-03"), AbwesenheitsTyp.KRANK)), infos))
-        val tage = Auswertung.homeofficeTage(konto, 2026)
+        val tage = Auswertung.homeofficeTage(konto, 2026, abend("2026-12-31"), BERLIN)
         assertEquals(listOf(d("2026-03-02"), d("2026-03-03")), tage.map { it.datum })
         assertEquals(h(8), tage[0].arbeitszeit)
         assertEquals(AbwesenheitsTyp.KRANK, tage[1].abwesenheit)
@@ -47,7 +51,7 @@ class AuswertungTest {
         val vormittag = buchung(d("2026-06-03"), "07:00", "11:00").copy(notiz = "Kunde A")
         val nachmittag = buchung(d("2026-06-03"), "11:45", "16:00")
         val konto = Zeitkonto(KontoDaten(einst, listOf(modell), listOf(vormittag, nachmittag)))
-        val zeilen = Auswertung.tage(konto, listOf(vormittag, nachmittag), d("2026-06-03"), d("2026-06-04"))
+        val zeilen = Auswertung.tage(konto, konto.zeitraum(d("2026-06-03"), d("2026-06-04"), abend("2026-06-04"), BERLIN))
         val mi = zeilen[0]
         assertEquals(LocalTime.of(7, 0), mi.beginn)
         assertEquals(LocalTime.of(16, 0), mi.ende)
@@ -82,7 +86,7 @@ class AuswertungTest {
             abwesenheit(d("2026-03-11"), AbwesenheitsTyp.DIENSTREISE), // nach „heute“
         )
         val konto = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen, abw, infos))
-        val s = Auswertung.steuer(konto, buchungen, 2026, d("2026-03-10"))
+        val s = Auswertung.steuer(konto, 2026, abend("2026-03-10"), BERLIN)
         assertEquals(d("2026-03-10"), s.stand)
         assertEquals(
             listOf(
@@ -103,7 +107,7 @@ class AuswertungTest {
 
     @Test
     fun `Steuer fuer ein Jahr in der Zukunft ist leer`() {
-        val s = Auswertung.steuer(Zeitkonto(KontoDaten(einst, listOf(modell))), emptyList(), 2027, d("2026-11-29"))
+        val s = Auswertung.steuer(Zeitkonto(KontoDaten(einst, listOf(modell))), 2027, abend("2026-11-29"), BERLIN)
         assertNull(s.stand)
         assertEquals(0, s.tage.size)
     }
@@ -119,7 +123,7 @@ class AuswertungTest {
         )
         val infos = listOf(Tagesinfo("1", d("2026-11-02"), true), Tagesinfo("2", d("2026-11-04"), true))
         val konto = Zeitkonto(KontoDaten(e, listOf(TestDaten.modell(d("2026-10-01"))), buchungen, abw, infos))
-        val m = Auswertung.monatsabschluss(konto, buchungen, YearMonth.of(2026, 11), d("2026-11-06"))
+        val m = Auswertung.monatsabschluss(konto, YearMonth.of(2026, 11), abend("2026-11-06"), BERLIN)
 
         // Oktober: 22 Arbeitstage, nur 30.10. gearbeitet → 5 h − 21 × 8 h
         assertEquals(h(5).minusHours(21 * 8), m.saldoVormonat)
@@ -138,10 +142,10 @@ class AuswertungTest {
     fun `Monatsabschluss vor dem Stichtag und in der Zukunft`() {
         val e = TestDaten.einstellungen(d("2026-11-15")).copy(startsaldo = h(3))
         val konto = Zeitkonto(KontoDaten(e, listOf(modell)))
-        val vorher = Auswertung.monatsabschluss(konto, emptyList(), YearMonth.of(2026, 10), d("2026-11-29"))
+        val vorher = Auswertung.monatsabschluss(konto, YearMonth.of(2026, 10), abend("2026-11-29"), BERLIN)
         assertNull(vorher.stand)
         assertEquals(h(3), vorher.saldoEnde)
-        val zukunft = Auswertung.monatsabschluss(konto, emptyList(), YearMonth.of(2027, 1), d("2026-11-29"))
+        val zukunft = Auswertung.monatsabschluss(konto, YearMonth.of(2027, 1), abend("2026-11-29"), BERLIN)
         assertNull(zukunft.stand)
         // Vortrag ist der heutige Stand, künftige Tage ohne Buchung zählen nicht
         assertEquals(konto.saldo(d("2026-11-29")).saldo, zukunft.saldoVormonat)

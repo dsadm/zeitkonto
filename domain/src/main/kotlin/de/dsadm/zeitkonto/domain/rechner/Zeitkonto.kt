@@ -7,12 +7,12 @@ import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.Tagesinfo
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
-import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.IsoFields
+import java.util.concurrent.ConcurrentHashMap
 
 /** Unveränderlicher Schnappschuss aller Daten, aus dem alles berechnet wird. Gelöschte Einträge sind bereits entfernt. */
 data class KontoDaten(
@@ -50,6 +50,26 @@ data class Wochenuebersicht(
 }
 
 /**
+ * Die gewerteten Tage eines Zeitraums, erzeugt über [Zeitkonto.zeitraum]: höchstens bis heute,
+ * heute live bis jetzt; frühere Tage abgeschlossen (eine vergessene offene Buchung zählt dort 0).
+ */
+data class Zeitraum(val tage: List<TagesErgebnis>) {
+    val soll: Duration get() = tage.fold(Duration.ZERO) { a, t -> a + t.soll.soll }
+    val ist: Duration get() = tage.fold(Duration.ZERO) { a, t -> a + t.ist }
+    val saldo: Duration get() = ist - soll
+
+    /** Letzter gewerteter Tag; `null`, wenn kein Tag gewertet wird. */
+    val bis: LocalDate? get() = tage.lastOrNull()?.datum
+
+    fun teil(von: LocalDate, bis: LocalDate): Zeitraum = Zeitraum(tage.filter { !it.datum.isBefore(von) && !it.datum.isAfter(bis) })
+
+    /** Nach ISO-Kalenderwoche (Mo–So) gruppiert; Wochen enthalten nur die gewerteten Tage. */
+    fun wochen(): List<Wochenuebersicht> =
+        tage.groupBy { it.datum.get(IsoFields.WEEK_BASED_YEAR) to it.datum.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
+            .map { (k, v) -> Wochenuebersicht(k.first, k.second, v) }
+}
+
+/**
  * Fassade über die Domain-Rechner. Saldo und Resturlaub werden nie gespeichert, sondern
  * stets aus den Buchungen berechnet.
  */
@@ -62,13 +82,42 @@ class Zeitkonto(private val daten: KontoDaten) {
     private val abwesenheitenJeTag = daten.abwesenheiten.groupBy { it.datum }
     private val homeofficeTage = daten.tagesinfos.filter { it.homeoffice }.map { it.datum }.toSet()
 
-    fun tag(datum: LocalDate, jetzt: Instant? = null): TagesErgebnis = tagesRechner.bewerte(
+    /** Abgeschlossene Tage ändern sich im Schnappschuss nicht – einmal rechnen genügt. */
+    private val abgeschlossen = ConcurrentHashMap<LocalDate, TagesErgebnis>()
+
+    /**
+     * Bewertet einen Tag. [jetzt] nur für den laufenden Tag angeben: offene Buchungen zählen dann
+     * bis zu diesem Zeitpunkt, sonst 0.
+     */
+    fun tag(datum: LocalDate, jetzt: Instant? = null): TagesErgebnis =
+        if (jetzt == null) abgeschlossen.getOrPut(datum) { bewerte(datum, null) } else bewerte(datum, jetzt)
+
+    private fun bewerte(datum: LocalDate, jetzt: Instant?) = tagesRechner.bewerte(
         datum = datum,
         buchungen = buchungenJeTag[datum].orEmpty(),
         abwesenheiten = abwesenheitenJeTag[datum].orEmpty(),
         homeoffice = datum in homeofficeTage,
         jetzt = jetzt,
     )
+
+    /** Buchungen, die an [datum] begonnen haben. */
+    fun buchungen(datum: LocalDate): List<Zeitbuchung> = buchungenJeTag[datum].orEmpty()
+
+    /**
+     * Die gewerteten Tage zwischen [von] und [bis]: ab Stichtag (außer [abStichtag] ist `false`)
+     * und höchstens bis heute; heute live bis [jetzt].
+     */
+    fun zeitraum(von: LocalDate, bis: LocalDate, jetzt: Instant, zone: ZoneId, abStichtag: Boolean = true): Zeitraum {
+        val heute = jetzt.atZone(zone).toLocalDate()
+        val start = if (abStichtag) maxOf(von, einstellungen.stichtag) else von
+        val ende = minOf(bis, heute)
+        if (ende.isBefore(start)) return Zeitraum(emptyList())
+        return Zeitraum(
+            generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }
+                .map { tag(it, if (it == heute) jetzt else null) }
+                .toList(),
+        )
+    }
 
     /** Stand des Tages, in den [jetzt] in [zone] fällt. */
     fun heute(jetzt: Instant, zone: ZoneId): Tagesstand = Tagesstand.berechne(this, daten.buchungen, jetzt, zone)
@@ -79,24 +128,37 @@ class Zeitkonto(private val daten: KontoDaten) {
      */
     fun vorgeschlagenesEnde(offen: Zeitbuchung): Instant = Erinnerung.vorgeschlagenesEnde(
         offen = offen,
-        buchungenDesTages = buchungenJeTag[offen.datum].orEmpty(),
+        buchungenDesTages = buchungen(offen.datum),
         tagessoll = tag(offen.datum).soll.soll,
         regel = einstellungen.pausenRegel,
     )
 
-    fun tage(von: LocalDate, bis: LocalDate, jetzt: Instant? = null): List<TagesErgebnis> =
-        generateSequence(von) { it.plusDays(1) }.takeWhile { !it.isAfter(bis) }.map { tag(it, jetzt) }.toList()
+    /** Abgeschlossene Tage von [von] bis [bis], ohne Begrenzung auf Stichtag oder heute. */
+    fun tage(von: LocalDate, bis: LocalDate): List<TagesErgebnis> =
+        generateSequence(von) { it.plusDays(1) }.takeWhile { !it.isAfter(bis) }.map { tag(it) }.toList()
 
     /**
-     * Saldo zum Ende des Tages [bis] (inklusive): Startsaldo + Σ(Ist − Soll) ab Stichtag.
-     * Keine Kappung, läuft über Jahreswechsel weiter.
+     * Saldo zum Ende des abgeschlossenen Tages [bis] (inklusive): Startsaldo + Σ(Ist − Soll) ab
+     * Stichtag. Keine Kappung, läuft über Jahreswechsel weiter.
      */
-    fun saldo(bis: LocalDate, jetzt: Instant? = null): SaldoStand {
+    fun saldo(bis: LocalDate): SaldoStand {
         val stichtag = einstellungen.stichtag
         var saldo = einstellungen.startsaldo
         if (!bis.isBefore(stichtag)) {
-            for (t in tage(stichtag, bis, jetzt)) saldo += t.saldo
+            for (t in tage(stichtag, bis)) saldo += t.saldo
         }
+        return stand(saldo, bis)
+    }
+
+    /** Saldo bis gestern plus heute live bis [jetzt]. */
+    fun saldoJetzt(jetzt: Instant, zone: ZoneId): SaldoStand {
+        val heute = jetzt.atZone(zone).toLocalDate()
+        var saldo = saldo(heute.minusDays(1)).saldo
+        if (!heute.isBefore(einstellungen.stichtag)) saldo += tag(heute, jetzt).saldo
+        return stand(saldo, heute)
+    }
+
+    private fun stand(saldo: Duration, bis: LocalDate): SaldoStand {
         val tagessoll = sollRechner.modellAm(bis)?.durchschnittTagessoll ?: Duration.ZERO
         val gleittage = if (tagessoll.isZero) 0.0 else saldo.toMinutes().toDouble() / tagessoll.toMinutes()
         val grenze = einstellungen.saldoObergrenze
@@ -126,15 +188,6 @@ class Zeitkonto(private val daten: KontoDaten) {
                 abzug += it.soll.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
             }
         return GleittagPlanung(tage, abzug)
-    }
-
-    /** Tage gruppiert nach ISO-Kalenderwoche (Mo–So). */
-    fun wochen(von: LocalDate, bis: LocalDate, jetzt: Instant? = null): List<Wochenuebersicht> {
-        val start = von.with(DayOfWeek.MONDAY)
-        val ende = bis.with(DayOfWeek.SUNDAY)
-        return tage(start, ende, jetzt)
-            .groupBy { it.datum.get(IsoFields.WEEK_BASED_YEAR) to it.datum.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
-            .map { (k, v) -> Wochenuebersicht(k.first, k.second, v) }
     }
 
     fun urlaub(jahr: Int, heute: LocalDate): UrlaubsKonto =

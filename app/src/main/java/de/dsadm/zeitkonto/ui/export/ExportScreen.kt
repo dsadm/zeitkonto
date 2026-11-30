@@ -106,10 +106,10 @@ class ExportViewModel @Inject constructor(
     val uiState: StateFlow<ExportUiState> =
         combine(zustand, kontoRepository.kontoDaten.filterNotNull()) { s, d ->
             val k = Zeitkonto(d)
-            val heute = zeit.heute()
+            val jetzt = zeit.jetzt()
             s.copy(
-                steuer = Auswertung.steuer(k, d.buchungen, s.jahr, heute),
-                abschluss = Auswertung.monatsabschluss(k, d.buchungen, s.monat, heute),
+                steuer = Auswertung.steuer(k, s.jahr, jetzt, zeit.zone()),
+                abschluss = Auswertung.monatsabschluss(k, s.monat, jetzt, zeit.zone()),
             )
         }
             .flowOn(Dispatchers.Default)

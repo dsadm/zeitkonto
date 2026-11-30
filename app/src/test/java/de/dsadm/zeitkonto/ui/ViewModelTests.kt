@@ -155,6 +155,21 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Vergessene Buchung zaehlt im Saldo nicht bis jetzt`() {
+        blockierend {
+            konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(stichtag = LocalDate.of(2026, 11, 23)))
+            val modell = konfig.modelle.first().single()
+            konfig.speichereModell(modell.copy(gueltigAb = LocalDate.of(2026, 11, 1)))
+            buchungen.speichern(Zeitbuchung("alt", um(23, 8), null, BERLIN, BuchungsTyp.ARBEIT)) // nie ausgestempelt
+        }
+        zeit.aktuell = um(25, 20)
+        val s = vm().uiState.warteAuf { !it.laden }
+        // 23.–25.: je −8:00; die offene Buchung vom 23. zählt 0, nicht 60 Stunden
+        assertThat(s.saldo).isEqualTo(Duration.ofHours(-24))
+        assertThat(s.wochen.single().ist).isEqualTo(Duration.ZERO)
+    }
+
+    @Test
     fun `Wochenuebersicht reicht bis zum Stichtag zurueck, auch ueber 12 Wochen`() {
         blockierend {
             // Mi 07.01.2026 = KW 2

@@ -75,24 +75,21 @@ class KalenderViewModel @Inject constructor(
     }
 
     private fun berechne(daten: KontoDaten, m: YearMonth): KalenderUiState {
-        val heute = zeit.heute()
+        val jetzt = zeit.jetzt()
+        val zone = zeit.zone()
+        val heute = jetzt.atZone(zone).toLocalDate()
         val konto = Zeitkonto(daten)
-        val stichtag = daten.einstellungen.stichtag
-        val buchungsTage = daten.buchungen.groupBy { it.datum }
         // with(MONDAY/SUNDAY) bleibt in derselben ISO-Woche
         val start = m.atDay(1).with(DayOfWeek.MONDAY)
         val ende = m.atEndOfMonth().with(DayOfWeek.SUNDAY)
-        var soll = Duration.ZERO
-        var ist = Duration.ZERO
+        // Gewertet: ab Stichtag bis heute, heute live – wie Zeitkonto und Monatsabschluss
+        val gewertet = konto.zeitraum(start, ende, jetzt, zone)
+        val gewerteteTage = gewertet.tage.associateBy { it.datum }
+        val monat = gewertet.teil(m.atDay(1), m.atEndOfMonth())
         val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map { d ->
-            // Heute live rechnen (laufende Buchung zählt bis jetzt), sonst abgeschlossen
-            val t = konto.tag(d, if (d == heute) zeit.jetzt() else null)
-            val gewertet = !d.isAfter(heute) && !d.isBefore(stichtag)
-            if (gewertet && YearMonth.from(d) == m) {
-                soll += t.soll.soll
-                ist += t.ist
-            }
-            val b = buchungsTage[d].orEmpty()
+            val g = gewerteteTage[d]
+            val t = g ?: konto.tag(d)
+            val b = konto.buchungen(d)
             KalenderTag(
                 datum = d,
                 imMonat = YearMonth.from(d) == m,
@@ -103,7 +100,7 @@ class KalenderViewModel @Inject constructor(
                 homeoffice = t.homeoffice,
                 hatBuchungen = b.isNotEmpty(),
                 offeneBuchung = b.any { it.offen },
-                saldo = if (gewertet && (t.soll.soll > Duration.ZERO || t.ist > Duration.ZERO)) t.saldo else null,
+                saldo = if (g != null && (g.soll.soll > Duration.ZERO || g.ist > Duration.ZERO)) g.saldo else null,
                 arbeitstag = t.soll.arbeitstag,
             )
         }.toList()
@@ -115,8 +112,8 @@ class KalenderViewModel @Inject constructor(
             laden = false,
             monat = m,
             wochen = tage.chunked(7),
-            sollMonat = soll,
-            istMonat = ist,
+            sollMonat = monat.soll,
+            istMonat = monat.ist,
             feiertage = feiertage,
             aktuellerMonat = m == YearMonth.from(heute),
         )

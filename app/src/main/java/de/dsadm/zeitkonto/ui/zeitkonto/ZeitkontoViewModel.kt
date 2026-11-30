@@ -92,36 +92,28 @@ class ZeitkontoViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZeitkontoUiState())
 
     private fun berechne(daten: KontoDaten, jetzt: Instant): ZeitkontoUiState {
-        val heute = jetzt.atZone(zeit.zone()).toLocalDate()
+        val zone = zeit.zone()
+        val heute = jetzt.atZone(zone).toLocalDate()
         val k = Zeitkonto(daten)
-        val stand = k.saldo(heute, jetzt)
+        val stand = k.saldoJetzt(jetzt, zone)
         val vortag = k.saldo(heute.minusDays(1))
         val planung = k.geplanteGleittage(heute)
-        val stichtag = daten.einstellungen.stichtag
         // Alle Wochen seit dem Stichtag; die LazyColumn rendert nur die sichtbaren Karten
-        val wochen = if (heute.isBefore(stichtag)) {
-            emptyList()
-        } else {
-            k.wochen(stichtag, heute, jetzt).mapNotNull { w ->
-                val tage = w.tage.filter { !it.datum.isAfter(heute) && !it.datum.isBefore(stichtag) }
-                if (tage.isEmpty()) return@mapNotNull null
-                val soll = tage.fold(Duration.ZERO) { a, t -> a + t.soll.soll }
-                val ist = tage.fold(Duration.ZERO) { a, t -> a + t.ist }
-                WocheZeile(
-                    jahr = w.jahr,
-                    kw = w.kw,
-                    von = tage.first().datum,
-                    bis = tage.last().datum,
-                    soll = soll,
-                    ist = ist,
-                    saldo = ist - soll,
-                    aktuell = !heute.isAfter(tage.last().datum),
-                    tage = tage.map {
-                        TagZeile(it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice)
-                    },
-                )
-            }.reversed()
-        }
+        val wochen = k.zeitraum(daten.einstellungen.stichtag, heute, jetzt, zone).wochen().map { w ->
+            WocheZeile(
+                jahr = w.jahr,
+                kw = w.kw,
+                von = w.tage.first().datum,
+                bis = w.tage.last().datum,
+                soll = w.soll,
+                ist = w.ist,
+                saldo = w.saldo,
+                aktuell = w.tage.last().datum == heute,
+                tage = w.tage.map {
+                    TagZeile(it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice)
+                },
+            )
+        }.reversed()
         return ZeitkontoUiState(
             laden = false,
             saldo = stand.saldo,

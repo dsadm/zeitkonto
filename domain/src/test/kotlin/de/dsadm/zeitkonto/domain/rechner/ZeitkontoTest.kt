@@ -89,7 +89,8 @@ class SaldoTest {
     fun `Wochenuebersicht nach KW`() {
         val einst = TestDaten.einstellungen(d("2026-11-23"))
         val buchungen = achtStunden(d("2026-11-23")) + listOf(buchung(d("2026-11-24"), "08:00", "18:00"))
-        val wochen = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen)).wochen(d("2026-11-23"), d("2026-11-29"))
+        val jetzt = d("2026-11-29").atTime(20, 0).atZone(TestDaten.BERLIN).toInstant()
+        val wochen = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen)).zeitraum(d("2026-11-23"), d("2026-11-29"), jetzt, TestDaten.BERLIN).wochen()
         assertEquals(1, wochen.size)
         assertEquals(48, wochen[0].kw)
         assertEquals(h(40), wochen[0].soll)
