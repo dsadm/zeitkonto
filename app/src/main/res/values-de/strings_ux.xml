@@ -59,4 +59,9 @@
     <string name="einr_aendern">Ändern</string>
     <string name="einr_zusammenfassung_aendern">Bitte prüfen. Tippe auf einen Bereich, um ihn zu ändern.</string>
     <string name="heute_erst_korrigieren">Erst Buchung vom %1$s beenden</string>
+    <!-- Vorgeschlagene Dateinamen (ohne Jahr/Monat und Endung) -->
+    <string name="exp_datei_homeoffice">homeoffice</string>
+    <string name="exp_datei_arbeitszeiten">arbeitszeiten</string>
+    <string name="exp_datei_steuer">steuer</string>
+    <string name="exp_datei_monatsabschluss">monatsabschluss</string>
 </resources>

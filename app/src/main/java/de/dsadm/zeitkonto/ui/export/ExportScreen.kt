@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -115,17 +116,17 @@ class ExportViewModel @Inject constructor(
     fun jahr(delta: Int) = zustand.update { it.copy(jahr = it.jahr + delta, status = null) }
     fun monat(delta: Long) = zustand.update { it.copy(monat = it.monat.plusMonths(delta), status = null) }
 
-    /** Vorgeschlagener Dateiname für die Dateiauswahl. */
-    fun dateiname(art: ExportArt): String {
+    /** Vorgeschlagener Dateiname für die Dateiauswahl; [text] liefert den übersetzten Namensanfang. */
+    fun dateiname(art: ExportArt, text: (Int) -> String): String {
         val s = zustand.value
         return when (art) {
-            ExportArt.HOMEOFFICE_CSV -> "homeoffice-${s.jahr}.csv"
-            ExportArt.HOMEOFFICE_PDF -> "homeoffice-${s.jahr}.pdf"
-            ExportArt.ARBEITSZEIT_MONAT_CSV -> "arbeitszeiten-${s.monat}.csv"
-            ExportArt.ARBEITSZEIT_JAHR_CSV -> "arbeitszeiten-${s.jahr}.csv"
-            ExportArt.STEUER_CSV -> "steuer-${s.jahr}.csv"
-            ExportArt.STEUER_PDF -> "steuer-${s.jahr}.pdf"
-            ExportArt.MONATSABSCHLUSS_PDF -> "monatsabschluss-${s.monat}.pdf"
+            ExportArt.HOMEOFFICE_CSV -> "${text(R.string.exp_datei_homeoffice)}-${s.jahr}.csv"
+            ExportArt.HOMEOFFICE_PDF -> "${text(R.string.exp_datei_homeoffice)}-${s.jahr}.pdf"
+            ExportArt.ARBEITSZEIT_MONAT_CSV -> "${text(R.string.exp_datei_arbeitszeiten)}-${s.monat}.csv"
+            ExportArt.ARBEITSZEIT_JAHR_CSV -> "${text(R.string.exp_datei_arbeitszeiten)}-${s.jahr}.csv"
+            ExportArt.STEUER_CSV -> "${text(R.string.exp_datei_steuer)}-${s.jahr}.csv"
+            ExportArt.STEUER_PDF -> "${text(R.string.exp_datei_steuer)}-${s.jahr}.pdf"
+            ExportArt.MONATSABSCHLUSS_PDF -> "${text(R.string.exp_datei_monatsabschluss)}-${s.monat}.pdf"
         }
     }
 
@@ -166,6 +167,7 @@ class ExportViewModel @Inject constructor(
 @Composable
 fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
     var art by remember { mutableStateOf(ExportArt.HOMEOFFICE_CSV) }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         uri?.let { viewModel.exportieren(art, it) }
@@ -175,7 +177,7 @@ fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
     }
     ExportScreen(state, onJahr = viewModel::jahr, onMonat = viewModel::monat) { gewaehlt ->
         art = gewaehlt
-        val name = viewModel.dateiname(gewaehlt)
+        val name = viewModel.dateiname(gewaehlt, resources::getString)
         if (gewaehlt.mime == "application/pdf") pdf.launch(name) else csv.launch(name)
     }
 }
