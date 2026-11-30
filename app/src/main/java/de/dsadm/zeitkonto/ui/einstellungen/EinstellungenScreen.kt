@@ -117,7 +117,7 @@ fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, 
     val sperreTitel = stringResource(R.string.sperre_einschalten_prompt)
     EinstellungenScreen(
         state = state,
-        vm = viewModel,
+        aktionen = viewModel,
         sperreNichtVerfuegbar = sperreFehlt,
         onAppSperre = { an ->
             when {
@@ -147,12 +147,12 @@ fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, 
 @Composable
 fun EinstellungenScreen(
     state: EinstellungenUiState,
-    vm: EinstellungenViewModel,
+    aktionen: EinstellungenAktionen,
     onErinnerungAn: () -> Unit,
-    onEintragErinnerungAn: () -> Unit = { vm.setzeEintragErinnerungAktiv(true) },
+    onEintragErinnerungAn: () -> Unit = { aktionen.setzeEintragErinnerungAktiv(true) },
     onSicherung: () -> Unit = {},
     onExport: () -> Unit = {},
-    onAppSperre: (Boolean) -> Unit = vm::setzeAppSperre,
+    onAppSperre: (Boolean) -> Unit = aktionen::setzeAppSperre,
     sperreNichtVerfuegbar: Boolean = false,
 ) {
     val e = state.einstellungen
@@ -191,12 +191,12 @@ fun EinstellungenScreen(
             }
             Zeile(
                 stringResource(R.string.einst_modell_neu), icon = Icons.Outlined.Add, akzent = true,
-                modifier = Modifier.testTag("neues_modell"), onClick = vm::neuesModell,
+                modifier = Modifier.testTag("neues_modell"), onClick = aktionen::neuesModell,
             )
         }
 
         Gruppe(R.string.einst_abschnitt_pausen) {
-            Schalter(R.string.einst_pausenautomatik, R.string.einst_pausenautomatik_hinweis, e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = vm::setzePausenautomatik)
+            Schalter(R.string.einst_pausenautomatik, R.string.einst_pausenautomatik_hinweis, e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = aktionen::setzePausenautomatik)
             if (e.pausenRegel.aktiv) {
                 Zeile(
                     stringResource(R.string.einst_pausenstufen),
@@ -242,7 +242,7 @@ fun EinstellungenScreen(
                 Icons.Outlined.PersonAdd,
                 rechts = if (e.eintrittsdatum != null) {
                     {
-                        IconButton(onClick = { vm.setzeEintritt(null) }) {
+                        IconButton(onClick = { aktionen.setzeEintritt(null) }) {
                             Icon(Icons.Outlined.Clear, contentDescription = stringResource(R.string.einst_eintritt_entfernen))
                         }
                     }
@@ -261,13 +261,13 @@ fun EinstellungenScreen(
                 Icons.Outlined.Notifications,
             ) { dialog = Dialog.VORLAUF }
         }
-        JahresWerte(state, vm, onBearbeiten = { dialog = it })
+        JahresWerte(state, aktionen, onBearbeiten = { dialog = it })
 
         Gruppe(R.string.einst_abschnitt_feiertage) {
             Zeile(stringResource(R.string.einst_bundesland), stringResource(e.bundesland.bezeichnung), Icons.Outlined.Map) {
                 dialog = Dialog.BUNDESLAND
             }
-            RegionaleFeiertageSchalter(e.bundesland, e.regionaleFeiertage, eingerueckt = true, onAendern = vm::setzeRegional)
+            RegionaleFeiertageSchalter(e.bundesland, e.regionaleFeiertage, eingerueckt = true, onAendern = aktionen::setzeRegional)
             Trenner()
             Zeile(stringResource(R.string.einst_sondertag), stringResource(e.sondertagregel.bezeichnung), Icons.Outlined.Celebration) {
                 dialog = Dialog.SONDERTAG
@@ -276,7 +276,7 @@ fun EinstellungenScreen(
 
         Gruppe(R.string.einst_abschnitt_benachrichtigung) {
             Schalter(R.string.einst_erinnerung, R.string.einst_erinnerung_hinweis, state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive) { an ->
-                if (an) onErinnerungAn() else vm.setzeErinnerungAktiv(false)
+                if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false)
             }
             if (state.app.erinnerungAktiv) {
                 Zeile(
@@ -289,7 +289,7 @@ fun EinstellungenScreen(
             Schalter(
                 R.string.einst_eintrag_erinnerung, R.string.einst_eintrag_erinnerung_hinweis,
                 state.app.eintragErinnerungAktiv, Icons.Outlined.EventBusy,
-            ) { an -> if (an) onEintragErinnerungAn() else vm.setzeEintragErinnerungAktiv(false) }
+            ) { an -> if (an) onEintragErinnerungAn() else aktionen.setzeEintragErinnerungAktiv(false) }
             Trenner()
             Schalter(R.string.einst_app_sperre, R.string.einst_app_sperre_kurz, state.app.appSperre, Icons.Outlined.Fingerprint, onAendern = onAppSperre)
             if (sperreNichtVerfuegbar && !state.app.appSperre) {
@@ -306,7 +306,7 @@ fun EinstellungenScreen(
     }
 
     state.modellFormular?.let { f ->
-        ModellDialog(f, vm)
+        ModellDialog(f, aktionen)
     }
     loeschenId?.let { id ->
         val modell = state.modelle.firstOrNull { it.modell.id == id }?.modell
@@ -318,7 +318,7 @@ fun EinstellungenScreen(
                 title = { Text(stringResource(R.string.einst_modell_loeschen_frage)) },
                 text = { Text(stringResource(R.string.einst_modell_loeschen_text, Formatierung.datum(modell.gueltigAb))) },
                 confirmButton = {
-                    TextButton(onClick = { vm.modellLoeschen(id); loeschenId = null }, modifier = Modifier.testTag("modell_loeschen_ok")) {
+                    TextButton(onClick = { aktionen.modellLoeschen(id); loeschenId = null }, modifier = Modifier.testTag("modell_loeschen_ok")) {
                         Text(stringResource(R.string.loeschen))
                     }
                 },
@@ -326,7 +326,7 @@ fun EinstellungenScreen(
             )
         }
     }
-    EinstellungenDialog(dialog, e, state, vm) { dialog = null }
+    EinstellungenDialog(dialog, e, state, aktionen) { dialog = null }
 }
 
 /** Ein Arbeitszeitmodell: Wochenstunden als Titel, Verteilung darunter, Gültigkeit als Zeile darüber. */
@@ -414,12 +414,12 @@ private fun Ueber() {
 
 /** Jahresbezogene Urlaubswerte als eigene Fläche mit Jahreswechsler im Kopf. */
 @Composable
-private fun JahresWerte(state: EinstellungenUiState, vm: EinstellungenViewModel, onBearbeiten: (Dialog) -> Unit) {
+private fun JahresWerte(state: EinstellungenUiState, aktionen: EinstellungenAktionen, onBearbeiten: (Dialog) -> Unit) {
     val jk = state.jahreskonfig
     val u = state.urlaub
     Flaeche(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::vorjahr) {
+            IconButton(onClick = aktionen::vorjahr) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.url_vorjahr))
             }
             Text(
@@ -428,7 +428,7 @@ private fun JahresWerte(state: EinstellungenUiState, vm: EinstellungenViewModel,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("jahr_titel"),
             )
-            IconButton(onClick = vm::folgejahr) {
+            IconButton(onClick = aktionen::folgejahr) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.url_folgejahr))
             }
         }
@@ -461,7 +461,7 @@ private fun EinstellungenDialog(
     dialog: Dialog?,
     e: Einstellungen,
     state: EinstellungenUiState,
-    vm: EinstellungenViewModel,
+    aktionen: EinstellungenAktionen,
     schliessen: () -> Unit,
 ) {
     val fehlerStunden = stringResource(R.string.fehler_stunden)
@@ -470,67 +470,67 @@ private fun EinstellungenDialog(
         null -> Unit
         Dialog.BUNDESLAND -> AuswahlDialog(
             stringResource(R.string.einst_bundesland), Bundesland.entries, e.bundesland, { stringResource(it.bezeichnung) },
-            { vm.setzeBundesland(it); schliessen() }, schliessen,
+            { aktionen.setzeBundesland(it); schliessen() }, schliessen,
         )
         Dialog.SONDERTAG -> AuswahlDialog(
             stringResource(R.string.einst_sondertag), Sondertagregel.entries, e.sondertagregel, { stringResource(it.bezeichnung) },
-            { vm.setzeSondertagregel(it); schliessen() }, schliessen,
+            { aktionen.setzeSondertagregel(it); schliessen() }, schliessen,
         )
-        Dialog.PAUSENSTUFEN -> PausenstufenDialog(e, vm, schliessen)
+        Dialog.PAUSENSTUFEN -> PausenstufenDialog(e, aktionen, schliessen)
         Dialog.MAX_ARBEITSZEIT -> TextDialog(
             stringResource(R.string.einst_max_arbeitszeit), Formatierung.dauerEingabe(e.maxTagesarbeitszeit),
-            fehlertext = fehlerStunden, tastatur = KeyboardType.Text, onSpeichern = vm::setzeMaxArbeitszeit, onSchliessen = schliessen,
+            fehlertext = fehlerStunden, tastatur = KeyboardType.Text, onSpeichern = aktionen::setzeMaxArbeitszeit, onSchliessen = schliessen,
         )
-        Dialog.STICHTAG -> DatumDialog(e.stichtag, { vm.setzeStichtag(it); schliessen() }, schliessen)
+        Dialog.STICHTAG -> DatumDialog(e.stichtag, { aktionen.setzeStichtag(it); schliessen() }, schliessen)
         Dialog.STARTSALDO -> TextDialog(
             stringResource(R.string.einr_startsaldo), Formatierung.dauerEingabe(e.startsaldo),
             hinweis = stringResource(R.string.einr_startsaldo_hinweis), fehlertext = stringResource(R.string.fehler_saldo),
-            onSpeichern = vm::setzeStartsaldo, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeStartsaldo, onSchliessen = schliessen,
         )
         Dialog.OBERGRENZE -> TextDialog(
             stringResource(R.string.einst_obergrenze), e.saldoObergrenze?.let(Formatierung::dauerEingabe).orEmpty(),
             hinweis = stringResource(R.string.einst_obergrenze_hinweis), fehlertext = fehlerStunden,
-            onSpeichern = vm::setzeObergrenze, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeObergrenze, onSchliessen = schliessen,
         )
         Dialog.URLAUBSANSPRUCH -> TextDialog(
             stringResource(R.string.einr_urlaubsanspruch), Formatierung.tageEingabe(e.urlaubsanspruchJahr),
             hinweis = stringResource(R.string.einr_urlaubsanspruch_hinweis), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = vm::setzeUrlaubsanspruch, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeUrlaubsanspruch, onSchliessen = schliessen,
         )
-        Dialog.EINTRITT -> DatumDialog(e.eintrittsdatum ?: e.stichtag, { vm.setzeEintritt(it); schliessen() }, schliessen)
+        Dialog.EINTRITT -> DatumDialog(e.eintrittsdatum ?: e.stichtag, { aktionen.setzeEintritt(it); schliessen() }, schliessen)
         Dialog.VERFALL -> DatumDialog(
-            e.verfallResturlaub.atYear(state.jahr.coerceAtLeast(1)), { vm.setzeVerfall(it); schliessen() }, schliessen,
+            e.verfallResturlaub.atYear(state.jahr.coerceAtLeast(1)), { aktionen.setzeVerfall(it); schliessen() }, schliessen,
         )
         Dialog.VORLAUF -> TextDialog(
             stringResource(R.string.einst_vorlauf), e.verfallHinweisVorlaufTage.toString(),
             fehlertext = stringResource(R.string.fehler_zahl), tastatur = KeyboardType.Number,
-            onSpeichern = vm::setzeVorlauf, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeVorlauf, onSchliessen = schliessen,
         )
         Dialog.JAHR_ANSPRUCH -> TextDialog(
             stringResource(R.string.einst_jahr_anspruch, state.jahr), state.jahreskonfig?.urlaubsanspruch?.let(Formatierung::tageEingabe).orEmpty(),
             hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = vm::setzeJahresanspruch, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeJahresanspruch, onSchliessen = schliessen,
         )
         Dialog.JAHR_UEBERTRAG -> TextDialog(
             stringResource(R.string.einst_jahr_uebertrag, state.jahr), state.jahreskonfig?.uebertragVorjahr?.let(Formatierung::tageEingabe).orEmpty(),
             hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = vm::setzeJahresuebertrag, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeJahresuebertrag, onSchliessen = schliessen,
         )
         Dialog.JAHR_GENOMMEN -> TextDialog(
             stringResource(R.string.einst_jahr_genommen, state.jahr), Formatierung.tageEingabe(state.jahreskonfig?.bereitsGenommen ?: 0.0),
             hinweis = stringResource(R.string.einr_bereits_genommen_hinweis), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = vm::setzeBereitsGenommen, onSchliessen = schliessen,
+            onSpeichern = aktionen::setzeBereitsGenommen, onSchliessen = schliessen,
         )
         Dialog.ERINNERUNG_UHRZEIT -> UhrzeitDialog(
             stringResource(R.string.einst_erinnerung_uhrzeit), state.app.erinnerungUhrzeit,
-            { vm.setzeErinnerungUhrzeit(it); schliessen() }, schliessen,
+            { aktionen.setzeErinnerungUhrzeit(it); schliessen() }, schliessen,
         )
     }
 }
 
 
 @Composable
-private fun PausenstufenDialog(e: Einstellungen, vm: EinstellungenViewModel, schliessen: () -> Unit) {
+private fun PausenstufenDialog(e: Einstellungen, aktionen: EinstellungenAktionen, schliessen: () -> Unit) {
     val stufen = e.pausenRegel.stufen.sortedBy { it.abMehrAls }
     var ab1 by rememberSaveable { mutableStateOf(Formatierung.dauerEingabe(stufen[0].abMehrAls)) }
     var p1 by rememberSaveable { mutableStateOf(stufen[0].mindestpause.toMinutes().toString()) }
@@ -555,7 +555,7 @@ private fun PausenstufenDialog(e: Einstellungen, vm: EinstellungenViewModel, sch
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (vm.setzePausenstufen(ab1, p1, ab2, p2)) schliessen() else fehler = true }) {
+            TextButton(onClick = { if (aktionen.setzePausenstufen(ab1, p1, ab2, p2)) schliessen() else fehler = true }) {
                 Text(stringResource(R.string.speichern))
             }
         },
@@ -564,10 +564,10 @@ private fun PausenstufenDialog(e: Einstellungen, vm: EinstellungenViewModel, sch
 }
 
 @Composable
-private fun ModellDialog(f: ModellFormular, vm: EinstellungenViewModel) {
+private fun ModellDialog(f: ModellFormular, aktionen: EinstellungenAktionen) {
     var datumWahl by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = vm::modellFormularSchliessen,
+        onDismissRequest = aktionen::modellFormularSchliessen,
         title = { Text(stringResource(R.string.einst_modell_neu)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -575,17 +575,17 @@ private fun ModellDialog(f: ModellFormular, vm: EinstellungenViewModel) {
                     Text(stringResource(R.string.einst_modell_gueltig_ab, Formatierung.datum(f.gueltigAb)))
                 }
                 Text(stringResource(R.string.einst_modell_hinweis), style = MaterialTheme.typography.bodySmall)
-                ModellEingabeFelder(f.eingabe, f.fehler) { neu -> vm.modellFormularAendern { it.copy(eingabe = neu) } }
+                ModellEingabeFelder(f.eingabe, f.fehler) { neu -> aktionen.modellFormularAendern { it.copy(eingabe = neu) } }
                 if (f.datumBelegt) Text(stringResource(R.string.fehler_modell_datum), color = MaterialTheme.colorScheme.error)
             }
         },
-        confirmButton = { TextButton(onClick = vm::modellSpeichern) { Text(stringResource(R.string.speichern)) } },
-        dismissButton = { TextButton(onClick = vm::modellFormularSchliessen) { Text(stringResource(R.string.abbrechen)) } },
+        confirmButton = { TextButton(onClick = aktionen::modellSpeichern) { Text(stringResource(R.string.speichern)) } },
+        dismissButton = { TextButton(onClick = aktionen::modellFormularSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
     if (datumWahl) {
         DatumDialog(
             f.gueltigAb,
-            { d -> vm.modellFormularAendern { it.copy(gueltigAb = d) }; datumWahl = false },
+            { d -> aktionen.modellFormularAendern { it.copy(gueltigAb = d) }; datumWahl = false },
             { datumWahl = false },
         )
     }

@@ -69,7 +69,7 @@ class EinstellungenViewModel @Inject constructor(
     private val prefs: AppPreferences,
     private val zeit: Zeitgeber,
     private val ids: IdGenerator,
-) : ViewModel() {
+) : ViewModel(), EinstellungenAktionen {
 
     private val jahr = MutableStateFlow(zeit.heute().year)
     private val modellFormular = MutableStateFlow<ModellFormular?>(null)
@@ -108,59 +108,59 @@ class EinstellungenViewModel @Inject constructor(
     }
 
     // Feiertage
-    fun setzeBundesland(b: Bundesland) = aendere { it.copy(bundesland = b) }
-    fun setzeRegional(r: RegionaleFeiertage) = aendere { it.copy(regionaleFeiertage = r) }
-    fun setzeSondertagregel(r: Sondertagregel) = aendere { it.copy(sondertagregel = r) }
+    override fun setzeBundesland(b: Bundesland) = aendere { it.copy(bundesland = b) }
+    override fun setzeRegional(r: RegionaleFeiertage) = aendere { it.copy(regionaleFeiertage = r) }
+    override fun setzeSondertagregel(r: Sondertagregel) = aendere { it.copy(sondertagregel = r) }
 
     // Arbeitszeit und Pausen
-    fun setzePausenautomatik(an: Boolean) = aendere { it.copy(pausenRegel = it.pausenRegel.copy(aktiv = an)) }
+    override fun setzePausenautomatik(an: Boolean) = aendere { it.copy(pausenRegel = it.pausenRegel.copy(aktiv = an)) }
 
-    fun setzePausenstufen(ab1: String, pause1: String, ab2: String, pause2: String): Boolean = mitWert({
+    override fun setzePausenstufen(ab1: String, pause1: String, ab2: String, pause2: String): Boolean = mitWert({
         val s1 = PausenStufe(parseStundenPflicht(ab1), parseMinuten(pause1))
         val s2 = PausenStufe(parseStundenPflicht(ab2), parseMinuten(pause2))
         require(s2.abMehrAls > s1.abMehrAls && s2.mindestpause >= s1.mindestpause)
         listOf(s1, s2)
     }) { stufen -> aendere { it.copy(pausenRegel = it.pausenRegel.copy(stufen = stufen)) } }
 
-    fun setzeMaxArbeitszeit(text: String): Boolean =
+    override fun setzeMaxArbeitszeit(text: String): Boolean =
         mitWert({ parseStundenPflicht(text) }) { d -> aendere { it.copy(maxTagesarbeitszeit = d) } }
 
     // Zeitkonto
-    fun setzeStartsaldo(text: String): Boolean =
+    override fun setzeStartsaldo(text: String): Boolean =
         mitWert({ Formatierung.parseSaldo(text) }) { d -> aendere { it.copy(startsaldo = d) } }
 
     /** Leer = keine Obergrenze. */
-    fun setzeObergrenze(text: String): Boolean = mitWert({
+    override fun setzeObergrenze(text: String): Boolean = mitWert({
         if (text.isBlank()) null else Formatierung.parseStunden(text, Duration.ofHours(10_000))!!.also { require(it > Duration.ZERO) }
     }) { d -> aendere { it.copy(saldoObergrenze = d) } }
 
     /** Neuer Stichtag; ein später beginnendes ältestes Modell zieht das Repository mit vor. */
-    fun setzeStichtag(datum: LocalDate) {
+    override fun setzeStichtag(datum: LocalDate) {
         viewModelScope.launch { konfiguration.setzeStichtag(datum) }
     }
 
     // Urlaub
-    fun setzeUrlaubsanspruch(text: String): Boolean =
+    override fun setzeUrlaubsanspruch(text: String): Boolean =
         mitWert({ Formatierung.parseTage(text) }) { t -> aendere { it.copy(urlaubsanspruchJahr = t) } }
 
-    fun setzeEintritt(datum: LocalDate?) = aendere { it.copy(eintrittsdatum = datum) }
-    fun setzeVerfall(datum: LocalDate) = aendere { it.copy(verfallResturlaub = MonthDay.from(datum)) }
+    override fun setzeEintritt(datum: LocalDate?) = aendere { it.copy(eintrittsdatum = datum) }
+    override fun setzeVerfall(datum: LocalDate) = aendere { it.copy(verfallResturlaub = MonthDay.from(datum)) }
 
-    fun setzeVorlauf(text: String): Boolean =
+    override fun setzeVorlauf(text: String): Boolean =
         mitWert({ text.trim().toInt().also { require(it in 0..365) } }) { t -> aendere { it.copy(verfallHinweisVorlaufTage = t) } }
 
-    fun vorjahr() = jahr.update { it - 1 }
-    fun folgejahr() = jahr.update { it + 1 }
+    override fun vorjahr() = jahr.update { it - 1 }
+    override fun folgejahr() = jahr.update { it + 1 }
 
     /** Leer = berechnen. */
-    fun setzeJahresanspruch(text: String): Boolean =
+    override fun setzeJahresanspruch(text: String): Boolean =
         mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(urlaubsanspruch = t) } }
 
     /** Leer = aus dem Vorjahr berechnen. */
-    fun setzeJahresuebertrag(text: String): Boolean =
+    override fun setzeJahresuebertrag(text: String): Boolean =
         mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(uebertragVorjahr = t) } }
 
-    fun setzeBereitsGenommen(text: String): Boolean =
+    override fun setzeBereitsGenommen(text: String): Boolean =
         mitWert({ Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(bereitsGenommen = t) } }
 
     private fun aendereJahr(aenderung: (Jahreskonfig) -> Jahreskonfig) {
@@ -169,24 +169,24 @@ class EinstellungenViewModel @Inject constructor(
     }
 
     // Erinnerung
-    fun setzeErinnerungAktiv(an: Boolean) {
+    override fun setzeErinnerungAktiv(an: Boolean) {
         viewModelScope.launch { prefs.setzeErinnerung(uiState.value.app.erinnerungUhrzeit, an) }
     }
 
-    fun setzeEintragErinnerungAktiv(an: Boolean) {
+    override fun setzeEintragErinnerungAktiv(an: Boolean) {
         viewModelScope.launch { prefs.setzeEintragErinnerung(an) }
     }
 
-    fun setzeAppSperre(an: Boolean) {
+    override fun setzeAppSperre(an: Boolean) {
         viewModelScope.launch { prefs.setzeAppSperre(an) }
     }
 
-    fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
+    override fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
         viewModelScope.launch { prefs.setzeErinnerung(uhrzeit, uiState.value.app.erinnerungAktiv) }
     }
 
     // Arbeitszeitmodelle
-    fun neuesModell() {
+    override fun neuesModell() {
         val aktuell = uiState.value.modelle.firstOrNull { it.aktuell }?.modell ?: uiState.value.modelle.firstOrNull()?.modell
         modellFormular.value = ModellFormular(
             gueltigAb = zeit.heute().plusDays(1),
@@ -194,15 +194,15 @@ class EinstellungenViewModel @Inject constructor(
         )
     }
 
-    fun modellFormularAendern(aenderung: (ModellFormular) -> ModellFormular) {
+    override fun modellFormularAendern(aenderung: (ModellFormular) -> ModellFormular) {
         modellFormular.update { f -> f?.let(aenderung)?.copy(fehler = false, datumBelegt = false) }
     }
 
-    fun modellFormularSchliessen() {
+    override fun modellFormularSchliessen() {
         modellFormular.value = null
     }
 
-    fun modellSpeichern() {
+    override fun modellSpeichern() {
         val f = modellFormular.value ?: return
         val stunden = f.eingabe.stundenJeTag()
         if (stunden == null) {
@@ -219,7 +219,7 @@ class EinstellungenViewModel @Inject constructor(
     }
 
     /** Das letzte verbleibende Modell lässt das Repository stehen. */
-    fun modellLoeschen(id: String) {
+    override fun modellLoeschen(id: String) {
         viewModelScope.launch { konfiguration.loescheModell(id) }
     }
 
