@@ -71,7 +71,7 @@ class ExportDienstTest : ViewModelTestBasis() {
             buchungen.speichern(Zeitbuchung("b", um(20, 7, 30), um(20, 15, 30), BERLIN, BuchungsTyp.ARBEIT))
             abwesenheiten.eintragen(LocalDate.of(2026, 11, 25), LocalDate.of(2026, 11, 25), AbwesenheitsTyp.DIENSTREISE)
         }
-        val z = zeilen(runBlocking { dienst().steuerCsv(2026) })
+        val z = zeilen(runBlocking { dienst().let { it.steuerCsv(it.steuerUebersicht(2026)) } })
         assertThat(z.first()).isEqualTo("Datum;Wochentag;Art;Beginn;Ende;Arbeitszeit;Stunden (dezimal);Notiz")
         assertThat(z[1]).isEqualTo("20.11.2026;Fr.;Büro;07:30;15:30;7:30;7,50;")
         assertThat(z[2]).isEqualTo("23.11.2026;Mo.;Homeoffice;08:00;17:00;8:30;8,50;\"Kunde; A\"")

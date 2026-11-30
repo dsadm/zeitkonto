@@ -58,6 +58,7 @@ import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.export.ExportDienst
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -132,22 +133,34 @@ class ExportViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Exportiert; Steuerübersicht und Monatsabschluss genau so, wie die Vorschau sie zeigt
+     * (nur falls die Vorschau noch nicht zur Auswahl passt, frisch berechnet).
+     */
     fun exportieren(art: ExportArt, ziel: Uri) {
         val s = zustand.value
+        val vorschau = uiState.value
         zustand.update { it.copy(status = ExportStatus.LAEUFT) }
         viewModelScope.launch {
-            val status = runCatching {
+            val status = try {
+                suspend fun steuer() = vorschau.steuer?.takeIf { it.jahr == s.jahr } ?: dienst.steuerUebersicht(s.jahr)
                 val inhalt = when (art) {
                     ExportArt.HOMEOFFICE_CSV -> dienst.homeofficeCsv(s.jahr)
                     ExportArt.HOMEOFFICE_PDF -> dienst.homeofficePdf(s.jahr)
                     ExportArt.ARBEITSZEIT_MONAT_CSV -> dienst.arbeitszeitenMonatCsv(s.monat)
                     ExportArt.ARBEITSZEIT_JAHR_CSV -> dienst.arbeitszeitenJahrCsv(s.jahr)
-                    ExportArt.STEUER_CSV -> dienst.steuerCsv(s.jahr)
-                    ExportArt.STEUER_PDF -> dienst.steuerPdf(s.jahr)
-                    ExportArt.MONATSABSCHLUSS_PDF -> dienst.monatsabschlussPdf(s.monat)
+                    ExportArt.STEUER_CSV -> dienst.steuerCsv(steuer())
+                    ExportArt.STEUER_PDF -> dienst.steuerPdf(steuer())
+                    ExportArt.MONATSABSCHLUSS_PDF ->
+                        dienst.monatsabschlussPdf(vorschau.abschluss?.takeIf { it.monat == s.monat } ?: dienst.monatsabschluss(s.monat))
                 }
                 dienst.schreiben(ziel, inhalt)
-            }.fold({ ExportStatus.FERTIG }, { ExportStatus.FEHLER })
+                ExportStatus.FERTIG
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ExportStatus.FEHLER
+            }
             zustand.update { it.copy(status = status) }
         }
     }

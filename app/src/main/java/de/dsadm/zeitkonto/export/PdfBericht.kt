@@ -9,7 +9,7 @@ import java.io.ByteArrayOutputStream
  * Einfacher A4-Bericht: Titel, Kennzahlen, Hinweistexte und Tabellen mit automatischem
  * Seitenumbruch (Tabellenkopf wird auf jeder Folgeseite wiederholt). Zu lange Zellen werden gekürzt.
  */
-internal class PdfBericht(private val titel: String, private val untertitel: String, private val fusszeile: String) {
+internal class PdfBericht private constructor(private val titel: String, private val untertitel: String, private val fusszeile: String) {
     private val dokument = PdfDocument()
     private val titelStift = Paint().apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true }
     private val text = Paint().apply { textSize = 9.5f; isAntiAlias = true }
@@ -142,11 +142,29 @@ internal class PdfBericht(private val titel: String, private val untertitel: Str
         return aus.toByteArray()
     }
 
-    private companion object {
-        const val BREITE = 595 // A4 in Punkt
-        const val HOEHE = 842
-        const val RAND = 48f
-        const val INHALT = BREITE - 2 * RAND
-        const val ZEILE = 13.5f
+    companion object {
+        /** Zeichnet einen [Bericht] als A4-PDF. */
+        fun zeichnen(bericht: Bericht): ByteArray {
+            val pdf = PdfBericht(bericht.titel, bericht.untertitel, bericht.fusszeile)
+            bericht.bausteine.forEach { b ->
+                when (b) {
+                    is Baustein.Abschnitt -> pdf.abschnitt(b.ueberschrift)
+                    is Baustein.Kennzahl -> pdf.kennzahl(b.bezeichnung, b.wert, b.hervorheben)
+                    is Baustein.Hinweis -> pdf.hinweis(b.text)
+                    is Baustein.Tabelle -> pdf.tabelle(b.spalten, b.x.toFloatArray())
+                    is Baustein.Zeile -> pdf.zeile(b.werte, b.hervorheben)
+                    Baustein.Linie -> pdf.linie()
+                    is Baustein.Abstand -> pdf.abstand(b.punkte)
+                    is Baustein.Unterschriften -> pdf.unterschriften(b.felder)
+                }
+            }
+            return pdf.fertig()
+        }
+
+        private const val BREITE = 595 // A4 in Punkt
+        private const val HOEHE = 842
+        private const val RAND = 48f
+        private const val INHALT = BREITE - 2 * RAND
+        private const val ZEILE = 13.5f
     }
 }

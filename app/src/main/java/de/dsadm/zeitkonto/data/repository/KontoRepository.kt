@@ -11,10 +11,7 @@ import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Der Schnappschuss aller Daten für die Berechnung. Ein echter Seam: Neben [KontoRepositoryImpl]
- * gibt es datenlose Adapter in den Gerätetests (PDF-Export ohne Datenbank).
- */
+/** Der Schnappschuss aller Daten für die Berechnung. */
 interface KontoRepository {
     /** Schnappschuss aller Daten für die Berechnung; `null` vor der Einrichtung. Fortlaufend, geteilt. */
     val kontoDaten: Flow<KontoDaten?>

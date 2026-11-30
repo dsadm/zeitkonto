@@ -1,0 +1,88 @@
+package de.dsadm.zeitkonto.export
+
+import com.google.common.truth.Truth.assertThat
+import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.domain.export.Arbeitsort
+import de.dsadm.zeitkonto.domain.export.HomeofficeTag
+import de.dsadm.zeitkonto.domain.export.Monatsabschluss
+import de.dsadm.zeitkonto.domain.export.SteuerTag
+import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
+import de.dsadm.zeitkonto.domain.export.TagesAuswertung
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import org.junit.Test
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+
+/** Reine JVM-Tests des Export-Inhalts: Texte als Ressourcen-Id, ohne Robolectric. */
+class BerichteTest {
+    private val berichte = Berichte { id, args -> if (args.isEmpty()) "#$id" else "#$id${args.toList()}" }
+    private fun t(id: Int) = "#$id"
+    private val erstellt = LocalDate.of(2026, 11, 30)
+
+    private fun tag(d: Int, abw: AbwesenheitsTyp? = null) = TagesAuswertung(
+        LocalDate.of(2026, 11, d), Duration.ofHours(8), Duration.ofHours(8), Duration.ZERO, LocalTime.of(8, 0), LocalTime.of(16, 30),
+        Duration.ofMinutes(30), Duration.ofHours(8), abw, null, null, false, emptyList(),
+    )
+
+    @Test
+    fun `Monatsabschluss - Saldo hervorgehoben, Summenzeile, Unterschriften am Ende`() {
+        val m = Monatsabschluss(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 30), Duration.ofHours(2), Duration.ofHours(16),
+            Duration.ofHours(17), mapOf(AbwesenheitsTyp.URLAUB to 1.0), 0, listOf(tag(2), tag(3, AbwesenheitsTyp.URLAUB)))
+        val b = berichte.monatsabschluss(m, erstellt).bausteine
+        assertThat(b).contains(Baustein.Kennzahl(t(R.string.ber_saldo_ende), "+3:00", hervorheben = true))
+        val zeilen = b.filterIsInstance<Baustein.Zeile>()
+        assertThat(zeilen).hasSize(3) // 2 Tage + Summe
+        assertThat(zeilen.last()).isEqualTo(
+            Baustein.Zeile(listOf(t(R.string.exp_summe), "", "", "", "", "", "16:00", "17:00", "+1:00", ""), hervorheben = true),
+        )
+        assertThat(b.last()).isInstanceOf(Baustein.Unterschriften::class.java)
+    }
+
+    @Test
+    fun `Monatsabschluss ohne Tage zeigt Hinweis statt Tabelle`() {
+        val leer = Monatsabschluss(YearMonth.of(2027, 1), null, Duration.ZERO, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
+        val b = berichte.monatsabschluss(leer, erstellt).bausteine
+        assertThat(b.filterIsInstance<Baustein.Tabelle>()).isEmpty()
+        assertThat(b).contains(Baustein.Hinweis(t(R.string.ber_keine_tage)))
+        assertThat(b).contains(Baustein.Kennzahl(t(R.string.ber_keine_abwesenheiten), ""))
+    }
+
+    @Test
+    fun `Saldo-Bezeichnung - Monatsende oder Stand`() {
+        fun m(stand: LocalDate?) = Monatsabschluss(YearMonth.of(2026, 11), stand, Duration.ZERO, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
+        assertThat(berichte.saldoBezeichnung(m(LocalDate.of(2026, 11, 30)))).isEqualTo(t(R.string.ber_saldo_ende))
+        assertThat(berichte.saldoBezeichnung(m(null))).isEqualTo(t(R.string.ber_saldo_ende))
+        assertThat(berichte.saldoBezeichnung(m(LocalDate.of(2026, 11, 20)))).isEqualTo("#${R.string.ber_saldo_stand}[20.11.2026]")
+    }
+
+    @Test
+    fun `Steuer - Summen, Schulung nur wenn vorhanden, Dienstreisen eigener Abschnitt`() {
+        val tage = listOf(
+            SteuerTag(LocalDate.of(2026, 3, 2), Arbeitsort.BUERO, Duration.ofHours(8), LocalTime.of(8, 0), LocalTime.of(16, 30), emptyList()),
+            SteuerTag(LocalDate.of(2026, 3, 3), Arbeitsort.DIENSTREISE, Duration.ofHours(8), null, null, emptyList()),
+        )
+        val s = SteuerUebersicht(2026, LocalDate.of(2026, 3, 10), tage)
+        val csv = berichte.steuerCsv(s)
+        assertThat(csv).hasSize(1 + 2 + 1 + 3) // Kopf, Tage, Leerzeile, drei Summen (keine Schulung)
+        assertThat(csv.last()).isEqualTo(listOf(t(R.string.ber_dienstreisetage), "1"))
+        val b = berichte.steuer(s, erstellt).bausteine
+        assertThat(b).contains(Baustein.Abschnitt(t(R.string.ber_abschnitt_dienstreisen)))
+        assertThat(b.filterIsInstance<Baustein.Tabelle>()).hasSize(2)
+        assertThat(b.filterIsInstance<Baustein.Zeile>()).hasSize(1 + 2) // Dienstreise + alle Tage
+    }
+
+    @Test
+    fun `Homeoffice - eine Zeile je Tag und Summe`() {
+        val tage = listOf(HomeofficeTag(LocalDate.of(2026, 3, 2), Duration.ofHours(8), null), HomeofficeTag(LocalDate.of(2026, 3, 3), Duration.ZERO, AbwesenheitsTyp.KRANK))
+        val b = berichte.homeoffice(2026, tage, erstellt)
+        assertThat(b.titel).isEqualTo("#${R.string.exp_pdf_titel}[2026]")
+        assertThat(b.bausteine.filterIsInstance<Baustein.Zeile>().map { it.werte }).containsExactly(
+            listOf("02.03.2026", "Mo.", "8:00", ""),
+            listOf("03.03.2026", "Di.", "0:00", t(R.string.abw_krank)),
+        ).inOrder()
+        assertThat(b.bausteine.last()).isEqualTo(Baustein.Kennzahl("#${R.string.exp_summe_homeoffice}[2026]", "2", hervorheben = true))
+        assertThat(berichte.homeofficeCsv(2026, tage).last()).isEqualTo(listOf("#${R.string.exp_summe_homeoffice}[2026]", "2"))
+    }
+}

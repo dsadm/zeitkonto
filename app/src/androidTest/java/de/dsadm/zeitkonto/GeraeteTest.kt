@@ -6,8 +6,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.backup.BackupVerschluesselung
 import de.dsadm.zeitkonto.data.backup.KeystoreGeheimnisSpeicher
-import de.dsadm.zeitkonto.data.repository.KontoRepository
-import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.export.HomeofficeTag
 import de.dsadm.zeitkonto.domain.export.Monatsabschluss
@@ -15,20 +13,17 @@ import de.dsadm.zeitkonto.domain.export.SteuerTag
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
 import de.dsadm.zeitkonto.domain.export.TagesAuswertung
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
-import de.dsadm.zeitkonto.export.ExportDienst
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import de.dsadm.zeitkonto.export.AndroidTexte
+import de.dsadm.zeitkonto.export.Berichte
+import de.dsadm.zeitkonto.export.PdfBericht
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
-import java.time.ZoneId
 
 /**
  * Prüft auf echter Hardware, was Robolectric nicht abbildet: PDF-Erzeugung und Android Keystore.
@@ -46,26 +41,18 @@ class GeraeteTest {
 
     @Test
     fun homeofficePdfMehrseitig() {
-        val keineDaten = object : KontoRepository { override val kontoDaten: Flow<KontoDaten?> = flowOf(null) }
-        val uhr = object : Zeitgeber {
-            override fun jetzt(): Instant = Instant.parse("2026-11-29T12:00:00Z")
-            override fun zone(): ZoneId = ZoneId.of("Europe/Berlin")
-        }
         val tage = (0 until 120L).map { i ->
             HomeofficeTag(LocalDate.of(2026, 1, 5).plusDays(i), Duration.ofMinutes(480 + i), if (i % 30 == 0L) AbwesenheitsTyp.KRANK else null)
         }
-        val pdf = ExportDienst(context, keineDaten, uhr).homeofficePdfRendern(2026, tage, LocalDate.of(2026, 11, 29))
+        val pdf = PdfBericht.zeichnen(berichte.homeoffice(2026, tage, LocalDate.of(2026, 11, 29)))
+        ablegen("homeoffice.pdf", pdf)
         val text = pdf.toString(Charsets.ISO_8859_1)
         assertThat(text).startsWith("%PDF")
         // 120 Zeilen passen nicht auf eine A4-Seite
         assertThat(Regex("/Type\\s*/Page[^s]").findAll(text).count()).isAtLeast(2)
     }
 
-    private val uhr = object : Zeitgeber {
-        override fun jetzt(): Instant = Instant.parse("2026-11-29T12:00:00Z")
-        override fun zone(): ZoneId = ZoneId.of("Europe/Berlin")
-    }
-    private val ohneDaten = object : KontoRepository { override val kontoDaten: Flow<KontoDaten?> = flowOf(null) }
+    private val berichte get() = Berichte(AndroidTexte(context))
 
     /** Legt das PDF zur Sichtprüfung ab (`adb exec-out run-as de.dsadm.zeitkonto cat files/geraetetest/<name>`). */
     private fun ablegen(name: String, pdf: ByteArray) {
@@ -85,7 +72,7 @@ class GeraeteTest {
             SteuerTag(LocalDate.of(2026, 1, 2).plusDays(i), orte[(i % orte.size).toInt()], Duration.ofMinutes(470 + i),
                 LocalTime.of(8, 0), LocalTime.of(16, 30), if (i % 7 == 0L) listOf("Sehr lange Notiz zum Kunden, die gekürzt werden muss, weil sie nicht passt") else emptyList())
         }
-        val pdf = ExportDienst(context, ohneDaten, uhr).steuerPdfRendern(SteuerUebersicht(2026, LocalDate.of(2026, 11, 29), tage), LocalDate.of(2026, 11, 29))
+        val pdf = PdfBericht.zeichnen(berichte.steuer(SteuerUebersicht(2026, LocalDate.of(2026, 11, 29), tage), LocalDate.of(2026, 11, 29)))
         ablegen("steuer.pdf", pdf)
         assertThat(seiten(pdf)).isAtLeast(4)
     }
@@ -99,11 +86,11 @@ class GeraeteTest {
         }
         val m = Monatsabschluss(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 30), Duration.ofHours(12), Duration.ofHours(160),
             Duration.ofHours(165), mapOf(AbwesenheitsTyp.URLAUB to 1.0), 10, tage)
-        val pdf = ExportDienst(context, ohneDaten, uhr).monatsabschlussPdfRendern(m, LocalDate.of(2026, 11, 29))
+        val pdf = PdfBericht.zeichnen(berichte.monatsabschluss(m, LocalDate.of(2026, 11, 29)))
         ablegen("monatsabschluss.pdf", pdf)
         assertThat(seiten(pdf)).isAtLeast(1)
         val leer = Monatsabschluss(YearMonth.of(2027, 1), null, Duration.ZERO, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
-        assertThat(seiten(ExportDienst(context, ohneDaten, uhr).monatsabschlussPdfRendern(leer, LocalDate.of(2026, 11, 29)))).isEqualTo(1)
+        assertThat(seiten(PdfBericht.zeichnen(berichte.monatsabschluss(leer, LocalDate.of(2026, 11, 29))))).isEqualTo(1)
     }
 
     @Test
