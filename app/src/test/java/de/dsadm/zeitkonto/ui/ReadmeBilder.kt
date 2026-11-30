@@ -53,7 +53,7 @@ import java.time.temporal.IsoFields
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "+w411dp-h891dp-xxhdpi")
 class ReadmeBilder {
     @get:Rule
     val compose = createComposeRule()

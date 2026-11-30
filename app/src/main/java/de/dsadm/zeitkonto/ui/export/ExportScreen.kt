@@ -69,8 +69,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import javax.inject.Inject
 import de.dsadm.zeitkonto.ui.common.Flaeche
 
@@ -164,7 +162,6 @@ class ExportViewModel @Inject constructor(
     }
 }
 
-private val MONAT = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
 
 @Composable
 fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
@@ -217,7 +214,7 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
 
         // Monatsberichte
         Wahl(
-            state.monat.format(MONAT).replaceFirstChar { it.uppercase() },
+            Formatierung.monat(state.monat),
             stringResource(R.string.kal_vormonat),
             stringResource(R.string.kal_folgemonat),
             { onMonat(-1) },

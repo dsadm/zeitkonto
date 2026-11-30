@@ -75,8 +75,20 @@ android {
         getByName("debug").assets.directories.add("$projectDir/schemas")
     }
 
+    // Englisch ist die Standardsprache (values/, siehe res/resources.properties), Deutsch liegt in
+    // values-de/. Aus beidem entsteht die Sprachliste für die App-Sprache ab Android 13.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Die vorhandenen Tests prüfen deutsche Texte und Formate; Robolectric bekommt dafür
+        // qualifiers=de-rDE (robolectric.properties), reine JVM-Tests diese Standard-Locale.
+        unitTests.all {
+            it.systemProperty("user.language", "de")
+            it.systemProperty("user.country", "DE")
+        }
     }
 }
 

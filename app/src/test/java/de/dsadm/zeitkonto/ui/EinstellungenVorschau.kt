@@ -24,7 +24,7 @@ import java.io.File
 /** Vorschaubild des kompletten Einstellungen-Screens (nur mit ZK_VORSCHAU, sonst übersprungen). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h2400dp-xxhdpi")
+@Config(qualifiers = "+w411dp-h2400dp-xxhdpi")
 class EinstellungenVorschau : ViewModelTestBasis() {
     @get:Rule
     val compose = createComposeRule()

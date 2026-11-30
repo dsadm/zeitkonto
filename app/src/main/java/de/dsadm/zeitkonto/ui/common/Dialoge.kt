@@ -41,7 +41,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** Einzelnes Datum wählen (Material-DatePicker arbeitet mit UTC-Mitternacht). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,4 +168,4 @@ fun WochentagAuswahl(gewaehlt: Set<DayOfWeek>, onUmschalten: (DayOfWeek) -> Unit
     }
 }
 
-fun wochentagKurz(tag: DayOfWeek): String = tag.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMANY).removeSuffix(".")
+fun wochentagKurz(tag: DayOfWeek): String = Formatierung.wochentag(tag, TextStyle.SHORT_STANDALONE).removeSuffix(".")

@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import java.time.Duration
-import java.util.Locale
 
 /*
  * Gemeinsame Bausteine für ein ruhiges, einheitliches Layout: Inhalte liegen auf hellen
@@ -53,7 +52,7 @@ fun Flaeche(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 @Composable
 fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
     Text(
-        titel.uppercase(Locale.GERMANY),
+        Formatierung.gross(titel),
         style = AbschnittStil,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp).testTag("abschnitt"),

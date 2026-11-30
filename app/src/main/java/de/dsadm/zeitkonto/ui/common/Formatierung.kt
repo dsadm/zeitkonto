@@ -4,21 +4,60 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 
-/** Reine Formatierungs- und Eingabefunktionen für die deutsche Oberfläche. */
+/**
+ * Reine Formatierungs- und Eingabefunktionen. Die Sprache folgt [Locale.getDefault] (Android setzt
+ * es auf die App-Sprache): Deutsch behält die festen Muster „03.08.2026“, alle anderen Sprachen
+ * bekommen die englischen Texte und deshalb englische Formate in der Region des Geräts
+ * („Aug 3, 2026“ in den USA, „3 Aug 2026“ in Großbritannien).
+ */
 object Formatierung {
-    private val LOCALE: Locale = Locale.GERMANY
-    private val UHRZEIT = DateTimeFormatter.ofPattern("HH:mm", LOCALE)
-    private val DATUM_KURZ = DateTimeFormatter.ofPattern("dd.MM.", LOCALE)
-    private val DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy", LOCALE)
-    private val DATUM_LANG = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", LOCALE)
-    private val WOCHENTAG_DATUM = DateTimeFormatter.ofPattern("EE dd.MM.", LOCALE)
+    /** Sprache, in der Datum, Zahlen und CSV formatiert werden – passend zu den angezeigten Texten. */
+    val locale: Locale get() = oberflaechenLocale(Locale.getDefault())
+
+    internal fun oberflaechenLocale(geraet: Locale): Locale = when (geraet.language) {
+        "de", "en" -> geraet
+        else -> runCatching { Locale.Builder().setLanguage("en").setRegion(geraet.country).build() }.getOrDefault(Locale.ENGLISH)
+    }
+
+    private class Formate(val locale: Locale) {
+        private val deutsch = locale.language == "de"
+        val uhrzeit: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", locale)
+        val datum: DateTimeFormatter =
+            if (deutsch) DateTimeFormatter.ofPattern("dd.MM.yyyy", locale) else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val datumLang: DateTimeFormatter =
+            if (deutsch) DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", locale) else DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+        private val kurzMuster = if (deutsch) "dd.MM." else ohneJahr(
+            DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.MEDIUM, null, IsoChronology.INSTANCE, locale))
+        val datumKurz: DateTimeFormatter = DateTimeFormatter.ofPattern(kurzMuster, locale)
+        val wochentagDatum: DateTimeFormatter = DateTimeFormatter.ofPattern("EE $kurzMuster", locale)
+        val monat: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+        val tage = DecimalFormat("#,##0.##", DecimalFormatSymbols(locale))
+    }
+
+    /** „MMM d, y“ → „MMM d“, „d MMM y“ → „d MMM“, „y/MM/dd“ → „MM/dd“. */
+    internal fun ohneJahr(muster: String): String =
+        muster.replace(Regex("""[\s,/-]*y+[\s.,/-]*"""), " ").trim().ifEmpty { muster }
+
+    @Volatile private var zwischenspeicher: Formate? = null
+
+    private fun formate(): Formate {
+        val l = locale
+        return zwischenspeicher?.takeIf { it.locale == l } ?: Formate(l).also { zwischenspeicher = it }
+    }
+
 
     /** Dauer als h:mm, z. B. „7:45“, „-1:05“; mit [vorzeichen] auch „+2:30“. */
     fun dauer(d: Duration, vorzeichen: Boolean = false): String {
@@ -32,27 +71,35 @@ object Formatierung {
         }
     }
 
-    /** Tage mit bis zu zwei Nachkommastellen im deutschen Format, z. B. „1,5“ oder „15,17“. */
+    /** Tage mit bis zu zwei Nachkommastellen, z. B. „1,5“ oder „15,17“ (englisch „1.5“). */
     fun tage(wert: Double): String {
-        val format = DecimalFormat("#,##0.##", DecimalFormatSymbols(LOCALE))
         val gerundet = BigDecimal(wert).setScale(2, RoundingMode.HALF_UP)
-        val text = format.format(gerundet)
+        val text = formate().tage.format(gerundet)
         return if (text == "-0") "0" else text
     }
 
-    fun uhrzeit(t: LocalTime): String = t.format(UHRZEIT)
+    fun uhrzeit(t: LocalTime): String = t.format(formate().uhrzeit)
 
     /** Zeitpunkt in Ortszeit, z. B. „29.11.2026 17:36“. */
     fun zeitpunkt(i: java.time.Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
         val z = i.atZone(zone)
         return "${datum(z.toLocalDate())} ${uhrzeit(z.toLocalTime())}"
     }
-    fun datumKurz(d: LocalDate): String = d.format(DATUM_KURZ)
-    fun datum(d: LocalDate): String = d.format(DATUM)
-    fun datumLang(d: LocalDate): String = d.format(DATUM_LANG)
-    fun wochentagDatum(d: LocalDate): String = d.format(WOCHENTAG_DATUM)
+    fun datumKurz(d: LocalDate): String = d.format(formate().datumKurz)
+    fun datum(d: LocalDate): String = d.format(formate().datum)
+    fun datumLang(d: LocalDate): String = d.format(formate().datumLang)
+    fun wochentagDatum(d: LocalDate): String = d.format(formate().wochentagDatum)
 
-    /** Zeitraum „03.08. – 07.08.2026“ bzw. ein einzelnes Datum. */
+    /** Monat mit Jahr, z. B. „November 2026“. */
+    fun monat(m: YearMonth): String = m.format(formate().monat).replaceFirstChar { it.titlecase(locale) }
+
+    /** Wochentag, z. B. „Mo“ / „Mon“; [stil] wie bei [DayOfWeek.getDisplayName]. */
+    fun wochentag(tag: DayOfWeek, stil: TextStyle = TextStyle.SHORT): String = tag.getDisplayName(stil, locale)
+
+    /** Großschreibung nach den Regeln der Oberflächensprache. */
+    fun gross(text: String): String = text.uppercase(locale)
+
+    /** Zeitraum „03.08. – 07.08.2026“ („Aug 3 – Aug 7, 2026“) bzw. ein einzelnes Datum. */
     fun zeitraum(von: LocalDate, bis: LocalDate): String = when {
         von == bis -> datum(von)
         von.year == bis.year -> "${datumKurz(von)} – ${datum(bis)}"

@@ -1,7 +1,10 @@
 package de.dsadm.zeitkonto.ui.einstellungen
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -251,7 +255,7 @@ fun EinstellungenScreen(
             Trenner()
             Zeile(
                 stringResource(R.string.einst_verfall),
-                stringResource(R.string.einst_verfall_wert, e.verfallResturlaub.dayOfMonth, e.verfallResturlaub.monthValue),
+                stringResource(R.string.einst_verfall_wert, Formatierung.datumKurz(e.verfallResturlaub.atYear(2000))),
                 Icons.Outlined.EventBusy,
             ) { dialog = Dialog.VERFALL }
             Trenner()
@@ -299,6 +303,20 @@ fun EinstellungenScreen(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
                 )
+            }
+        }
+
+        // Eigene App-Sprache gibt es ab Android 13; die Auswahl übernimmt die Systemseite.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val context = LocalContext.current
+            Gruppe(R.string.einst_abschnitt_sprache) {
+                Zeile(
+                    stringResource(R.string.einst_sprache),
+                    Formatierung.locale.let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.titlecase(it) } },
+                    Icons.Outlined.Language, Modifier.testTag("zur_sprache"), weiter = true,
+                ) {
+                    context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                }
             }
         }
 

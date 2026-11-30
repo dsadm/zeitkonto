@@ -13,11 +13,6 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
-
-private val MONAT = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
 
 /**
  * Inhalt aller Exporte aus den fertigen Auswertungen: CSV-Tabellen und PDF-[Bericht]e. Rein (ohne
@@ -26,7 +21,7 @@ private val MONAT = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
  */
 class Berichte(private val texte: Texte) {
     private fun t(id: Int, vararg args: Any) = texte.text(id, *args)
-    private fun wochentag(d: LocalDate) = d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.GERMANY)
+    private fun wochentag(d: LocalDate) = Formatierung.wochentag(d.dayOfWeek)
     private fun uhr(zeitpunkt: LocalTime?) = zeitpunkt?.let(Formatierung::uhrzeit).orEmpty()
     private fun mitVorzeichen(d: Duration) = Formatierung.dauer(d, vorzeichen = true)
     private fun spalten(vararg ids: Int) = ids.map { t(it) }
@@ -168,7 +163,7 @@ class Berichte(private val texte: Texte) {
     }
 
     fun monatsabschluss(m: Monatsabschluss, erstellt: LocalDate) = Bericht(
-        titel = t(R.string.ber_monat_pdf_titel, m.monat.format(MONAT).replaceFirstChar { it.uppercase() }),
+        titel = t(R.string.ber_monat_pdf_titel, Formatierung.monat(m.monat)),
         untertitel = untertitel(m.stand, erstellt),
         fusszeile = t(R.string.ueber_hinweis_privat),
         bausteine = buildList {

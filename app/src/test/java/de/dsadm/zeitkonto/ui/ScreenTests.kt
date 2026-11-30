@@ -93,6 +93,31 @@ class ScreenTests {
     }
 
     @Test
+    @org.robolectric.annotation.Config(qualifiers = "en-rUS")
+    fun `Heute auf Englisch`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 25),
+                        ist = Duration.ofMinutes(250),
+                        soll = Duration.ofHours(8),
+                        fortschritt = 0.52f,
+                        status = StempelStatus.ARBEITET,
+                        gehenUm = LocalTime.of(16, 30),
+                        warnungen = setOf(TagesWarnung.HOECHSTARBEITSZEIT_UEBERSCHRITTEN),
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Target reached at").assertIsDisplayed()
+        compose.onNodeWithText("More than 10:00 of working time today").assertIsDisplayed()
+        compose.onNodeWithText("Clock out").assertIsDisplayed()
+    }
+
+    @Test
     fun `Heute ohne Anwesenheit zeigt nur Kommen, an freien Tagen ohne Balken`() {
         var gekommen = false
         compose.setContent {

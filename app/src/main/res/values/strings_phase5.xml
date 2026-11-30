@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Widget und Schnelleinstellungs-Kachel -->
-    <string name="widget_beschreibung">Status, Arbeitszeit heute und Saldo – mit Kommen, Gehen und Pause</string>
-    <string name="schnell_einrichten">Zeitkonto einrichten</string>
-    <string name="schnell_vergessen">Ausstempeln vergessen? In der App korrigieren</string>
-    <string name="schnell_anwesend_seit">Anwesend seit %1$s</string>
-    <string name="schnell_pause_seit">Pause seit %1$s</string>
-    <string name="schnell_nicht_anwesend">Nicht anwesend</string>
-    <string name="schnell_heute">Heute %1$s von %2$s (Stand %3$s)</string>
-    <string name="schnell_gehen_um">Soll erreicht um %1$s</string>
-    <string name="schnell_saldo_vortag">Saldo bis gestern %1$s</string>
-    <string name="kachel_titel">Arbeitszeit</string>
-    <string name="kachel_seit">Seit %1$s</string>
-    <string name="kachel_pause_seit">Pause seit %1$s</string>
-    <string name="kachel_hinweis_kommen">Tippen für Kommen</string>
-    <string name="kachel_hinweis_gehen">Tippen für Gehen</string>
-    <string name="kachel_hinweis_oeffnen">Tippen öffnet die App</string>
-    <!-- App-Sperre -->
-    <string name="einst_app_sperre">App-Sperre</string>
-    <string name="einst_app_sperre_fehlt">Auf dem Gerät ist keine Displaysperre eingerichtet. Bitte zuerst in den Android-Einstellungen eine PIN, ein Muster oder einen Fingerabdruck festlegen.</string>
-    <string name="sperre_einschalten_prompt">App-Sperre einschalten</string>
-    <string name="sperre_prompt_titel">Zeitkonto entsperren</string>
-    <string name="sperre_prompt_untertitel">Mit Fingerabdruck oder Geräte-PIN</string>
-    <string name="sperre_titel">Zeitkonto ist gesperrt</string>
-    <string name="sperre_text">Zum Öffnen mit Fingerabdruck oder Geräte-PIN anmelden.</string>
-    <string name="sperre_entsperren">Entsperren</string>
-    <string name="benachrichtigung_oeffentlich">Erinnerung – zum Anzeigen entsperren</string>
+    <!-- Widget and Quick Settings tile -->
+    <string name="widget_beschreibung">Status, today\'s working time and balance – with clock in, clock out and break</string>
+    <string name="schnell_einrichten">Set up Zeitkonto</string>
+    <string name="schnell_vergessen">Forgot to clock out? Correct it in the app</string>
+    <string name="schnell_anwesend_seit">At work since %1$s</string>
+    <string name="schnell_pause_seit">On break since %1$s</string>
+    <string name="schnell_nicht_anwesend">Not at work</string>
+    <string name="schnell_heute">Today %1$s of %2$s (as of %3$s)</string>
+    <string name="schnell_gehen_um">Target reached at %1$s</string>
+    <string name="schnell_saldo_vortag">Balance until yesterday %1$s</string>
+    <string name="kachel_titel">Working time</string>
+    <string name="kachel_seit">Since %1$s</string>
+    <string name="kachel_pause_seit">Break since %1$s</string>
+    <string name="kachel_hinweis_kommen">Tap to clock in</string>
+    <string name="kachel_hinweis_gehen">Tap to clock out</string>
+    <string name="kachel_hinweis_oeffnen">Tap to open the app</string>
+    <!-- App lock -->
+    <string name="einst_app_sperre">App lock</string>
+    <string name="einst_app_sperre_fehlt">No screen lock is set up on this device. Please set a PIN, pattern or fingerprint in the Android settings first.</string>
+    <string name="sperre_einschalten_prompt">Turn on app lock</string>
+    <string name="sperre_prompt_titel">Unlock Zeitkonto</string>
+    <string name="sperre_prompt_untertitel">With fingerprint or device PIN</string>
+    <string name="sperre_titel">Zeitkonto is locked</string>
+    <string name="sperre_text">Sign in with fingerprint or device PIN to open.</string>
+    <string name="sperre_entsperren">Unlock</string>
+    <string name="benachrichtigung_oeffentlich">Reminder – unlock to view</string>
 </resources>

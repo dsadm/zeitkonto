@@ -25,7 +25,7 @@ import java.time.Duration
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class EinstellungenScreenTest : ViewModelTestBasis() {
     @get:Rule
     val compose = createComposeRule()

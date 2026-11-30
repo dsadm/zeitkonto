@@ -63,7 +63,7 @@ class AufzeichnendeEinstellungen : EinstellungenAktionen {
 
 /** Der Einstellungen-Screen mit festem Zustand – ohne Datenbank, DataStore und ViewModel. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class EinstellungenAktionenTest {
     @get:Rule
     val compose = createComposeRule()

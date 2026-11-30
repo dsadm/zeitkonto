@@ -3,7 +3,6 @@ package de.dsadm.zeitkonto.ui.sicherung
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import java.util.Locale
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
 import de.dsadm.zeitkonto.ui.common.Zeile
 import de.dsadm.zeitkonto.ui.common.Trenner
@@ -449,7 +448,7 @@ private fun StatusKarte(state: SicherungUiState, onSichern: () -> Unit, onWieder
     val fehler = k.letzterFehler
     Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.sich_letzte).uppercase(Locale.GERMANY), style = AbschnittStil, color = farben.onSurfaceVariant)
+            Text(stringResource(R.string.sich_letzte).let(Formatierung::gross), style = AbschnittStil, color = farben.onSurfaceVariant)
             Text(
                 k.letzteSicherung?.let { Formatierung.zeitpunkt(it) } ?: stringResource(R.string.sich_noch_keine_lang),
                 style = MaterialTheme.typography.headlineSmall,

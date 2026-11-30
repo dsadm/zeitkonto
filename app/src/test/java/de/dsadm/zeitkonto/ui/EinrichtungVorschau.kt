@@ -31,7 +31,7 @@ import java.time.LocalDate
 /** Vorschaubilder aller Einrichtungsschritte (nur mit ZK_VORSCHAU, sonst übersprungen). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "+w411dp-h891dp-xxhdpi")
 class EinrichtungVorschau {
     @get:Rule
     val compose = createComposeRule()

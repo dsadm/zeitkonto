@@ -33,7 +33,7 @@ import java.time.YearMonth
 /** Vorschaubild der Export-Seite mit Beispielwerten (nur mit ZK_VORSCHAU, sonst übersprungen). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h1600dp-xxhdpi")
+@Config(qualifiers = "+w411dp-h1600dp-xxhdpi")
 class ExportVorschau {
     @get:Rule
     val compose = createComposeRule()

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UX-Überarbeitung: Heute -->
+    <string name="heute_gestempelt_kommen">Gekommen um %1$s</string>
+    <string name="heute_gestempelt_pause_start">Pause seit %1$s</string>
+    <string name="heute_gestempelt_pause_ende">Pause beendet um %1$s</string>
+    <string name="heute_gestempelt_gehen">Gegangen um %1$s</string>
+    <string name="heute_noch_offen_label">Noch offen</string>
+    <string name="heute_bearbeiten">Bearbeiten</string>
+
+    <!-- UX-Überarbeitung: Zeitkonto -->
+    <string name="zk_heute_bisher">%1$s heute bisher</string>
+    <string name="zk_diese_woche">Diese Woche</string>
+    <string name="zk_woche_kopf">KW %1$d · %2$s</string>
+    <string name="zk_tag_ist_soll">%1$s von %2$s</string>
+    <string name="zk_woche_aufklappen">Tage anzeigen</string>
+    <string name="zk_woche_zuklappen">Tage ausblenden</string>
+
+    <!-- UX-Überarbeitung: Urlaub -->
+    <string name="url_einheit_tage">Tage</string>
+    <string name="url_einheit_tag">Tag</string>
+    <string name="url_abschnitt_geplant">Geplant</string>
+    <string name="url_abschnitt_vergangen">Vergangen</string>
+    <string name="url_aendern">Ändern</string>
+    <string name="abw_titel_aendern">Abwesenheit ändern</string>
+
+    <!-- UX-Überarbeitung: Kalender -->
+    <string name="kal_monatssumme_ganz">Monat</string>
+    <string name="kal_soll">Soll</string>
+    <string name="kal_ist">Ist</string>
+    <string name="kal_saldo">Saldo</string>
+    <string name="kal_saldo_tag">Saldo %1$s</string>
+    <string name="kal_offen_kurz">offene Buchung</string>
+
+    <!-- UX-Überarbeitung: Tagesansicht -->
+    <string name="tag_pause_label">Pause</string>
+    <string name="tag_pause_wert_auto">%1$s (%2$s auto.)</string>
+    <string name="tag_buchung_loeschen">Buchung löschen</string>
+    <string name="tag_keine_abwesenheit">Keine Abwesenheit</string>
+
+    <!-- UX-Überarbeitung: Sicherung -->
+    <string name="sich_noch_keine_lang">Noch keine Sicherung</string>
+    <string name="sich_verschluesselt_kurz">verschlüsselt</string>
+    <string name="sich_fehler_zeile">Letzter Fehler %1$s: %2$s</string>
+    <string name="sich_aktiv">Aktiv · %1$s</string>
+    <string name="sich_aktiv_kurz">Aktives Ziel</string>
+    <string name="sich_ordner_kurz">Auf dem Gerät oder über Google Drive, Nextcloud, OneDrive …</string>
+    <string name="sich_webdav_kurz">Direkt auf einen eigenen Server (nur https)</string>
+
+    <!-- UX-Überarbeitung: Export -->
+    <string name="exp_pdf">PDF</string>
+    <string name="exp_csv">CSV</string>
+    <string name="exp_arbeitszeit_titel">Arbeitszeiten und Abwesenheiten</string>
+    <string name="exp_arbeitszeit_jahr_hinweis">Jahr %1$d: alle Tage als Tabelle – für Excel oder LibreOffice.</string>
+    <string name="exp_arbeitszeit_monat_hinweis">Alle Tage dieses Monats als Tabelle.</string>
+    <!-- UX-Überarbeitung: Einrichtung -->
+    <string name="einr_schritt_von">Schritt %1$d/%2$d</string>
+    <string name="einr_zur_uebersicht">Zur Übersicht</string>
+    <string name="einr_aendern">Ändern</string>
+    <string name="einr_zusammenfassung_aendern">Bitte prüfen. Tippe auf einen Bereich, um ihn zu ändern.</string>
+    <string name="heute_erst_korrigieren">Erst Buchung vom %1$s beenden</string>
+</resources>

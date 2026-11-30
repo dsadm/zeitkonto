@@ -1,114 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Navigation -->
-    <string name="nav_heute">Heute</string>
-    <string name="nav_zeitkonto">Zeitkonto</string>
-    <string name="nav_urlaub">Urlaub</string>
-    <string name="nav_kalender">Kalender</string>
-    <string name="menue_einstellungen">Einstellungen</string>
-    <string name="menue_mehr">Weitere Optionen</string>
-    <string name="zurueck">Zurück</string>
+    <string name="nav_heute">Today</string>
+    <string name="nav_zeitkonto">Balance</string>
+    <string name="nav_urlaub">Vacation</string>
+    <string name="nav_kalender">Calendar</string>
+    <string name="menue_einstellungen">Settings</string>
+    <string name="menue_mehr">More options</string>
+    <string name="zurueck">Back</string>
 
-    <!-- Allgemein -->
-    <string name="speichern">Speichern</string>
-    <string name="abbrechen">Abbrechen</string>
-    <string name="loeschen">Löschen</string>
+    <!-- General -->
+    <string name="speichern">Save</string>
+    <string name="abbrechen">Cancel</string>
+    <string name="loeschen">Delete</string>
     <string name="ok">OK</string>
 
-    <!-- Heute -->
-    <string name="heute_ist_von_soll">von %1$s Soll</string>
-    <string name="heute_kommen">Kommen</string>
-    <string name="heute_pause">Pause</string>
-    <string name="heute_pause_beenden">Pause beenden</string>
-    <string name="heute_gehen">Gehen</string>
-    <string name="heute_pause_info">Pause %1$s, davon %2$s automatisch</string>
-    <string name="heute_pause_info_ohne_auto">Pause %1$s</string>
-    <string name="heute_homeoffice">Homeoffice</string>
-    <string name="heute_buchungen">Buchungen heute</string>
-    <string name="heute_keine_buchungen">Noch keine Buchungen</string>
-    <string name="heute_status_nicht_anwesend">Nicht eingestempelt</string>
-    <string name="heute_status_arbeitet">Eingestempelt</string>
-    <string name="heute_status_pause">In Pause</string>
-    <string name="heute_status_arbeitet_seit">Anwesend seit %1$s</string>
-    <string name="heute_status_pause_seit">Pause seit %1$s</string>
-    <string name="heute_freier_tag">Freier Tag</string>
-    <string name="heute_tagessaldo_label">Tagessaldo</string>
-    <string name="heute_soll_um_label">Soll erreicht um</string>
-    <string name="heute_soll_erreicht_kurz">✓ erreicht</string>
-    <string name="heute_buchung_geloescht">Buchung gelöscht</string>
-    <string name="heute_buchung_loeschen">Buchung löschen</string>
-    <string name="rueckgaengig">Rückgängig</string>
-    <string name="heute_feiertag">Feiertag: %1$s</string>
-    <string name="heute_abwesenheit_halb">%1$s (halber Tag)</string>
-    <string name="heute_warnung_hoechst">Mehr als %1$s Arbeitszeit heute</string>
-    <string name="heute_warnung_abwesenheit">Gearbeitet an einem Abwesenheitstag – die Zeit wird zusätzlich gutgeschrieben</string>
-    <string name="heute_vergessen">Offene Buchung vom %1$s – Ausstempeln vergessen?</string>
-    <string name="buchung_arbeit">Arbeit</string>
-    <string name="buchung_pause">Pause</string>
-    <string name="buchung_laeuft">läuft</string>
+    <!-- Today -->
+    <string name="heute_ist_von_soll">of %1$s target</string>
+    <string name="heute_kommen">Clock in</string>
+    <string name="heute_pause">Break</string>
+    <string name="heute_pause_beenden">End break</string>
+    <string name="heute_gehen">Clock out</string>
+    <string name="heute_pause_info">Break %1$s, %2$s of it automatic</string>
+    <string name="heute_pause_info_ohne_auto">Break %1$s</string>
+    <string name="heute_homeoffice">Home office</string>
+    <string name="heute_buchungen">Today\'s entries</string>
+    <string name="heute_keine_buchungen">No entries yet</string>
+    <string name="heute_status_nicht_anwesend">Not clocked in</string>
+    <string name="heute_status_arbeitet">Clocked in</string>
+    <string name="heute_status_pause">On break</string>
+    <string name="heute_status_arbeitet_seit">At work since %1$s</string>
+    <string name="heute_status_pause_seit">On break since %1$s</string>
+    <string name="heute_freier_tag">Day off</string>
+    <string name="heute_tagessaldo_label">Day balance</string>
+    <string name="heute_soll_um_label">Target reached at</string>
+    <string name="heute_soll_erreicht_kurz">✓ reached</string>
+    <string name="heute_buchung_geloescht">Entry deleted</string>
+    <string name="heute_buchung_loeschen">Delete entry</string>
+    <string name="rueckgaengig">Undo</string>
+    <string name="heute_feiertag">Public holiday: %1$s</string>
+    <string name="heute_abwesenheit_halb">%1$s (half day)</string>
+    <string name="heute_warnung_hoechst">More than %1$s of working time today</string>
+    <string name="heute_warnung_abwesenheit">Worked on an absence day – the time is credited in addition</string>
+    <string name="heute_vergessen">Open entry from %1$s – forgot to clock out?</string>
+    <string name="buchung_arbeit">Work</string>
+    <string name="buchung_pause">Break</string>
+    <string name="buchung_laeuft">running</string>
     <string name="buchung_zeitraum">%1$s – %2$s</string>
-    <string name="meldung_bereits_anwesend">Du bist bereits eingestempelt.</string>
-    <string name="meldung_nicht_anwesend">Du bist nicht eingestempelt.</string>
-    <string name="meldung_bereits_in_pause">Die Pause läuft bereits.</string>
-    <string name="meldung_keine_pause">Es läuft keine Pause.</string>
+    <string name="meldung_bereits_anwesend">You are already clocked in.</string>
+    <string name="meldung_nicht_anwesend">You are not clocked in.</string>
+    <string name="meldung_bereits_in_pause">The break is already running.</string>
+    <string name="meldung_keine_pause">No break is running.</string>
 
-    <!-- Zeitkonto -->
-    <string name="zk_saldo">Saldo</string>
-    <string name="zk_gleittage">≈ %1$s Gleittage</string>
-    <string name="zk_einheit">Std.</string>
-    <string name="zk_heute">%1$s heute</string>
-    <string name="zk_heute_null">heute ±0:00</string>
-    <string name="zk_ende_gestern">Ende gestern</string>
-    <string name="zk_nach_planung">Nach Planung</string>
-    <string name="zk_tage_verplant">%1$s Tage verplant</string>
-    <string name="zk_ein_tag_verplant">1 Tag verplant</string>
-    <string name="zk_obergrenze_kurz">Obergrenze %1$s</string>
-    <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
-    <string name="zk_wochen">Wochenübersicht</string>
-    <string name="zk_soll_ist">Soll %1$s · Ist %2$s</string>
-    <string name="zk_gleittag_planen">Gleittag planen</string>
-    <string name="zk_keine_wochen">Noch keine Daten seit dem Stichtag</string>
+    <!-- Time account -->
+    <string name="zk_saldo">Balance</string>
+    <string name="zk_gleittage">≈ %1$s flex days</string>
+    <string name="zk_einheit">h</string>
+    <string name="zk_heute">%1$s today</string>
+    <string name="zk_heute_null">today ±0:00</string>
+    <string name="zk_ende_gestern">End of yesterday</string>
+    <string name="zk_nach_planung">After planning</string>
+    <string name="zk_tage_verplant">%1$s days planned</string>
+    <string name="zk_ein_tag_verplant">1 day planned</string>
+    <string name="zk_obergrenze_kurz">Limit %1$s</string>
+    <string name="zk_obergrenze">Limit of %1$s exceeded</string>
+    <string name="zk_wochen">Weekly overview</string>
+    <string name="zk_soll_ist">Target %1$s · Actual %2$s</string>
+    <string name="zk_gleittag_planen">Plan flex day</string>
+    <string name="zk_keine_wochen">No data since the start date yet</string>
 
-    <!-- Urlaub -->
-    <string name="url_vorjahr">Vorjahr</string>
-    <string name="url_folgejahr">Folgejahr</string>
-    <string name="url_anspruch">Anspruch</string>
-    <string name="url_uebertrag">Übertrag</string>
-    <string name="url_verfallen">Verfallen</string>
-    <string name="url_genommen">Genommen</string>
-    <string name="url_geplant">Geplant</string>
-    <string name="url_rest">Resturlaub</string>
-    <string name="url_verfall_droht">%1$s Tage Übertrag verfallen am %2$s, wenn sie nicht vorher genommen werden.</string>
-    <string name="url_abwesenheiten">Abwesenheiten</string>
-    <string name="url_keine">Keine Abwesenheiten eingetragen</string>
-    <string name="url_eintragen">Abwesenheit eintragen</string>
-    <string name="url_urlaubstage">%1$s Urlaubstage</string>
-    <string name="url_loeschen_titel">Abwesenheit löschen?</string>
-    <string name="url_loeschen_text">%1$s, %2$s wird gelöscht.</string>
+    <!-- Vacation -->
+    <string name="url_vorjahr">Previous year</string>
+    <string name="url_folgejahr">Next year</string>
+    <string name="url_anspruch">Entitlement</string>
+    <string name="url_uebertrag">Carry-over</string>
+    <string name="url_verfallen">Expired</string>
+    <string name="url_genommen">Taken</string>
+    <string name="url_geplant">Planned</string>
+    <string name="url_rest">Remaining vacation</string>
+    <string name="url_verfall_droht">%1$s days of carry-over expire on %2$s unless taken before.</string>
+    <string name="url_abwesenheiten">Absences</string>
+    <string name="url_keine">No absences entered</string>
+    <string name="url_eintragen">Add absence</string>
+    <string name="url_urlaubstage">%1$s vacation days</string>
+    <string name="url_loeschen_titel">Delete absence?</string>
+    <string name="url_loeschen_text">%1$s, %2$s will be deleted.</string>
     <plurals name="tage">
-        <item quantity="one">%d Tag</item>
-        <item quantity="other">%d Tage</item>
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
 
-    <!-- Formular Abwesenheit -->
-    <string name="abw_titel_eintragen">Abwesenheit eintragen</string>
-    <string name="abw_titel_gleittag">Gleittag planen</string>
-    <string name="abw_art">Art</string>
-    <string name="abw_zeitraum">Zeitraum</string>
-    <string name="abw_zeitraum_waehlen">Zeitraum wählen</string>
-    <string name="abw_umfang">Umfang</string>
-    <string name="abw_stunden">Stunden (leer = Tagessoll)</string>
-    <string name="abw_notiz">Notiz</string>
-    <string name="abw_vorschau_urlaub">Verbraucht %1$s Urlaubstage</string>
-    <string name="abw_vorschau_saldo">Wirkung auf den Saldo: %1$s</string>
-    <string name="abw_hinweis_auslassen">Wochenenden, freie Tage und Feiertage werden ausgelassen.</string>
+    <!-- Absence form -->
+    <string name="abw_titel_eintragen">Add absence</string>
+    <string name="abw_titel_gleittag">Plan flex day</string>
+    <string name="abw_art">Type</string>
+    <string name="abw_zeitraum">Period</string>
+    <string name="abw_zeitraum_waehlen">Choose period</string>
+    <string name="abw_umfang">Extent</string>
+    <string name="abw_stunden">Hours (empty = daily target)</string>
+    <string name="abw_notiz">Note</string>
+    <string name="abw_vorschau_urlaub">Uses %1$s vacation days</string>
+    <string name="abw_vorschau_saldo">Effect on the balance: %1$s</string>
+    <string name="abw_hinweis_auslassen">Weekends, days off and public holidays are skipped.</string>
     <plurals name="abw_vorschau_tage">
-        <item quantity="one">%d Arbeitstag wird eingetragen</item>
-        <item quantity="other">%d Arbeitstage werden eingetragen</item>
+        <item quantity="one">%d working day will be added</item>
+        <item quantity="other">%d working days will be added</item>
     </plurals>
-    <string name="fehler_kein_zeitraum">Bitte einen Zeitraum wählen.</string>
-    <string name="fehler_ende_vor_beginn">Das Ende liegt vor dem Beginn.</string>
-    <string name="fehler_keine_arbeitstage">Der Zeitraum enthält keinen Arbeitstag.</string>
-    <string name="fehler_stunden">Stunden bitte als 7,5 oder 7:30 eingeben.</string>
+    <string name="fehler_kein_zeitraum">Please choose a period.</string>
+    <string name="fehler_ende_vor_beginn">The end is before the start.</string>
+    <string name="fehler_keine_arbeitstage">The period contains no working day.</string>
+    <string name="fehler_stunden">Please enter hours as 7.5 or 7:30.</string>
 
 </resources>

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
-import java.util.Locale
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
 import androidx.compose.ui.text.style.TextAlign
@@ -188,7 +187,7 @@ private fun KontoKarte(konto: UrlaubsKonto) {
     val farben = MaterialTheme.colorScheme
     Flaeche(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp)) {
-            Text(stringResource(R.string.url_rest).uppercase(Locale.GERMANY), style = AbschnittStil, color = farben.onSurfaceVariant)
+            Text(stringResource(R.string.url_rest).let(Formatierung::gross), style = AbschnittStil, color = farben.onSurfaceVariant)
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
                 Text(
                     Formatierung.tage(konto.rest),

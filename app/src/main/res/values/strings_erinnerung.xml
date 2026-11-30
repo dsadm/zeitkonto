@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Erinnerung „Heute noch keine Zeit erfasst“ -->
-    <string name="einst_eintrag_erinnerung">An fehlenden Eintrag erinnern</string>
-    <string name="einst_eintrag_erinnerung_hinweis">Abends an Arbeitstagen ohne Buchung oder Abwesenheit – 2 Stunden nach deinem üblichen Arbeitsende</string>
-    <string name="benachrichtigung_eintrag_titel">Heute noch keine Zeit erfasst</string>
-    <string name="benachrichtigung_eintrag_text">Für heute ist weder Arbeitszeit noch eine Abwesenheit eingetragen.</string>
+    <!-- Reminder "No time recorded today" -->
+    <string name="einst_eintrag_erinnerung">Remind me of missing entries</string>
+    <string name="einst_eintrag_erinnerung_hinweis">In the evening on working days without an entry or absence – 2 hours after your usual end of work</string>
+    <string name="benachrichtigung_eintrag_titel">No time recorded today</string>
+    <string name="benachrichtigung_eintrag_text">Neither working time nor an absence has been entered for today.</string>
 </resources>

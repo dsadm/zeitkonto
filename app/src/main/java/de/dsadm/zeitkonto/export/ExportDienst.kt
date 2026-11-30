@@ -10,6 +10,8 @@ import de.dsadm.zeitkonto.domain.export.Monatsabschluss
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import java.text.DecimalFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
@@ -17,18 +19,27 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** CSV-Hilfen: Semikolon-getrennt, Felder bei Bedarf in Anführungszeichen, UTF-8 mit BOM (Excel). */
+/**
+ * CSV-Hilfen, UTF-8 mit BOM (Excel). Trenn- und Dezimalzeichen folgen der Sprache wie bei Excel:
+ * mit Dezimalkomma (Deutsch) Semikolon und „7,50“, sonst Komma und „7.50“. Felder kommen bei
+ * Bedarf in Anführungszeichen.
+ */
 object Csv {
     private val BOM = Char(0xFEFF).toString()
 
-    fun feld(wert: String): String =
-        if (wert.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) "\"" + wert.replace("\"", "\"\"") + "\"" else wert
+    fun trenner(locale: Locale = Formatierung.locale): Char =
+        if (DecimalFormatSymbols(locale).decimalSeparator == ',') ';' else ','
 
-    fun dokument(zeilen: List<List<String>>): ByteArray =
-        (BOM + zeilen.joinToString("\r\n") { z -> z.joinToString(";") { feld(it) } } + "\r\n").toByteArray(Charsets.UTF_8)
+    fun feld(wert: String, trenner: Char = trenner()): String =
+        if (wert.any { it == trenner || it == '"' || it == '\n' || it == '\r' }) "\"" + wert.replace("\"", "\"\"") + "\"" else wert
 
-    /** Dezimalstunden mit Komma, z. B. 7,5. */
-    fun stunden(d: Duration): String = "%.2f".format(Locale.GERMANY, d.toMinutes() / 60.0)
+    fun dokument(zeilen: List<List<String>>): ByteArray {
+        val t = trenner()
+        return (BOM + zeilen.joinToString("\r\n") { z -> z.joinToString(t.toString()) { feld(it, t) } } + "\r\n").toByteArray(Charsets.UTF_8)
+    }
+
+    /** Dezimalstunden mit zwei Nachkommastellen, z. B. „7,50“ bzw. „7.50“. */
+    fun stunden(d: Duration): String = "%.2f".format(Formatierung.locale, d.toMinutes() / 60.0)
 }
 
 /**

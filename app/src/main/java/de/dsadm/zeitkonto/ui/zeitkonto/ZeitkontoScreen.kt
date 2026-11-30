@@ -57,7 +57,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.style.TextAlign
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
-import java.util.Locale
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
@@ -132,7 +131,7 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
             // Kopf: Bezeichnung links, Umrechnung in Gleittage als ruhige Pille rechts
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.zk_saldo).uppercase(Locale.GERMANY),
+                    stringResource(R.string.zk_saldo).let(Formatierung::gross),
                     style = AbschnittStil,
                     color = farben.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bundesländer -->
+    <string name="bl_baden_wuerttemberg">Baden-Württemberg</string>
+    <string name="bl_bayern">Bayern</string>
+    <string name="bl_berlin">Berlin</string>
+    <string name="bl_brandenburg">Brandenburg</string>
+    <string name="bl_bremen">Bremen</string>
+    <string name="bl_hamburg">Hamburg</string>
+    <string name="bl_hessen">Hessen</string>
+    <string name="bl_mecklenburg_vorpommern">Mecklenburg-Vorpommern</string>
+    <string name="bl_niedersachsen">Niedersachsen</string>
+    <string name="bl_nordrhein_westfalen">Nordrhein-Westfalen</string>
+    <string name="bl_rheinland_pfalz">Rheinland-Pfalz</string>
+    <string name="bl_saarland">Saarland</string>
+    <string name="bl_sachsen">Sachsen</string>
+    <string name="bl_sachsen_anhalt">Sachsen-Anhalt</string>
+    <string name="bl_schleswig_holstein">Schleswig-Holstein</string>
+    <string name="bl_thueringen">Thüringen</string>
+
+    <!-- Feiertage -->
+    <string name="ft_neujahr">Neujahr</string>
+    <string name="ft_heilige_drei_koenige">Heilige Drei Könige</string>
+    <string name="ft_frauentag">Internationaler Frauentag</string>
+    <string name="ft_karfreitag">Karfreitag</string>
+    <string name="ft_ostersonntag">Ostersonntag</string>
+    <string name="ft_ostermontag">Ostermontag</string>
+    <string name="ft_tag_der_arbeit">Tag der Arbeit</string>
+    <string name="ft_tag_der_befreiung">Tag der Befreiung</string>
+    <string name="ft_christi_himmelfahrt">Christi Himmelfahrt</string>
+    <string name="ft_pfingstsonntag">Pfingstsonntag</string>
+    <string name="ft_pfingstmontag">Pfingstmontag</string>
+    <string name="ft_fronleichnam">Fronleichnam</string>
+    <string name="ft_augsburger_friedensfest">Augsburger Friedensfest</string>
+    <string name="ft_mariae_himmelfahrt">Mariä Himmelfahrt</string>
+    <string name="ft_weltkindertag">Weltkindertag</string>
+    <string name="ft_tag_der_deutschen_einheit">Tag der Deutschen Einheit</string>
+    <string name="ft_reformationstag">Reformationstag</string>
+    <string name="ft_allerheiligen">Allerheiligen</string>
+    <string name="ft_buss_und_bettag">Buß- und Bettag</string>
+    <string name="ft_erster_weihnachtstag">1. Weihnachtstag</string>
+    <string name="ft_zweiter_weihnachtstag">2. Weihnachtstag</string>
+
+    <!-- Abwesenheiten -->
+    <string name="abw_urlaub">Urlaub</string>
+    <string name="abw_gleittag">Gleittag</string>
+    <string name="abw_krank">Krank</string>
+    <string name="abw_kind_krank">Kind krank</string>
+    <string name="abw_sonderurlaub">Sonderurlaub</string>
+    <string name="abw_dienstreise">Dienstreise</string>
+    <string name="abw_schulung">Schulung</string>
+    <string name="umfang_ganz">Ganzer Tag</string>
+    <string name="umfang_halb">Halber Tag</string>
+
+    <!-- Sondertage 24./31.12. -->
+    <string name="sondertag_halber_tag">Halber Tag</string>
+    <string name="sondertag_ganzer_tag">Ganzer Arbeitstag</string>
+    <string name="sondertag_frei">Frei</string>
+</resources>

@@ -60,8 +60,6 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.blaetternWischen
 
@@ -71,7 +69,6 @@ fun KalenderRoute(onTag: (LocalDate) -> Unit, viewModel: KalenderViewModel = hil
     KalenderScreen(state, onTag, viewModel::vorMonat, viewModel::naechsterMonat, viewModel::heute)
 }
 
-private val MONAT = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.GERMANY)
 
 @Composable
 fun KalenderScreen(
@@ -91,7 +88,7 @@ fun KalenderScreen(
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.kal_vormonat))
             }
             Text(
-                state.monat.format(MONAT).replaceFirstChar { it.uppercase() },
+                Formatierung.monat(state.monat),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f).testTag("monat"),
             )
@@ -137,7 +134,7 @@ fun KalenderScreen(
         Flaeche(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp)) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp)) {
                 Text(
-                    stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).uppercase(Locale.GERMANY),
+                    stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).let(Formatierung::gross),
                     style = AbschnittStil,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sicherung -->
+    <string name="sich_abschnitt_ziel">Sicherungsziel</string>
+    <string name="sich_abschnitt_automatisch">Automatik und Verschlüsselung</string>
+    <string name="sich_abschnitt_android">Android-Sicherung</string>
+    <string name="sich_kein_ziel">Kein Sicherungsziel eingerichtet</string>
+    <string name="sich_ziel_ordner">Ordner: %1$s</string>
+    <string name="sich_ziel_webdav">WebDAV: %1$s</string>
+    <string name="sich_ordner_waehlen">Ordner wählen</string>
+    <string name="sich_webdav">WebDAV</string>
+    <string name="sich_ziel_entfernen">Ziel entfernen</string>
+    <string name="sich_ziel_entfernen_text">Das Sicherungsziel wird entfernt. Bereits gesicherte Dateien bleiben dort erhalten.</string>
+    <string name="sich_automatisch">Automatisch sichern</string>
+    <string name="sich_automatisch_hinweis">Täglich und nach Änderungen, nur wenn sich etwas geändert hat</string>
+    <string name="sich_versionen">Aufbewahrte Versionen</string>
+    <plurals name="sich_versionen_wert">
+        <item quantity="one">%d Sicherung dieses Geräts</item>
+        <item quantity="other">%d Sicherungen dieses Geräts</item>
+    </plurals>
+    <string name="sich_fehler_versionen">Bitte eine Zahl zwischen 1 und 999 eingeben.</string>
+    <string name="sich_verschluesseln">Mit Passwort verschlüsseln</string>
+    <string name="sich_verschluesseln_hinweis">AES-256-GCM; das Passwort wird nicht gespeichert</string>
+    <string name="sich_passwort_hinweis">Aus dem Passwort wird ein Schlüssel abgeleitet und geschützt im Android Keystore abgelegt, damit automatische Sicherungen verschlüsselt werden können. Das Passwort selbst wird nicht gespeichert. Ohne Passwort lässt sich eine Sicherung auf einem anderen Gerät nicht wiederherstellen.</string>
+    <string name="sich_passwort">Passwort</string>
+    <string name="sich_passwort_wiederholen">Passwort wiederholen</string>
+    <string name="sich_fehler_passwort_kurz">Mindestens 8 Zeichen.</string>
+    <string name="sich_fehler_passwort_ungleich">Die Passwörter stimmen nicht überein.</string>
+    <string name="sich_letzte">Letzte erfolgreiche Sicherung</string>
+    <string name="sich_jetzt">Jetzt sichern</string>
+    <string name="sich_wiederherstellen">Wiederherstellen</string>
+    <string name="sich_android_backup">Android Auto Backup</string>
+    <string name="sich_android_backup_hinweis">Datenbank zusätzlich in die Android-Gerätesicherung aufnehmen. Der eigene Sicherungsweg oben ist der verlässliche.</string>
+    <string name="sich_meldung_gesichert">Gesichert: %1$s</string>
+    <string name="sich_meldung_unveraendert">Keine Änderungen seit der letzten Sicherung.</string>
+    <string name="sich_meldung_wiederhergestellt">Wiederherstellung abgeschlossen.</string>
+    <string name="sich_meldung_verschluesselt">Verschlüsselung eingerichtet. Neue Sicherungen werden verschlüsselt.</string>
+    <string name="sich_webdav_url">URL des Ordners</string>
+    <string name="sich_webdav_url_hinweis">z. B. https://nas.local:5006/home/zeitkonto</string>
+    <string name="sich_webdav_benutzer">Benutzer</string>
+    <string name="sich_webdav_passwort">Passwort</string>
+    <string name="sich_webdav_keystore">Die Zugangsdaten werden mit dem Android Keystore verschlüsselt gespeichert.</string>
+    <string name="sich_webdav_test">Verbindung wird geprüft …</string>
+    <string name="sich_webdav_speichern">Prüfen und speichern</string>
+    <string name="sich_fehler_url">Die Adresse muss mit https:// beginnen – unverschlüsselte Verbindungen sind nicht erlaubt.</string>
+    <string name="sich_fehler_unsicher">Nur verschlüsselte Verbindungen (https://) sind erlaubt. Bitte die WebDAV-Adresse ändern.</string>
+    <string name="sich_fehler_zu_gross">Die Datei ist zu groß</string>
+    <string name="sich_vorschau_titel">Sicherung wiederherstellen?</string>
+    <string name="sich_vorschau_erstellt">Erstellt am %1$s auf %2$s</string>
+    <plurals name="sich_vorschau_buchungen">
+        <item quantity="one">%d Buchung</item>
+        <item quantity="other">%d Buchungen</item>
+    </plurals>
+    <plurals name="sich_vorschau_abwesenheiten">
+        <item quantity="one">%d Abwesenheit</item>
+        <item quantity="other">%d Abwesenheiten</item>
+    </plurals>
+    <string name="sich_vorschau_zeitraum">Zeitraum: %1$s</string>
+    <string name="sich_vorschau_version">App-Version %1$s · Schema %2$d</string>
+    <string name="sich_vorschau_warnung">Alle aktuellen Daten werden ersetzt. Vorher wird automatisch eine Sicherheitskopie des aktuellen Stands erstellt.</string>
+    <string name="sich_passwort_noetig">Diese Sicherung ist verschlüsselt. Bitte das Passwort eingeben.</string>
+    <string name="sich_fehler_falsches_passwort">Passwort falsch oder Datei beschädigt.</string>
+    <string name="sich_fehler_neuere_version">Diese Sicherung stammt von einer neueren App-Version. Bitte die App aktualisieren.</string>
+    <string name="sich_fehler_unlesbar">Die Datei ist keine gültige Zeitkonto-Sicherung.</string>
+    <string name="sich_keine_backups">Keine Sicherungen gefunden.</string>
+    <string name="sich_quelle_lokal">Sicherheitskopie auf dem Gerät</string>
+    <string name="sich_quelle_ziel">Sicherungsziel</string>
+    <string name="sich_fehler_kein_zugriff">Kein Zugriff auf den Sicherungsordner – bitte erneut wählen.</string>
+    <string name="sich_fehler_nicht_erreichbar">Server nicht erreichbar.</string>
+    <string name="sich_fehler_anmeldung">Anmeldung abgelehnt – Benutzer oder Passwort prüfen.</string>
+    <string name="sich_fehler_server">Fehler vom WebDAV-Server.</string>
+    <string name="sich_fehler_datei">Datei konnte nicht gelesen oder geschrieben werden.</string>
+    <string name="sich_fehler_webdav_passwort">WebDAV-Passwort nicht verfügbar – bitte erneut eingeben.</string>
+    <string name="sich_fehler_schluessel">Backup-Schlüssel nicht verfügbar – bitte Verschlüsselung neu einrichten.</string>
+    <string name="sich_fehler_unbekannt">Unbekannter Fehler.</string>
+
+    <!-- Export -->
+    <string name="exp_homeoffice_titel">Homeoffice-Tage</string>
+    <string name="exp_homeoffice_hinweis">Liste aller Tage mit Homeoffice-Kennzeichen, z. B. für die Steuererklärung.</string>
+    <string name="exp_zeitraum_hinweis">Arbeitszeit-Exporte enthalten die Tage ab dem Stichtag bis heute. CSV-Dateien sind für Excel und LibreOffice vorbereitet (Semikolon, UTF-8).</string>
+    <string name="exp_fertig">Export gespeichert.</string>
+    <string name="exp_fehler">Export fehlgeschlagen.</string>
+    <string name="exp_spalte_datum">Datum</string>
+    <string name="exp_spalte_wochentag">Wochentag</string>
+    <string name="exp_spalte_arbeitszeit">Arbeitszeit</string>
+    <string name="exp_spalte_stunden">Stunden (dezimal)</string>
+    <string name="exp_spalte_hinweis">Hinweis</string>
+    <string name="exp_spalte_soll">Soll</string>
+    <string name="exp_spalte_ist">Ist</string>
+    <string name="exp_spalte_saldo">Saldo</string>
+    <string name="exp_spalte_beginn">Beginn</string>
+    <string name="exp_spalte_ende">Ende</string>
+    <string name="exp_spalte_pause">Pause</string>
+    <string name="exp_spalte_abwesenheit">Abwesenheit</string>
+    <string name="exp_spalte_umfang">Umfang</string>
+    <string name="exp_spalte_feiertag">Feiertag</string>
+    <string name="exp_spalte_homeoffice">Homeoffice</string>
+    <string name="exp_spalte_notiz">Notiz</string>
+    <string name="exp_ja">ja</string>
+    <string name="exp_summe">Summe</string>
+    <string name="exp_summe_homeoffice">Homeoffice-Tage %1$d</string>
+    <string name="exp_pdf_titel">Homeoffice-Tage %1$d</string>
+    <string name="exp_pdf_erstellt">Erstellt am %1$s mit Zeitkonto</string>
+    <!-- Import aus WorkingHours -->
+    <string name="imp_abschnitt">Daten übernehmen</string>
+    <string name="imp_hinweis">Arbeitszeiten aus dem JSON-Export der App WorkingHours ergänzen. Vorhandene Daten bleiben erhalten.</string>
+    <string name="imp_workinghours">Aus WorkingHours importieren</string>
+    <string name="imp_importieren">Importieren</string>
+    <string name="imp_unlesbar">Die Datei ist kein lesbarer WorkingHours-Export.</string>
+    <plurals name="imp_neu">
+        <item quantity="one">%d Buchung wird übernommen</item>
+        <item quantity="other">%d Buchungen werden übernommen</item>
+    </plurals>
+    <plurals name="imp_vorhanden">
+        <item quantity="one">%d Buchung ist bereits vorhanden und wird übersprungen.</item>
+        <item quantity="other">%d Buchungen sind bereits vorhanden und werden übersprungen.</item>
+    </plurals>
+    <plurals name="imp_ueberschneidung">
+        <item quantity="one">An %1$d Tag überschneidet sich eine Buchung mit einer vorhandenen und wird übersprungen: %2$s</item>
+        <item quantity="other">An %1$d Tagen überschneiden sich Buchungen mit vorhandenen und werden übersprungen: %2$s</item>
+    </plurals>
+    <plurals name="imp_ungueltig">
+        <item quantity="one">%d Eintrag ist ungültig und wird übersprungen.</item>
+        <item quantity="other">%d Einträge sind ungültig und werden übersprungen.</item>
+    </plurals>
+    <plurals name="imp_mitternacht">
+        <item quantity="one">%d Buchung endet erst am Folgetag (über Mitternacht).</item>
+        <item quantity="other">%d Buchungen enden erst am Folgetag (über Mitternacht).</item>
+    </plurals>
+    <plurals name="imp_vor_stichtag">
+        <item quantity="one">%1$d Buchung liegt vor dem Stichtag %2$s. Sie wird gespeichert, zählt aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
+        <item quantity="other">%1$d Buchungen liegen vor dem Stichtag %2$s. Sie werden gespeichert, zählen aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
+    </plurals>
+    <string name="imp_hinweis_abwesenheit">Urlaub, Krankheit und andere Abwesenheiten sind im Export nicht enthalten – bitte im Kalender nachtragen. Pausen werden nach den Pauseneinstellungen abgezogen.</string>
+    <string name="imp_hinweis_kopie">Vor dem Import wird automatisch eine Sicherheitskopie des aktuellen Stands erstellt.</string>
+    <plurals name="imp_meldung">
+        <item quantity="one">%d Buchung importiert.</item>
+        <item quantity="other">%d Buchungen importiert.</item>
+    </plurals>
+</resources>

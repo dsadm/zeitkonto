@@ -1,155 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Heute -->
-    <string name="heute_korrigieren">Korrigieren</string>
+    <!-- Today -->
+    <string name="heute_korrigieren">Correct</string>
 
-    <!-- Fehler (allgemein) -->
-    <string name="fehler_tage">Bitte eine Zahl ≥ 0 eingeben, z. B. 2,5.</string>
-    <string name="fehler_saldo">Bitte als 12:30, -3:15 oder 7,5 eingeben.</string>
-    <string name="fehler_zahl">Bitte eine ganze Zahl zwischen 0 und 365 eingeben.</string>
-    <string name="fehler_keine_arbeitstage_gewaehlt">Bitte mindestens einen Arbeitstag wählen.</string>
-    <string name="fehler_eintrittsdatum">Bitte ein Eintrittsdatum im Einstiegsjahr wählen.</string>
-    <string name="fehler_modell">Bitte Arbeitstage und gültige Stunden angeben.</string>
-    <string name="fehler_modell_datum">Für dieses Datum gibt es bereits ein Arbeitszeitmodell.</string>
-    <string name="fehler_pausenstufen">Schwellen als 6:00, Pausen in Minuten; die zweite Stufe muss höher liegen.</string>
-    <string name="fehler_ende_fehlt">Bitte ein Ende angeben – offen lassen geht nur heute.</string>
-    <string name="fehler_ende_gleich">Ende und Beginn dürfen nicht gleich sein.</string>
-    <string name="fehler_bereits_offen">Es gibt bereits eine offene Arbeitsbuchung.</string>
-    <string name="fehler_ende_zukunft">Das Ende darf nicht in der Zukunft liegen.</string>
+    <!-- Errors (general) -->
+    <string name="fehler_tage">Please enter a number ≥ 0, e.g. 2.5.</string>
+    <string name="fehler_saldo">Please enter as 12:30, -3:15 or 7.5.</string>
+    <string name="fehler_zahl">Please enter a whole number between 0 and 365.</string>
+    <string name="fehler_keine_arbeitstage_gewaehlt">Please choose at least one working day.</string>
+    <string name="fehler_eintrittsdatum">Please choose a joining date in the starting year.</string>
+    <string name="fehler_modell">Please enter working days and valid hours.</string>
+    <string name="fehler_modell_datum">There is already a work schedule for this date.</string>
+    <string name="fehler_pausenstufen">Thresholds as 6:00, breaks in minutes; the second level must be higher.</string>
+    <string name="fehler_ende_fehlt">Please enter an end – leaving it open only works for today.</string>
+    <string name="fehler_ende_gleich">End and start must not be the same.</string>
+    <string name="fehler_bereits_offen">There is already an open work entry.</string>
+    <string name="fehler_ende_zukunft">The end must not be in the future.</string>
 
-    <!-- Einrichtungsassistent -->
-    <string name="einr_titel">Einrichtung</string>
-    <string name="einr_weiter">Weiter</string>
-    <string name="einr_fertig">Fertig</string>
-    <string name="einr_willkommen_titel">Willkommen bei Zeitkonto</string>
-    <string name="einr_willkommen_text">In wenigen Schritten richtest du Arbeitszeit, Bundesland, Urlaub und Startsaldo ein. Alles lässt sich später in den Einstellungen ändern.</string>
-    <string name="einr_arbeitszeit_titel">Arbeitszeit</string>
-    <string name="einr_arbeitstage">Arbeitstage</string>
-    <string name="einr_individuell">Stunden je Tag individuell</string>
-    <string name="einr_wochenstunden">Wochenstunden</string>
-    <string name="einr_verteilung">%1$s = %2$s pro Woche</string>
-    <string name="einr_bundesland_titel">Bundesland</string>
-    <string name="einr_bundesland_text">Die gesetzlichen Feiertage werden für dieses Bundesland berechnet.</string>
-    <string name="einr_urlaub_titel">Urlaub</string>
-    <string name="einr_urlaubsanspruch">Urlaubsanspruch pro Jahr</string>
-    <string name="einr_urlaubsanspruch_hinweis">In Arbeitstagen (bezogen auf deine Arbeitstage, nicht auf Kalendertage).</string>
-    <string name="einr_eintritt">Eintritt im Jahr %1$d</string>
-    <string name="einr_eintritt_hinweis">Der Anspruch wird dann anteilig berechnet (1/12 je vollem Monat).</string>
-    <string name="einr_eintrittsdatum_waehlen">Eintrittsdatum wählen</string>
-    <string name="einr_anspruch_anteilig">Anspruch %2$d: %1$s Tage</string>
-    <string name="einr_uebertrag">Resturlaub aus dem Vorjahr</string>
-    <string name="einr_bereits_genommen">Bereits genommen</string>
-    <string name="einr_bereits_genommen_hinweis">Urlaub, der in diesem Jahr vor dem Stichtag schon genommen wurde.</string>
-    <string name="einr_zeitkonto_titel">Zeitkonto</string>
-    <string name="einr_stichtag_text">Ab dem Stichtag wird gerechnet. Der Startsaldo ist der Stand deines Zeitkontos zu Beginn dieses Tages.</string>
-    <string name="einr_stichtag">Stichtag: %1$s</string>
-    <string name="einr_stichtag_kurz">Stichtag</string>
-    <string name="einr_startsaldo">Startsaldo</string>
-    <string name="einr_startsaldo_hinweis">z. B. 12:30 oder -3:15</string>
-    <string name="einr_zusammenfassung_titel">Zusammenfassung</string>
-    <string name="einr_zusammenfassung_hinweis">Für die Erinnerung „Ausstempeln vergessen?“ fragt die App nach der Erlaubnis für Benachrichtigungen.</string>
-    <string name="einr_fehler_vorhanden">Bitte die markierten Angaben in den vorherigen Schritten prüfen.</string>
+    <!-- Setup wizard -->
+    <string name="einr_titel">Setup</string>
+    <string name="einr_weiter">Next</string>
+    <string name="einr_fertig">Done</string>
+    <string name="einr_willkommen_titel">Welcome to Zeitkonto</string>
+    <string name="einr_willkommen_text">In a few steps you set up working hours, federal state, vacation and opening balance. You can change everything later in the settings.</string>
+    <string name="einr_arbeitszeit_titel">Working hours</string>
+    <string name="einr_arbeitstage">Working days</string>
+    <string name="einr_individuell">Individual hours per day</string>
+    <string name="einr_wochenstunden">Weekly hours</string>
+    <string name="einr_verteilung">%1$s = %2$s per week</string>
+    <string name="einr_bundesland_titel">Federal state</string>
+    <string name="einr_bundesland_text">Public holidays are calculated for this federal state.</string>
+    <string name="einr_urlaub_titel">Vacation</string>
+    <string name="einr_urlaubsanspruch">Vacation entitlement per year</string>
+    <string name="einr_urlaubsanspruch_hinweis">In working days (based on your working days, not calendar days).</string>
+    <string name="einr_eintritt">Joined in %1$d</string>
+    <string name="einr_eintritt_hinweis">The entitlement is then calculated pro rata (1/12 per full month).</string>
+    <string name="einr_eintrittsdatum_waehlen">Choose joining date</string>
+    <string name="einr_anspruch_anteilig">Entitlement %2$d: %1$s days</string>
+    <string name="einr_uebertrag">Remaining vacation from last year</string>
+    <string name="einr_bereits_genommen">Already taken</string>
+    <string name="einr_bereits_genommen_hinweis">Vacation already taken this year before the start date.</string>
+    <string name="einr_zeitkonto_titel">Time account</string>
+    <string name="einr_stichtag_text">Calculation starts on the start date. The opening balance is the state of your time account at the beginning of that day.</string>
+    <string name="einr_stichtag">Start date: %1$s</string>
+    <string name="einr_stichtag_kurz">Start date</string>
+    <string name="einr_startsaldo">Opening balance</string>
+    <string name="einr_startsaldo_hinweis">e.g. 12:30 or -3:15</string>
+    <string name="einr_zusammenfassung_titel">Summary</string>
+    <string name="einr_zusammenfassung_hinweis">For the “Forgot to clock out?” reminder, the app asks for permission to send notifications.</string>
+    <string name="einr_fehler_vorhanden">Please check the highlighted entries in the previous steps.</string>
 
-    <!-- Einstellungen -->
-    <string name="einst_abschnitt_arbeitszeit">Arbeitszeit</string>
-    <string name="einst_abschnitt_feiertage">Feiertage</string>
-    <string name="einst_abschnitt_zeitkonto">Zeitkonto</string>
-    <string name="einst_abschnitt_urlaub">Urlaub</string>
-    <string name="einst_modell_ab">Gültig ab %1$s</string>
-    <string name="einst_modell_neu">Neues Arbeitszeitmodell</string>
-    <string name="einst_modell_gueltig_ab">Gültig ab %1$s</string>
-    <string name="einst_modell_hinweis">Ein neues Modell gilt ab dem gewählten Datum. Frühere Tage werden weiter mit dem alten Modell berechnet.</string>
-    <string name="einst_pausenautomatik">Pausen automatisch abziehen</string>
-    <string name="einst_pausenautomatik_hinweis">Nach ArbZG, wenn zu wenig Pause gestempelt ist</string>
-    <string name="einst_pausenstufen">Pausenregel</string>
-    <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Default: 6:00 / 30, 9:00 / 45).</string>
-    <string name="einst_stufe_ab">mehr als</string>
-    <string name="einst_stufe_minuten">Minuten</string>
-    <string name="einst_max_arbeitszeit">Warnung ab Arbeitszeit pro Tag</string>
-    <string name="einst_bundesland">Bundesland</string>
-    <string name="einst_sondertag">24.12. und 31.12.</string>
-    <string name="einst_mariae_himmelfahrt">Mariä Himmelfahrt (15.08.)</string>
-    <string name="einst_mariae_himmelfahrt_hinweis">Gilt in Gemeinden mit überwiegend katholischer Bevölkerung</string>
-    <string name="einst_augsburg">Augsburger Friedensfest (08.08.)</string>
-    <string name="einst_augsburg_hinweis">Nur im Stadtgebiet Augsburg</string>
-    <string name="einst_fronleichnam">Fronleichnam</string>
-    <string name="einst_fronleichnam_hinweis">Nur in einzelnen Gemeinden</string>
-    <string name="einst_stichtag">Stichtag</string>
-    <string name="einst_obergrenze">Obergrenze Zeitkonto</string>
-    <string name="einst_obergrenze_hinweis">Nur Warnung, keine Kappung. Leer lassen = aus.</string>
-    <string name="einst_aus">Aus</string>
-    <string name="einst_eintritt">Eintrittsdatum</string>
-    <string name="einst_eintritt_entfernen">Eintrittsdatum entfernen</string>
-    <string name="einst_verfall">Resturlaub verfällt am</string>
-    <string name="einst_verfall_wert">%1$02d.%2$02d. des Folgejahres</string>
-    <string name="einst_vorlauf">Hinweis vor dem Verfall</string>
+    <!-- Settings -->
+    <string name="einst_abschnitt_arbeitszeit">Working hours</string>
+    <string name="einst_abschnitt_feiertage">Public holidays</string>
+    <string name="einst_abschnitt_zeitkonto">Time account</string>
+    <string name="einst_abschnitt_urlaub">Vacation</string>
+    <string name="einst_modell_ab">Valid from %1$s</string>
+    <string name="einst_modell_neu">New work schedule</string>
+    <string name="einst_modell_gueltig_ab">Valid from %1$s</string>
+    <string name="einst_modell_hinweis">A new schedule applies from the chosen date. Earlier days are still calculated with the old schedule.</string>
+    <string name="einst_pausenautomatik">Deduct breaks automatically</string>
+    <string name="einst_pausenautomatik_hinweis">According to the German Working Hours Act (ArbZG) if too little break was clocked</string>
+    <string name="einst_pausenstufen">Break rule</string>
+    <string name="einst_pausenstufen_hinweis">With more than … hours of work at least … minutes of break (default: 6:00 / 30, 9:00 / 45).</string>
+    <string name="einst_stufe_ab">more than</string>
+    <string name="einst_stufe_minuten">Minutes</string>
+    <string name="einst_max_arbeitszeit">Warning from working time per day</string>
+    <string name="einst_bundesland">Federal state</string>
+    <string name="einst_sondertag">Dec 24 and Dec 31</string>
+    <string name="einst_mariae_himmelfahrt">Assumption Day (Aug 15)</string>
+    <string name="einst_mariae_himmelfahrt_hinweis">Applies in municipalities with a predominantly Catholic population</string>
+    <string name="einst_augsburg">Augsburg Peace Festival (Aug 8)</string>
+    <string name="einst_augsburg_hinweis">Only within the city of Augsburg</string>
+    <string name="einst_fronleichnam">Corpus Christi</string>
+    <string name="einst_fronleichnam_hinweis">Only in some municipalities</string>
+    <string name="einst_stichtag">Start date</string>
+    <string name="einst_obergrenze">Time account limit</string>
+    <string name="einst_obergrenze_hinweis">Warning only, no capping. Leave empty = off.</string>
+    <string name="einst_aus">Off</string>
+    <string name="einst_eintritt">Joining date</string>
+    <string name="einst_eintritt_entfernen">Remove joining date</string>
+    <string name="einst_verfall">Remaining vacation expires on</string>
+    <string name="einst_verfall_wert">%1$s of the following year</string>
+    <string name="einst_vorlauf">Notice before expiry</string>
     <plurals name="einst_vorlauf_wert">
-        <item quantity="one">%d Tag vorher</item>
-        <item quantity="other">%d Tage vorher</item>
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
     </plurals>
-    <string name="einst_leer_berechnet">Leer lassen = automatisch berechnen.</string>
-    <string name="einst_jahr_anspruch">Anspruch %1$d</string>
-    <string name="einst_jahr_uebertrag">Übertrag in %1$d</string>
-    <string name="einst_jahr_genommen">Bereits genommen %1$d</string>
-    <string name="einst_erinnerung">„Ausstempeln vergessen?“</string>
-    <string name="einst_erinnerung_hinweis">Benachrichtigung, wenn abends noch eingestempelt ist</string>
-    <string name="einst_erinnerung_uhrzeit">Uhrzeit der Erinnerung</string>
-    <string name="einst_sicherung">Sicherung und Wiederherstellung</string>
-    <string name="einst_sicherung_hinweis">Ordner oder WebDAV, automatisch, verschlüsselt</string>
+    <string name="einst_leer_berechnet">Leave empty = calculate automatically.</string>
+    <string name="einst_jahr_anspruch">Entitlement %1$d</string>
+    <string name="einst_jahr_uebertrag">Carry-over into %1$d</string>
+    <string name="einst_jahr_genommen">Already taken %1$d</string>
+    <string name="einst_erinnerung">“Forgot to clock out?”</string>
+    <string name="einst_erinnerung_hinweis">Notification if you are still clocked in late in the day</string>
+    <string name="einst_erinnerung_uhrzeit">Reminder time</string>
+    <string name="einst_sicherung">Backup and restore</string>
+    <string name="einst_sicherung_hinweis">Folder or WebDAV, automatic, encrypted</string>
     <string name="einst_export">Export</string>
-    <string name="einst_export_hinweis">Homeoffice-Tage (CSV/PDF), Arbeitszeiten (CSV)</string>
+    <string name="einst_export_hinweis">Home office days (CSV/PDF), working hours (CSV)</string>
 
-    <!-- Über -->
+    <!-- About -->
     <string name="ueber_version">Zeitkonto %1$s</string>
-    <string name="ueber_hinweis_privat">Zeitkonto ist eine private Aufzeichnung und ersetzt keine offizielle Zeiterfassung des Arbeitgebers.</string>
-    <string name="ueber_datenschutz">Alle Daten bleiben auf diesem Gerät. Keine Cloud-Dienste, keine Tracker, kein Analytics. Sicherungen gehen nur an Ziele, die du selbst wählst.</string>
+    <string name="ueber_hinweis_privat">Zeitkonto is a private record and does not replace your employer\'s official time recording.</string>
+    <string name="ueber_datenschutz">All data stays on this device. No cloud services, no trackers, no analytics. Backups only go to destinations you choose yourself.</string>
 
-    <!-- Kalender -->
-    <string name="kal_vormonat">Vormonat</string>
-    <string name="kal_folgemonat">Folgemonat</string>
-    <string name="kal_monatssumme">Monat (bis heute)</string>
-    <string name="kal_feiertage">Feiertage</string>
-    <string name="kal_legende_offen">● = offene Buchung</string>
-    <string name="abw_kurz_urlaub">U</string>
-    <string name="abw_kurz_gleittag">G</string>
-    <string name="abw_kurz_krank">K</string>
-    <string name="abw_kurz_kind_krank">KK</string>
-    <string name="abw_kurz_sonderurlaub">S</string>
-    <string name="abw_kurz_dienstreise">D</string>
-    <string name="abw_kurz_schulung">Sch</string>
+    <!-- Calendar -->
+    <string name="kal_vormonat">Previous month</string>
+    <string name="kal_folgemonat">Next month</string>
+    <string name="kal_monatssumme">Month (to date)</string>
+    <string name="kal_feiertage">Public holidays</string>
+    <string name="kal_legende_offen">● = open entry</string>
+    <string name="abw_kurz_urlaub">V</string>
+    <string name="abw_kurz_gleittag">F</string>
+    <string name="abw_kurz_krank">S</string>
+    <string name="abw_kurz_kind_krank">CS</string>
+    <string name="abw_kurz_sonderurlaub">SL</string>
+    <string name="abw_kurz_dienstreise">B</string>
+    <string name="abw_kurz_schulung">T</string>
 
-    <!-- Tag -->
-    <string name="tag_buchungen">Buchungen</string>
-    <string name="tag_offen">offen</string>
-    <string name="tag_vor_stichtag">Dieser Tag liegt vor dem Stichtag und wird nicht berechnet.</string>
-    <string name="tag_warnung_hoechst">Höchstarbeitszeit überschritten</string>
-    <string name="tag_warnung_offen">Eine Buchung ist noch offen – bitte ein Ende eintragen.</string>
-    <string name="tag_abwesenheit_neu">Eintragen</string>
-    <string name="tag_nicht_gewertet">nicht gewertet (Vorrang)</string>
-    <string name="tag_loeschen_titel">Eintrag löschen?</string>
-    <string name="tag_loeschen_text">Der Eintrag wird gelöscht.</string>
-    <string name="tag_neue_arbeit">Arbeitszeit eintragen</string>
-    <string name="tag_neue_pause">Pause eintragen</string>
-    <string name="tag_buchung_bearbeiten">Buchung bearbeiten</string>
-    <string name="tag_beginn">Beginn: %1$s</string>
-    <string name="tag_ende">Ende: %1$s</string>
-    <string name="tag_beginn_titel">Beginn</string>
-    <string name="tag_ende_titel">Ende</string>
-    <string name="tag_folgetag">(Folgetag)</string>
-    <string name="tag_offen_lassen">Offen lassen (noch eingestempelt)</string>
-    <string name="tag_hinweis_mitternacht">Das Ende liegt am Folgetag; die Buchung zählt zum Tag ihres Beginns.</string>
+    <!-- Day -->
+    <string name="tag_buchungen">Entries</string>
+    <string name="tag_offen">open</string>
+    <string name="tag_vor_stichtag">This day is before the start date and is not calculated.</string>
+    <string name="tag_warnung_hoechst">Maximum working time exceeded</string>
+    <string name="tag_warnung_offen">An entry is still open – please enter an end.</string>
+    <string name="tag_abwesenheit_neu">Add</string>
+    <string name="tag_nicht_gewertet">not counted (precedence)</string>
+    <string name="tag_loeschen_titel">Delete entry?</string>
+    <string name="tag_loeschen_text">The entry will be deleted.</string>
+    <string name="tag_neue_arbeit">Add working time</string>
+    <string name="tag_neue_pause">Add break</string>
+    <string name="tag_buchung_bearbeiten">Edit entry</string>
+    <string name="tag_beginn">Start: %1$s</string>
+    <string name="tag_ende">End: %1$s</string>
+    <string name="tag_beginn_titel">Start</string>
+    <string name="tag_ende_titel">End</string>
+    <string name="tag_folgetag">(next day)</string>
+    <string name="tag_offen_lassen">Leave open (still clocked in)</string>
+    <string name="tag_hinweis_mitternacht">The end is on the next day; the entry counts towards the day it started.</string>
 
-    <!-- Ausstempeln vergessen -->
-    <string name="vergessen_titel">Ausstempeln vergessen?</string>
-    <string name="vergessen_text">Am %1$s bist du seit %2$s eingestempelt.</string>
-    <string name="vergessen_vorschlag">Vorschlag: Ende, an dem das Tagessoll erreicht war (%1$s).</string>
-    <string name="vergessen_uebernehmen">Ende %1$s</string>
-    <string name="vergessen_andere_uhrzeit">Andere Uhrzeit …</string>
-    <string name="vergessen_spaeter">Später</string>
+    <!-- Forgot to clock out -->
+    <string name="vergessen_titel">Forgot to clock out?</string>
+    <string name="vergessen_text">On %1$s you have been clocked in since %2$s.</string>
+    <string name="vergessen_vorschlag">Suggestion: the end at which the daily target was reached (%1$s).</string>
+    <string name="vergessen_uebernehmen">End %1$s</string>
+    <string name="vergessen_andere_uhrzeit">Other time …</string>
+    <string name="vergessen_spaeter">Later</string>
 
-    <!-- Benachrichtigung -->
-    <string name="benachrichtigung_kanal_erinnerung">Erinnerungen</string>
-    <string name="benachrichtigung_kanal_erinnerung_beschreibung">Hinweis, wenn noch eingestempelt oder an einem Arbeitstag nichts eingetragen ist</string>
-    <string name="benachrichtigung_vergessen_titel">Ausstempeln vergessen?</string>
-    <string name="benachrichtigung_vergessen_text">Du bist noch eingestempelt. Tippen, um das Ende einzutragen.</string>
+    <!-- Notifications -->
+    <string name="benachrichtigung_kanal_erinnerung">Reminders</string>
+    <string name="benachrichtigung_kanal_erinnerung_beschreibung">Notice if you are still clocked in or nothing has been entered on a working day</string>
+    <string name="benachrichtigung_vergessen_titel">Forgot to clock out?</string>
+    <string name="benachrichtigung_vergessen_text">You are still clocked in. Tap to enter the end.</string>
 </resources>

@@ -53,7 +53,7 @@ import java.time.LocalTime
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "+w411dp-h891dp-xxhdpi")
 class VorschauBilder {
     @get:Rule
     val compose = createComposeRule()
@@ -113,15 +113,15 @@ class VorschauBilder {
     )
 
     @Test
-    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    @Config(qualifiers = "+w411dp-h400dp-xxhdpi")
     fun saldoVollHell() = bild("saldo-voll-hell") { Rahmen(false) { ZeitkontoScreen(zeitkontoVoll, {}, {}, {}, {}) } }
 
     @Test
-    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    @Config(qualifiers = "+w411dp-h400dp-xxhdpi")
     fun saldoVollDunkel() = bild("saldo-voll-dunkel") { Rahmen(true) { ZeitkontoScreen(zeitkontoVoll, {}, {}, {}, {}) } }
 
     @Test
-    @Config(qualifiers = "w411dp-h400dp-xxhdpi")
+    @Config(qualifiers = "+w411dp-h400dp-xxhdpi")
     fun saldoNegativ() = bild("saldo-negativ") {
         Rahmen(false) {
             ZeitkontoScreen(
@@ -134,8 +134,17 @@ class VorschauBilder {
         }
     }
 
+    // Englische Oberfläche (Standardsprache in values/) – prüft Textlängen und Formate.
     @Test
-    @Config(qualifiers = "w720dp-h400dp-xxhdpi")
+    @Config(qualifiers = "+en-rUS")
+    fun heuteEnglisch() = bild("heute-en") { Rahmen(false) { HeuteScreen(heute, {}, {}, {}, {}) } }
+
+    @Test
+    @Config(qualifiers = "+en-rUS-w411dp-h400dp-xxhdpi")
+    fun saldoEnglisch() = bild("saldo-en") { Rahmen(false) { ZeitkontoScreen(zeitkontoVoll, {}, {}, {}, {}) } }
+
+    @Test
+    @Config(qualifiers = "+w720dp-h400dp-xxhdpi")
     fun logo() = bild("logo") {
         Row(Modifier.background(Color(0xFFF7F7F6)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             listOf(CircleShape, RoundedCornerShape(28.dp)).forEach { form ->
