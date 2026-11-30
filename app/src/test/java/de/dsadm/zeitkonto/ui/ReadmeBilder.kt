@@ -54,7 +54,7 @@ import java.time.temporal.IsoFields
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "+w411dp-h891dp-xxhdpi")
-class ReadmeBilder {
+open class ReadmeBilder {
     @get:Rule
     val compose = createComposeRule()
 
@@ -174,7 +174,7 @@ class ReadmeBilder {
             block("2", AbwesenheitsTyp.GLEITTAG, Umfang.GANZ, LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 27), 1, 0.0),
             block("3", AbwesenheitsTyp.URLAUB, Umfang.GANZ, LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 18), 3, 3.0),
             block("4", AbwesenheitsTyp.KRANK, Umfang.GANZ, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 9), 1, 0.0),
-            block("5", AbwesenheitsTyp.URLAUB, Umfang.GANZ, LocalDate.of(2026, 8, 3), LocalDate.of(2026, 8, 21), 15, 15.0, "Sommerurlaub"),
+            block("5", AbwesenheitsTyp.URLAUB, Umfang.GANZ, LocalDate.of(2026, 8, 3), LocalDate.of(2026, 8, 21), 15, 15.0, if (java.util.Locale.getDefault().language == "de") "Sommerurlaub" else "Summer vacation"),
             block("6", AbwesenheitsTyp.SCHULUNG, Umfang.GANZ, LocalDate.of(2026, 6, 9), LocalDate.of(2026, 6, 10), 2, 0.0),
         )
         return UrlaubUiState(laden = false, jahr = 2026, konto = konto, bloecke = bloecke, vorjahrMoeglich = true)
