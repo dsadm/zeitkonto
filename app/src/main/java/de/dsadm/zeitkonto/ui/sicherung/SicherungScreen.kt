@@ -3,6 +3,20 @@ package de.dsadm.zeitkonto.ui.sicherung
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import java.util.Locale
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import de.dsadm.zeitkonto.ui.common.Zeile
+import de.dsadm.zeitkonto.ui.common.Trenner
+import de.dsadm.zeitkonto.ui.common.Schalter
+import de.dsadm.zeitkonto.ui.common.Gruppe
+import de.dsadm.zeitkonto.ui.common.Flaeche
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,7 +72,6 @@ import de.dsadm.zeitkonto.data.backup.FehlerInfo
 import de.dsadm.zeitkonto.data.backup.ZielTyp
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.TextDialog
-import de.dsadm.zeitkonto.ui.common.ListenAbschnitt
 
 @Composable
 fun SicherungRoute(viewModel: SicherungViewModel = hiltViewModel()) {
@@ -103,92 +115,71 @@ private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN }
 fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
     val k = state.konfig
     var dialog by rememberSaveable { mutableStateOf<SDialog?>(null) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (state.arbeitet) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.meldung?.let { Meldung(it, vm::meldungGelesen) }
 
-        Ueberschrift(R.string.sich_abschnitt_ziel)
-        ListItem(
-            leadingContent = {
-                Icon(if (k.zielTyp == ZielTyp.WEBDAV) Icons.Outlined.CloudUpload else Icons.Outlined.Folder, contentDescription = null)
-            },
-            supportingContent = {
-                Text(
-                    when {
-                        !k.zielKonfiguriert -> stringResource(R.string.sich_kein_ziel)
-                        k.zielTyp == ZielTyp.ORDNER -> stringResource(R.string.sich_ziel_ordner, k.ordnerName ?: k.ordnerUri.orEmpty())
-                        else -> stringResource(R.string.sich_ziel_webdav, k.webdavUrl.orEmpty())
-                    },
-                )
-            },
-        ) { Text(stringResource(R.string.sich_ziel)) }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onOrdnerWaehlen, modifier = Modifier.weight(1f).testTag("ordner")) { Text(stringResource(R.string.sich_ordner_waehlen)) }
-            OutlinedButton(onClick = vm::webDavOeffnen, modifier = Modifier.weight(1f).testTag("webdav")) { Text(stringResource(R.string.sich_webdav)) }
-        }
-        Text(
-            stringResource(R.string.sich_ordner_hinweis),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        if (k.zielKonfiguriert) {
-            TextButton(onClick = { dialog = SDialog.ZIEL_ENTFERNEN }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text(stringResource(R.string.sich_ziel_entfernen))
+        // Das Wichtigste zuerst: Stand der Sicherung und die beiden Hauptaktionen
+        StatusKarte(state, onSichern = vm::jetztSichern, onWiederherstellen = vm::wiederherstellungOeffnen)
+
+        Gruppe(R.string.sich_abschnitt_ziel) {
+            Zeile(
+                stringResource(R.string.sich_ordner_waehlen),
+                if (k.zielTyp == ZielTyp.ORDNER && k.zielKonfiguriert) stringResource(R.string.sich_aktiv, k.ordnerName ?: k.ordnerUri.orEmpty())
+                else stringResource(R.string.sich_ordner_kurz),
+                Icons.Outlined.Folder,
+                Modifier.testTag("ordner"),
+                rechts = { if (k.zielTyp == ZielTyp.ORDNER && k.zielKonfiguriert) AktivHaken() },
+                onClick = onOrdnerWaehlen,
+            )
+            Trenner()
+            Zeile(
+                stringResource(R.string.sich_webdav),
+                if (k.zielTyp == ZielTyp.WEBDAV && k.zielKonfiguriert) stringResource(R.string.sich_aktiv, k.webdavUrl.orEmpty())
+                else stringResource(R.string.sich_webdav_kurz),
+                Icons.Outlined.CloudUpload,
+                Modifier.testTag("webdav"),
+                rechts = { if (k.zielTyp == ZielTyp.WEBDAV && k.zielKonfiguriert) AktivHaken() },
+                onClick = vm::webDavOeffnen,
+            )
+            if (k.zielKonfiguriert) {
+                Trenner()
+                Zeile(stringResource(R.string.sich_ziel_entfernen), icon = Icons.Outlined.LinkOff, onClick = { dialog = SDialog.ZIEL_ENTFERNEN })
             }
         }
 
-        Ueberschrift(R.string.sich_abschnitt_automatisch)
-        Schalter(R.string.sich_automatisch, R.string.sich_automatisch_hinweis, k.automatisch, vm::setzeAutomatisch)
-        ListItem(
-            modifier = Modifier.clickable { dialog = SDialog.VERSIONEN },
-            supportingContent = { Text(pluralStringResource(R.plurals.sich_versionen_wert, k.versionen, k.versionen)) },
-        ) { Text(stringResource(R.string.sich_versionen)) }
-        Schalter(R.string.sich_verschluesseln, R.string.sich_verschluesseln_hinweis, k.verschluesselt) { an ->
-            if (an) vm.verschluesselungDialog(true) else vm.verschluesselungEntfernen()
-        }
-
-        Ueberschrift(R.string.sich_abschnitt_status)
-        ListItem(
-            supportingContent = {
-                Text(k.letzteSicherung?.let { Formatierung.zeitpunkt(it) } ?: stringResource(R.string.sich_noch_keine))
-            },
-        ) { Text(stringResource(R.string.sich_letzte)) }
-        val fehler = k.letzterFehler
-        if (fehler != null) {
-            ListItem(
-                supportingContent = {
-                    Text(
-                        listOfNotNull(k.letzterFehlerAm?.let { Formatierung.zeitpunkt(it) }, fehlerText(FehlerInfo.ausText(fehler))).joinToString(" · "),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                },
-            ) { Text(stringResource(R.string.sich_letzter_fehler)) }
-        }
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = vm::jetztSichern, enabled = k.zielKonfiguriert && !state.arbeitet, modifier = Modifier.weight(1f).testTag("jetzt_sichern")) {
-                Text(stringResource(R.string.sich_jetzt))
-            }
-            OutlinedButton(onClick = vm::wiederherstellungOeffnen, enabled = !state.arbeitet, modifier = Modifier.weight(1f).testTag("wiederherstellen")) {
-                Text(stringResource(R.string.sich_wiederherstellen))
+        Gruppe(R.string.sich_abschnitt_automatisch) {
+            Schalter(R.string.sich_automatisch, R.string.sich_automatisch_hinweis, k.automatisch, Icons.Outlined.Schedule, onAendern = vm::setzeAutomatisch)
+            Trenner()
+            Zeile(
+                stringResource(R.string.sich_versionen),
+                pluralStringResource(R.plurals.sich_versionen_wert, k.versionen, k.versionen),
+                eingerueckt = true,
+                onClick = { dialog = SDialog.VERSIONEN },
+            )
+            Trenner()
+            Schalter(R.string.sich_verschluesseln, R.string.sich_verschluesseln_hinweis, k.verschluesselt, Icons.Outlined.Lock) { an ->
+                if (an) vm.verschluesselungDialog(true) else vm.verschluesselungEntfernen()
             }
         }
 
-        Ueberschrift(R.string.imp_abschnitt)
-        Text(
-            stringResource(R.string.imp_hinweis),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        OutlinedButton(
-            onClick = onImportWaehlen,
-            enabled = !state.arbeitet,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().testTag("fremd_import"),
-        ) { Text(stringResource(R.string.imp_workinghours)) }
+        Gruppe(R.string.imp_abschnitt) {
+            Zeile(
+                stringResource(R.string.imp_workinghours),
+                stringResource(R.string.imp_hinweis),
+                Icons.Outlined.FileOpen,
+                Modifier.testTag("fremd_import"),
+                weiter = true,
+                onClick = { if (!state.arbeitet) onImportWaehlen() },
+            )
+        }
 
-        Ueberschrift(R.string.sich_abschnitt_android)
-        Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, vm::setzeAndroidAutoBackup)
+        Gruppe(R.string.sich_abschnitt_android) {
+            Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, Icons.Outlined.PhoneAndroid, onAendern = vm::setzeAndroidAutoBackup)
+        }
     }
 
     when (dialog) {
@@ -227,11 +218,17 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
         is SicherungMeldung.Fehler -> fehlerText(m.info) to true
     }
     Card(
-        Modifier.fillMaxWidth().padding(16.dp).testTag("meldung"),
-        colors = if (fehler) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer) else CardDefaults.cardColors(),
+        Modifier.fillMaxWidth().testTag("meldung"),
+        shape = MaterialTheme.shapes.large,
+        colors = if (fehler) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
+        } else {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
+        },
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, modifier = Modifier.weight(1f))
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (fehler) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 12.dp))
             TextButton(onClick = onGelesen) { Text(stringResource(R.string.ok)) }
         }
     }
@@ -440,13 +437,56 @@ private fun FremdImportDialog(z: FremdImportZustand, vm: SicherungViewModel) {
 }
 
 @Composable
-private fun Ueberschrift(titel: Int) = ListenAbschnitt(titel)
+private fun AktivHaken() {
+    Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(R.string.sich_aktiv_kurz), tint = MaterialTheme.colorScheme.primary)
+}
 
+/** Kopf der Seite: wann zuletzt gesichert, wohin, ob es Probleme gab – und die Hauptaktionen. */
 @Composable
-private fun Schalter(titel: Int, hinweis: Int, wert: Boolean, onAendern: (Boolean) -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable { onAendern(!wert) },
-        supportingContent = { Text(stringResource(hinweis)) },
-        trailingContent = { Switch(wert, onCheckedChange = onAendern) },
-    ) { Text(stringResource(titel)) }
+private fun StatusKarte(state: SicherungUiState, onSichern: () -> Unit, onWiederherstellen: () -> Unit) {
+    val k = state.konfig
+    val farben = MaterialTheme.colorScheme
+    val fehler = k.letzterFehler
+    Flaeche(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.sich_letzte).uppercase(Locale.GERMANY), style = AbschnittStil, color = farben.onSurfaceVariant)
+            Text(
+                k.letzteSicherung?.let { Formatierung.zeitpunkt(it) } ?: stringResource(R.string.sich_noch_keine_lang),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.testTag("letzte_sicherung"),
+            )
+            Text(
+                when {
+                    !k.zielKonfiguriert -> stringResource(R.string.sich_kein_ziel)
+                    k.zielTyp == ZielTyp.ORDNER -> stringResource(R.string.sich_ziel_ordner, k.ordnerName ?: k.ordnerUri.orEmpty())
+                    else -> stringResource(R.string.sich_ziel_webdav, k.webdavUrl.orEmpty())
+                } + if (k.zielKonfiguriert && k.verschluesselt) " · " + stringResource(R.string.sich_verschluesselt_kurz) else "",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (k.zielKonfiguriert) farben.onSurfaceVariant else farben.error,
+            )
+            if (fehler != null) {
+                Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 4.dp)) {
+                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = farben.error, modifier = Modifier.size(18.dp).padding(top = 2.dp))
+                    Text(
+                        stringResource(
+                            R.string.sich_fehler_zeile,
+                            k.letzterFehlerAm?.let { Formatierung.zeitpunkt(it) }.orEmpty(),
+                            fehlerText(FehlerInfo.ausText(fehler)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = farben.error,
+                        modifier = Modifier.padding(start = 6.dp).testTag("letzter_fehler"),
+                    )
+                }
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSichern, enabled = k.zielKonfiguriert && !state.arbeitet, modifier = Modifier.weight(1f).testTag("jetzt_sichern")) {
+                    Text(stringResource(R.string.sich_jetzt))
+                }
+                OutlinedButton(onClick = onWiederherstellen, enabled = !state.arbeitet, modifier = Modifier.weight(1f).testTag("wiederherstellen")) {
+                    Text(stringResource(R.string.sich_wiederherstellen))
+                }
+            }
+        }
+    }
 }

@@ -3,15 +3,12 @@
     <!-- Sicherung -->
     <string name="sich_abschnitt_ziel">Sicherungsziel</string>
     <string name="sich_abschnitt_automatisch">Automatik und Verschlüsselung</string>
-    <string name="sich_abschnitt_status">Status</string>
     <string name="sich_abschnitt_android">Android-Sicherung</string>
-    <string name="sich_ziel">Ziel</string>
     <string name="sich_kein_ziel">Kein Sicherungsziel eingerichtet</string>
     <string name="sich_ziel_ordner">Ordner: %1$s</string>
     <string name="sich_ziel_webdav">WebDAV: %1$s</string>
     <string name="sich_ordner_waehlen">Ordner wählen</string>
     <string name="sich_webdav">WebDAV</string>
-    <string name="sich_ordner_hinweis">Der Ordner kann lokal liegen oder bei einem Speicherdienst, den du über Android eingebunden hast (z. B. Google Drive, Synology Drive, Nextcloud, OneDrive).</string>
     <string name="sich_ziel_entfernen">Ziel entfernen</string>
     <string name="sich_ziel_entfernen_text">Das Sicherungsziel wird entfernt. Bereits gesicherte Dateien bleiben dort erhalten.</string>
     <string name="sich_automatisch">Automatisch sichern</string>
@@ -30,8 +27,6 @@
     <string name="sich_fehler_passwort_kurz">Mindestens 8 Zeichen.</string>
     <string name="sich_fehler_passwort_ungleich">Die Passwörter stimmen nicht überein.</string>
     <string name="sich_letzte">Letzte erfolgreiche Sicherung</string>
-    <string name="sich_noch_keine">Noch keine</string>
-    <string name="sich_letzter_fehler">Letzter Fehler</string>
     <string name="sich_jetzt">Jetzt sichern</string>
     <string name="sich_wiederherstellen">Wiederherstellen</string>
     <string name="sich_android_backup">Android Auto Backup</string>
@@ -82,10 +77,6 @@
     <!-- Export -->
     <string name="exp_homeoffice_titel">Homeoffice-Tage</string>
     <string name="exp_homeoffice_hinweis">Liste aller Tage mit Homeoffice-Kennzeichen, z. B. für die Steuererklärung.</string>
-    <string name="exp_arbeitszeit_jahr_titel">Arbeitszeiten und Abwesenheiten (Jahr)</string>
-    <string name="exp_arbeitszeit_monat_titel">Arbeitszeiten und Abwesenheiten (Monat)</string>
-    <string name="exp_csv_jahr">CSV für %1$d</string>
-    <string name="exp_csv_monat">CSV für diesen Monat</string>
     <string name="exp_zeitraum_hinweis">Arbeitszeit-Exporte enthalten die Tage ab dem Stichtag bis heute. CSV-Dateien sind für Excel und LibreOffice vorbereitet (Semikolon, UTF-8).</string>
     <string name="exp_fertig">Export gespeichert.</string>
     <string name="exp_fehler">Export fehlgeschlagen.</string>

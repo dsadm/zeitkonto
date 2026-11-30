@@ -138,6 +138,27 @@ class ScreenTests {
     }
 
     @Test
+    fun `Heute morgens vor dem ersten Stempel zeigt offene Zeit statt rotem Minus`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 30),
+                        soll = Duration.ofHours(8),
+                        tagessaldo = Duration.ofHours(-8),
+                        status = StempelStatus.NICHT_ANWESEND,
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Noch offen").assertIsDisplayed()
+        compose.onNodeWithText("8:00").assertIsDisplayed()
+        compose.onNodeWithText("Tagessaldo").assertDoesNotExist()
+    }
+
+    @Test
     fun `Heute in der Pause zeigt Pause seit und Pause beenden`() {
         compose.setContent {
             ZeitkontoTheme {
@@ -314,7 +335,7 @@ class ScreenTests {
                 ZeitkontoScreen(
                     state = ZeitkontoUiState(
                         laden = false, saldo = Duration.ofHours(6), saldoVortag = Duration.ofHours(10),
-                        eingestempelt = true, wochen = listOf(woche),
+                        tagOffen = true, wochen = listOf(woche),
                     ),
                     onGleittagPlanen = {}, onFormularAendern = {}, onFormularSpeichern = {}, onFormularSchliessen = {},
                 )

@@ -117,7 +117,7 @@ class ReadmeBilder {
             saldoNachPlanung = Duration.ofMinutes(1105 - 480),
             obergrenze = Duration.ofHours(40),
             wochen = wochen,
-            eingestempelt = true,
+            tagOffen = true,
         )
     }
 

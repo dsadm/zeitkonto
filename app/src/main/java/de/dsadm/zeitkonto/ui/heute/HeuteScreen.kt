@@ -267,8 +267,10 @@ private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
             }
             if (!freierTag) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    // Während der Arbeit ist ein Minus normal: dann die Restzeit zeigen, erst danach den Saldo werten
-                    if (state.status != StempelStatus.NICHT_ANWESEND && state.tagessaldo.isNegative) {
+                    // Während der Arbeit (und morgens vor dem ersten Stempel) ist ein Minus normal:
+                    // dann die Restzeit zeigen, erst nach dem Gehen den Saldo werten
+                    val tagOffen = state.status != StempelStatus.NICHT_ANWESEND || state.buchungen.isEmpty()
+                    if (tagOffen && state.tagessaldo.isNegative) {
                         Kennzahl(
                             stringResource(R.string.heute_noch_offen_label),
                             Formatierung.dauer(state.tagessaldo.negated()),

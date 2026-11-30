@@ -1,5 +1,16 @@
 package de.dsadm.zeitkonto.ui.export
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -163,52 +174,119 @@ fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
 
 @Composable
 fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) -> Unit, onExport: (ExportArt) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (state.status == ExportStatus.LAEUFT) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.status?.takeIf { it != ExportStatus.LAEUFT }?.let {
+        state.status?.takeIf { it != ExportStatus.LAEUFT }?.let { ExportMeldung(it == ExportStatus.FERTIG) }
+
+        // Jahresberichte
+        Wahl(state.jahr.toString(), stringResource(R.string.url_vorjahr), stringResource(R.string.url_folgejahr), { onJahr(-1) }, { onJahr(1) })
+        Bericht(
+            stringResource(R.string.ber_steuer_titel),
+            stringResource(R.string.ber_steuer_hinweis),
+            pdf = ExportArt.STEUER_PDF to "steuer_pdf",
+            csv = ExportArt.STEUER_CSV to "steuer_csv",
+            onExport = onExport,
+        ) { state.steuer?.let { SteuerVorschau(it) } }
+        Bericht(
+            stringResource(R.string.exp_homeoffice_titel),
+            stringResource(R.string.exp_homeoffice_hinweis),
+            pdf = ExportArt.HOMEOFFICE_PDF to "ho_pdf",
+            csv = ExportArt.HOMEOFFICE_CSV to "ho_csv",
+            onExport = onExport,
+        )
+        Bericht(
+            stringResource(R.string.exp_arbeitszeit_titel),
+            stringResource(R.string.exp_arbeitszeit_jahr_hinweis, state.jahr),
+            csv = ExportArt.ARBEITSZEIT_JAHR_CSV to "jahr_csv",
+            onExport = onExport,
+        )
+
+        // Monatsberichte
+        Wahl(
+            state.monat.format(MONAT).replaceFirstChar { it.uppercase() },
+            stringResource(R.string.kal_vormonat),
+            stringResource(R.string.kal_folgemonat),
+            { onMonat(-1) },
+            { onMonat(1) },
+            Modifier.padding(top = 12.dp),
+        )
+        Bericht(
+            stringResource(R.string.ber_monat_titel),
+            null,
+            pdf = ExportArt.MONATSABSCHLUSS_PDF to "monat_pdf",
+            onExport = onExport,
+        ) { state.abschluss?.let { AbschlussVorschau(it) } }
+        Bericht(
+            stringResource(R.string.exp_arbeitszeit_titel),
+            stringResource(R.string.exp_arbeitszeit_monat_hinweis),
+            csv = ExportArt.ARBEITSZEIT_MONAT_CSV to "monat_csv",
+            onExport = onExport,
+        )
+        Text(
+            stringResource(R.string.exp_zeitraum_hinweis),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** Ein Bericht als eigene Fläche: Titel, Erklärung, optionale Vorschau, Knöpfe (PDF betont, CSV daneben). */
+@Composable
+private fun Bericht(
+    titel: String,
+    hinweis: String?,
+    pdf: Pair<ExportArt, String>? = null,
+    csv: Pair<ExportArt, String>? = null,
+    onExport: (ExportArt) -> Unit,
+    vorschau: @Composable () -> Unit = {},
+) {
+    Flaeche(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(titel, style = MaterialTheme.typography.titleMedium)
+            hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            vorschau()
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pdf?.let { (art, tag) ->
+                    FilledTonalButton(onClick = { onExport(art) }, modifier = Modifier.weight(1f).testTag(tag)) {
+                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.exp_pdf), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                csv?.let { (art, tag) ->
+                    OutlinedButton(onClick = { onExport(art) }, modifier = Modifier.weight(1f).testTag(tag)) {
+                        Icon(Icons.Outlined.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.exp_csv), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportMeldung(fertig: Boolean) {
+    val farben = MaterialTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth().testTag("export_status"),
+        shape = MaterialTheme.shapes.large,
+        colors = if (fertig) {
+            CardDefaults.cardColors(containerColor = farben.secondaryContainer, contentColor = farben.onSecondaryContainer)
+        } else {
+            CardDefaults.cardColors(containerColor = farben.errorContainer, contentColor = farben.onErrorContainer)
+        },
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (fertig) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
-                stringResource(if (it == ExportStatus.FERTIG) R.string.exp_fertig else R.string.exp_fehler),
-                color = if (it == ExportStatus.FERTIG) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("export_status"),
+                stringResource(if (fertig) R.string.exp_fertig else R.string.exp_fehler),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 12.dp),
             )
         }
-        Flaeche(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Wahl(state.jahr.toString(), { onJahr(-1) }, { onJahr(1) })
-                Text(stringResource(R.string.exp_homeoffice_titel), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.exp_homeoffice_hinweis), style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onExport(ExportArt.HOMEOFFICE_CSV) }, modifier = Modifier.weight(1f).testTag("ho_csv")) { Text("CSV") }
-                    OutlinedButton(onClick = { onExport(ExportArt.HOMEOFFICE_PDF) }, modifier = Modifier.weight(1f).testTag("ho_pdf")) { Text("PDF") }
-                }
-                Text(stringResource(R.string.ber_steuer_titel), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.ber_steuer_hinweis), style = MaterialTheme.typography.bodySmall)
-                state.steuer?.let { SteuerVorschau(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onExport(ExportArt.STEUER_CSV) }, modifier = Modifier.weight(1f).testTag("steuer_csv")) { Text("CSV") }
-                    OutlinedButton(onClick = { onExport(ExportArt.STEUER_PDF) }, modifier = Modifier.weight(1f).testTag("steuer_pdf")) { Text("PDF") }
-                }
-                Text(stringResource(R.string.exp_arbeitszeit_jahr_titel), style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(onClick = { onExport(ExportArt.ARBEITSZEIT_JAHR_CSV) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.exp_csv_jahr, state.jahr))
-                }
-            }
-        }
-        Flaeche(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Wahl(state.monat.format(MONAT).replaceFirstChar { it.uppercase() }, { onMonat(-1) }, { onMonat(1) })
-                Text(stringResource(R.string.ber_monat_titel), style = MaterialTheme.typography.titleMedium)
-                state.abschluss?.let { AbschlussVorschau(it) }
-                OutlinedButton(onClick = { onExport(ExportArt.MONATSABSCHLUSS_PDF) }, modifier = Modifier.fillMaxWidth().testTag("monat_pdf")) {
-                    Text(stringResource(R.string.ber_monat_pdf))
-                }
-                Text(stringResource(R.string.exp_arbeitszeit_monat_titel), style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(onClick = { onExport(ExportArt.ARBEITSZEIT_MONAT_CSV) }, modifier = Modifier.fillMaxWidth().testTag("monat_csv")) {
-                    Text(stringResource(R.string.exp_csv_monat))
-                }
-            }
-        }
-        Text(stringResource(R.string.exp_zeitraum_hinweis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -237,7 +315,7 @@ private fun AbschlussVorschau(m: Monatsabschluss) {
         } else {
             stringResource(R.string.ber_saldo_stand, Formatierung.datum(stand))
         }
-        Kennzahl(saldoText, Formatierung.dauer(m.saldoEnde, vorzeichen = true), hervorheben = true)
+        Kennzahl(saldoText, Formatierung.dauer(m.saldoEnde, vorzeichen = true), hervorheben = true, farbe = saldoFarbe(m.saldoEnde))
         m.abwesenheiten.forEach { (typ, tage) ->
             Kennzahl(stringResource(typ.bezeichnung), stringResource(if (tage == 1.0) R.string.ber_tag else R.string.ber_tage, Formatierung.tage(tage)))
         }
@@ -246,18 +324,23 @@ private fun AbschlussVorschau(m: Monatsabschluss) {
 }
 
 @Composable
-private fun Kennzahl(bezeichnung: String, wert: String, hervorheben: Boolean = false) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(bezeichnung, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(wert, style = if (hervorheben) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium)
+private fun Kennzahl(bezeichnung: String, wert: String, hervorheben: Boolean = false, farbe: Color = Color.Unspecified) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+        Text(
+            bezeichnung,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (hervorheben) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(wert, style = if (hervorheben) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium, color = farbe)
     }
 }
 
 @Composable
-private fun Wahl(text: String, onZurueck: () -> Unit, onVor: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onZurueck) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.zurueck)) }
-        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        IconButton(onClick = onVor) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.einr_weiter)) }
+private fun Wahl(text: String, zurueck: String, vor: String, onZurueck: () -> Unit, onVor: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onZurueck) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = zurueck) }
+        Text(text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        IconButton(onClick = onVor) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = vor) }
     }
 }

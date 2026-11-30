@@ -69,8 +69,11 @@ data class ZeitkontoUiState(
     val obergrenzeUeberschritten: Boolean = false,
     val wochen: List<WocheZeile> = emptyList(),
     val formular: AbwesenheitFormular? = null,
-    /** Eingestempelt: Das heutige Minus ist dann noch kein Defizit, sondern offene Restzeit. */
-    val eingestempelt: Boolean = false,
+    /**
+     * Der heutige Tag läuft noch (eingestempelt oder noch nichts gebucht): Ein Minus ist dann
+     * noch kein Defizit, sondern offene Restzeit.
+     */
+    val tagOffen: Boolean = false,
 )
 
 @HiltViewModel
@@ -131,7 +134,7 @@ class ZeitkontoViewModel @Inject constructor(
             obergrenze = daten.einstellungen.saldoObergrenze,
             obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
             wochen = wochen,
-            eingestempelt = Stempeln.status(daten.buchungen) != StempelStatus.NICHT_ANWESEND,
+            tagOffen = Stempeln.status(daten.buchungen) != StempelStatus.NICHT_ANWESEND || daten.buchungen.none { it.datum == heute },
         )
     }
 

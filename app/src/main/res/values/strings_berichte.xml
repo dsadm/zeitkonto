@@ -29,7 +29,6 @@
     <!-- Monatsabschluss -->
     <string name="ber_monat_titel">Monatsabschluss</string>
     <string name="ber_monat_pdf_titel">Monatsabschluss %1$s</string>
-    <string name="ber_monat_pdf">Monatsabschluss als PDF</string>
     <string name="ber_saldo_vormonat">Saldo Ende Vormonat</string>
     <string name="ber_soll">Soll</string>
     <string name="ber_ist">Ist</string>

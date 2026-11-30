@@ -109,7 +109,7 @@ fun ZeitkontoScreen(
             if (state.wochen.isEmpty()) {
                 item { Text(stringResource(R.string.zk_keine_wochen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, state.eingestempelt, onTag) }
+            items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, state.tagOffen, onTag) }
         }
         ExtendedFloatingActionButton(
             onClick = onGleittagPlanen,
@@ -167,7 +167,7 @@ private fun SaldoKarte(state: ZeitkontoUiState) {
             // Beitrag des laufenden Tages (Saldo jetzt minus Stand Ende gestern)
             val delta = state.saldo - state.saldoVortag
             // Eingestempelt ist ein Minus normal (Tag läuft noch) – dann neutral statt rot
-            val laeuftNoch = state.eingestempelt && delta.isNegative
+            val laeuftNoch = state.tagOffen && delta.isNegative
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("saldo_delta")) {
                 if (!delta.isZero && !laeuftNoch) {
                     Icon(
@@ -246,7 +246,7 @@ private fun ObergrenzeBalken(saldo: Duration, grenze: Duration, ueberschritten: 
 }
 
 @Composable
-private fun WochenKarte(woche: WocheZeile, eingestempelt: Boolean, onTag: (LocalDate) -> Unit) {
+private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate) -> Unit) {
     // Die laufende Woche ist beim Öffnen aufgeklappt – meist will man genau die sehen
     var offen by rememberSaveable(woche.jahr, woche.kw) { mutableStateOf(woche.aktuell) }
     val klappText = stringResource(if (offen) R.string.zk_woche_zuklappen else R.string.zk_woche_aufklappen)
@@ -287,7 +287,7 @@ private fun WochenKarte(woche: WocheZeile, eingestempelt: Boolean, onTag: (Local
                     woche.tage.forEach { t ->
                         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         // Der laufende Tag wird erst nach dem Ausstempeln farbig gewertet
-                        val laeuft = eingestempelt && woche.aktuell && t == woche.tage.last()
+                        val laeuft = tagOffen && woche.aktuell && t == woche.tage.last()
                         TagesZeile(t, laeuft) { onTag(t.datum) }
                     }
                 }
