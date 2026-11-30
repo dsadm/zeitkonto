@@ -28,7 +28,7 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
 
-    private fun vm() = EinrichtungViewModel(konfig, prefs, zeit, ids).verwaltet()
+    private fun vm() = EinrichtungViewModel(konfig, zeit, ids).verwaltet()
 
     @Test
     fun `Aus der Zusammenfassung aendern und mit Weiter direkt zurueck`() {
@@ -93,7 +93,6 @@ class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
             assertThat(m.wochenstunden).isEqualTo(Duration.ofMinutes(2310))
             assertThat(m.gueltigAb).isEqualTo(LocalDate.of(2026, 11, 25))
             assertThat(konfig.jahreskonfigs.first().single().uebertragVorjahr).isEqualTo(2.5)
-            assertThat(prefs.einstellungen.first().einrichtungAbgeschlossen).isTrue()
         }
     }
 
@@ -120,7 +119,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
     @Test
     fun `Vorhandene Konfiguration wird vorbelegt`() {
         blockierend { konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(bundesland = Bundesland.HESSEN)) }
-        val s = EinrichtungViewModel(konfig, prefs, zeit, ids).verwaltet().uiState.warteAuf { !it.laden }
+        val s = EinrichtungViewModel(konfig, zeit, ids).verwaltet().uiState.warteAuf { !it.laden }
         assertThat(s.formular.bundesland).isEqualTo(Bundesland.HESSEN)
         assertThat(s.formular.modell.wochenstundenText).isEqualTo("40:00")
         assertThat(s.formular.modell.individuell).isFalse()
@@ -129,7 +128,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class MainViewModelTest : ViewModelTestBasis() {
-    private fun vm() = MainViewModel(konfig, konto, buchungen, prefs, zeit).verwaltet()
+    private fun vm() = MainViewModel(konfig, konto, buchungen, zeit).verwaltet()
 
     @Test
     fun `Zustand bereit nach Einrichtung`() {

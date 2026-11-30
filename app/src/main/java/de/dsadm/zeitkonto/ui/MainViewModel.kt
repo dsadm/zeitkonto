@@ -3,7 +3,6 @@ package de.dsadm.zeitkonto.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -42,12 +42,12 @@ class MainViewModel @Inject constructor(
     konfiguration: KonfigurationRepository,
     kontoRepository: KontoRepository,
     private val buchungen: ZeitbuchungRepository,
-    prefs: AppPreferences,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    val zustand: StateFlow<AppZustand> = combine(prefs.einstellungen, konfiguration.einstellungen) { app, e ->
-        if (app.einrichtungAbgeschlossen && e != null) AppZustand.BEREIT else AppZustand.EINRICHTUNG
+    /** Eingerichtet ist die App, sobald Einstellungen gespeichert sind (Einrichtung oder Wiederherstellung). */
+    val zustand: StateFlow<AppZustand> = konfiguration.einstellungen.map { e ->
+        if (e != null) AppZustand.BEREIT else AppZustand.EINRICHTUNG
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppZustand.LADEN)
 
     /** Über die Benachrichtigung geöffnet: auch heutige offene Buchungen anbieten. */

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepositoryImpl
+import de.dsadm.zeitkonto.data.repository.Korrektur
 import de.dsadm.zeitkonto.data.repository.KontoRepositoryImpl
 import de.dsadm.zeitkonto.data.repository.StempelErgebnis
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepositoryImpl
@@ -24,8 +25,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -186,6 +189,62 @@ class RepositoryTest {
         val einzel = Ersetzung(stand.first { it.datum.dayOfMonth == 8 }.id, istBlock = false)
         abwesenheiten.eintragen(LocalDate.of(2026, 6, 9), LocalDate.of(2026, 6, 9), AbwesenheitsTyp.KRANK, ersetzt = einzel)
         assertThat(abwesenheiten.alle.first().map { it.datum.dayOfMonth }).containsExactly(2, 3, 5, 9)
+    }
+
+    @Test
+    fun `Arbeitszeitmodelle - kein Datum doppelt, das letzte bleibt`() = runTest {
+        konfig.einrichtungAbschliessen(einstellungen, modell, Jahreskonfig(2026))
+        assertThat(konfig.modellHinzufuegen(modell.copy(id = "m2"))).isFalse() // gleiches gültig ab
+        assertThat(konfig.modellHinzufuegen(modell.copy(id = "m2", gueltigAb = LocalDate.of(2026, 7, 1)))).isTrue()
+        assertThat(konfig.modelle.first()).hasSize(2)
+
+        assertThat(konfig.loescheModell("m1")).isTrue()
+        assertThat(konfig.loescheModell("m2")).isFalse() // letztes Modell
+        assertThat(konfig.modelle.first().map { it.id }).containsExactly("m2")
+    }
+
+    @Test
+    fun `Stichtag vor dem aeltesten Modell zieht das Modell mit`() = runTest {
+        konfig.einrichtungAbschliessen(einstellungen, modell, Jahreskonfig(2026))
+        konfig.setzeStichtag(LocalDate.of(2025, 11, 1))
+        assertThat(konfig.einstellungen.first()!!.stichtag).isEqualTo(LocalDate.of(2025, 11, 1))
+        assertThat(konfig.modelle.first().single().gueltigAb).isEqualTo(LocalDate.of(2025, 11, 1))
+
+        // Späterer Stichtag lässt das Modell, wo es ist
+        konfig.setzeStichtag(LocalDate.of(2026, 3, 1))
+        assertThat(konfig.modelle.first().single().gueltigAb).isEqualTo(LocalDate.of(2025, 11, 1))
+    }
+
+    @Test
+    fun `Gleichzeitige Aenderungen der Einstellungen gehen nicht verloren`() = runTest {
+        konfig.einrichtungAbschliessen(einstellungen, modell, Jahreskonfig(2026))
+        coroutineScope {
+            launch(Dispatchers.Default) { konfig.aendereEinstellungen { it.copy(startsaldo = Duration.ofHours(3)) } }
+            launch(Dispatchers.Default) { konfig.aendereEinstellungen { it.copy(urlaubsanspruchJahr = 25.0) } }
+            launch(Dispatchers.Default) { konfig.aendereJahreskonfig(2026) { it.copy(bereitsGenommen = 2.0) } }
+            launch(Dispatchers.Default) { konfig.aendereJahreskonfig(2026) { it.copy(uebertragVorjahr = 1.5) } }
+        }
+        val e = konfig.einstellungen.first()!!
+        assertThat(e.startsaldo).isEqualTo(Duration.ofHours(3))
+        assertThat(e.urlaubsanspruchJahr).isEqualTo(25.0)
+        assertThat(konfig.jahreskonfigs.first()).containsExactly(Jahreskonfig(2026, null, 1.5, 2.0))
+    }
+
+    @Test
+    fun `Buchung korrigieren - nur eine offene Arbeit, Beenden schliesst offene Pause`() = runTest {
+        konfig.speichereEinstellungen(einstellungen)
+        buchungen.kommen()
+        zeit.vor(Duration.ofHours(4))
+        buchungen.pauseStarten()
+        val offen = buchungen.offene.first().single { it.typ == BuchungsTyp.ARBEIT }
+
+        val zweite = offen.copy(id = "neu", beginn = offen.beginn.minusSeconds(3600))
+        assertThat(buchungen.korrigieren(zweite)).isEqualTo(Korrektur.BEREITS_OFFEN)
+        assertThat(buchungen.alle.first().map { it.id }).doesNotContain("neu")
+
+        // Ende nachtragen: Arbeit und die offene Pause werden in einem Schritt beendet
+        assertThat(buchungen.korrigieren(offen.copy(ende = zeit.aktuell.plusSeconds(3600)))).isEqualTo(Korrektur.OK)
+        assertThat(buchungen.offene.first()).isEmpty()
     }
 
     @Test

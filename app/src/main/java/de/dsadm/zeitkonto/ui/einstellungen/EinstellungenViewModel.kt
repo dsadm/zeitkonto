@@ -26,13 +26,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -98,16 +95,9 @@ class EinstellungenViewModel @Inject constructor(
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EinstellungenUiState())
 
-    /** Änderungen nacheinander auf dem zuletzt gespeicherten Stand anwenden (keine verlorenen Updates). */
-    private val schreibSperre = Mutex()
-
+    /** Das Repository wendet die Änderung auf den zuletzt gespeicherten Stand an (keine verlorenen Updates). */
     private fun aendere(aenderung: (Einstellungen) -> Einstellungen) {
-        viewModelScope.launch {
-            schreibSperre.withLock {
-                val e = konfiguration.einstellungen.first() ?: return@withLock
-                konfiguration.speichereEinstellungen(aenderung(e))
-            }
-        }
+        viewModelScope.launch { konfiguration.aendereEinstellungen(aenderung) }
     }
 
     /** Führt [anwenden] mit dem geparsten Wert aus; `false` bei ungültiger Eingabe. */
@@ -144,16 +134,9 @@ class EinstellungenViewModel @Inject constructor(
         if (text.isBlank()) null else Formatierung.parseStunden(text, Duration.ofHours(10_000))!!.also { require(it > Duration.ZERO) }
     }) { d -> aendere { it.copy(saldoObergrenze = d) } }
 
-    /**
-     * Neuer Stichtag. Beginnt das älteste Arbeitszeitmodell später, wird es auf den Stichtag
-     * vorgezogen, damit ab dem Stichtag ein Soll existiert.
-     */
+    /** Neuer Stichtag; ein später beginnendes ältestes Modell zieht das Repository mit vor. */
     fun setzeStichtag(datum: LocalDate) {
-        aendere { it.copy(stichtag = datum) }
-        val aeltestes = uiState.value.modelle.minByOrNull { it.modell.gueltigAb }?.modell ?: return
-        if (aeltestes.gueltigAb.isAfter(datum)) {
-            viewModelScope.launch { konfiguration.speichereModell(aeltestes.copy(gueltigAb = datum)) }
-        }
+        viewModelScope.launch { konfiguration.setzeStichtag(datum) }
     }
 
     // Urlaub
@@ -182,12 +165,7 @@ class EinstellungenViewModel @Inject constructor(
 
     private fun aendereJahr(aenderung: (Jahreskonfig) -> Jahreskonfig) {
         val j = jahr.value
-        viewModelScope.launch {
-            schreibSperre.withLock {
-                val basis = konfiguration.jahreskonfigs.first().firstOrNull { it.jahr == j } ?: Jahreskonfig(j)
-                konfiguration.speichereJahreskonfig(aenderung(basis))
-            }
-        }
+        viewModelScope.launch { konfiguration.aendereJahreskonfig(j, aenderung) }
     }
 
     // Erinnerung
@@ -231,19 +209,17 @@ class EinstellungenViewModel @Inject constructor(
             modellFormular.update { it?.copy(fehler = true) }
             return
         }
-        if (uiState.value.modelle.any { it.modell.gueltigAb == f.gueltigAb }) {
-            modellFormular.update { it?.copy(datumBelegt = true) }
-            return
-        }
         viewModelScope.launch {
-            konfiguration.speichereModell(Arbeitszeitmodell(ids.neu(), f.gueltigAb, stunden))
-            modellFormular.value = null
+            if (konfiguration.modellHinzufuegen(Arbeitszeitmodell(ids.neu(), f.gueltigAb, stunden))) {
+                modellFormular.value = null
+            } else {
+                modellFormular.update { it?.copy(datumBelegt = true) }
+            }
         }
     }
 
-    /** Das letzte verbleibende Modell kann nicht gelöscht werden. */
+    /** Das letzte verbleibende Modell lässt das Repository stehen. */
     fun modellLoeschen(id: String) {
-        if (uiState.value.modelle.size <= 1) return
         viewModelScope.launch { konfiguration.loescheModell(id) }
     }
 

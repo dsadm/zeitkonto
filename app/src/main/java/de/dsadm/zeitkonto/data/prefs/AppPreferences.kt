@@ -21,7 +21,6 @@ data class AppEinstellungen(
     /** Android Auto Backup einbeziehen (Phase 4). */
     val androidAutoBackup: Boolean = true,
     /** Einrichtungsassistent wurde abgeschlossen. */
-    val einrichtungAbgeschlossen: Boolean = false,
     /** App nur nach Geräteanmeldung (Fingerabdruck/PIN) öffnen. */
     val appSperre: Boolean = false,
 )
@@ -35,7 +34,6 @@ class AppPreferences @Inject constructor(
         val ERINNERUNG_AKTIV = booleanPreferencesKey("erinnerung_aktiv")
         val EINTRAG_ERINNERUNG_AKTIV = booleanPreferencesKey("eintrag_erinnerung_aktiv")
         val ANDROID_AUTO_BACKUP = booleanPreferencesKey("android_auto_backup")
-        val EINRICHTUNG_ABGESCHLOSSEN = booleanPreferencesKey("einrichtung_abgeschlossen")
         val APP_SPERRE = booleanPreferencesKey("app_sperre")
     }
 
@@ -47,13 +45,8 @@ class AppPreferences @Inject constructor(
             erinnerungAktiv = p[Keys.ERINNERUNG_AKTIV] ?: standard.erinnerungAktiv,
             eintragErinnerungAktiv = p[Keys.EINTRAG_ERINNERUNG_AKTIV] ?: standard.eintragErinnerungAktiv,
             androidAutoBackup = p[Keys.ANDROID_AUTO_BACKUP] ?: standard.androidAutoBackup,
-            einrichtungAbgeschlossen = p[Keys.EINRICHTUNG_ABGESCHLOSSEN] ?: standard.einrichtungAbgeschlossen,
             appSperre = p[Keys.APP_SPERRE] ?: standard.appSperre,
         )
-    }
-
-    suspend fun setzeEinrichtungAbgeschlossen() {
-        dataStore.edit { it[Keys.EINRICHTUNG_ABGESCHLOSSEN] = true }
     }
 
     suspend fun setzeErinnerung(uhrzeit: LocalTime, aktiv: Boolean) {

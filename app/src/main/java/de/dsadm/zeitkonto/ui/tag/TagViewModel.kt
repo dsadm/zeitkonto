@@ -8,6 +8,7 @@ import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
 import de.dsadm.zeitkonto.data.repository.IdGenerator
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
+import de.dsadm.zeitkonto.data.repository.Korrektur
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
@@ -206,8 +207,6 @@ class TagViewModel @Inject constructor(
         val fehler = when {
             e.ende == null && !e.offenErlaubt -> EditorFehler.ENDE_FEHLT
             e.ende == e.beginn -> EditorFehler.ENDE_GLEICH_BEGINN
-            e.ende == null && e.typ == BuchungsTyp.ARBEIT &&
-                daten.value?.buchungen.orEmpty().any { it.offen && it.typ == BuchungsTyp.ARBEIT && it.id != e.id } -> EditorFehler.BEREITS_OFFEN
             else -> null
         }
         if (fehler != null) {
@@ -217,12 +216,11 @@ class TagViewModel @Inject constructor(
         val beginn = datum.atTime(e.beginn).atZone(e.zone).toInstant()
         val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) datum.plusDays(1) else datum).atTime(t).atZone(e.zone).toInstant() }
         viewModelScope.launch {
-            val alt = e.id?.let { id -> daten.value?.buchungen?.firstOrNull { it.id == id } }
             val buchung = Zeitbuchung(e.id ?: ids.neu(), beginn, ende, e.zone, e.typ, e.notiz.trim().ifEmpty { null })
-            buchungen.speichern(buchung)
-            // Eine bisher offene Arbeitsbuchung wird beendet: offene Pausen mit beenden
-            if (alt != null && alt.offen && ende != null && alt.typ == BuchungsTyp.ARBEIT) buchungen.beenden(buchung.id, ende)
-            editor.value = null
+            when (buchungen.korrigieren(buchung)) {
+                Korrektur.OK -> editor.value = null
+                Korrektur.BEREITS_OFFEN -> editor.update { it?.copy(fehler = EditorFehler.BEREITS_OFFEN) }
+            }
         }
     }
 

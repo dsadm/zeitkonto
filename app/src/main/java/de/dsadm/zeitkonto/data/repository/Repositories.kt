@@ -25,6 +25,14 @@ sealed interface StempelErgebnis {
     data object KeinePause : StempelErgebnis
 }
 
+/** Ergebnis von [ZeitbuchungRepository.korrigieren]. */
+enum class Korrektur {
+    OK,
+
+    /** Es gibt bereits eine andere offene Arbeitsbuchung. */
+    BEREITS_OFFEN,
+}
+
 interface ZeitbuchungRepository {
     val alle: Flow<List<Zeitbuchung>>
     val offene: Flow<List<Zeitbuchung>>
@@ -36,8 +44,15 @@ interface ZeitbuchungRepository {
     /** Beendet offene Pause und offene Arbeitsbuchung. */
     suspend fun gehen(): StempelErgebnis
 
-    /** Neu anlegen oder bearbeiten (nachträgliche Korrektur). */
+    /** Neu anlegen oder bearbeiten, ohne Prüfung (Rückgängig, Import). */
     suspend fun speichern(buchung: Zeitbuchung)
+
+    /**
+     * Von Hand bearbeitete Buchung speichern, in einer Transaktion: Es darf nur eine offene
+     * Arbeitsbuchung geben. Bekommt eine bisher offene Arbeitsbuchung ein Ende, werden offene
+     * Pausen wie bei [beenden] mit beendet.
+     */
+    suspend fun korrigieren(buchung: Zeitbuchung): Korrektur
     suspend fun loeschen(id: String)
 
     /** Macht ein [loeschen] rückgängig (Soft-Delete aufheben). */
@@ -86,9 +101,32 @@ interface KonfigurationRepository {
     val tagesinfos: Flow<List<Tagesinfo>>
 
     suspend fun speichereEinstellungen(einstellungen: Einstellungen)
+
+    /**
+     * Ändert die gespeicherten Einstellungen (lesen, ändern, schreiben in einer Transaktion):
+     * Auch gleichzeitige Änderungen gehen nicht verloren. Vor der Einrichtung: keine Wirkung.
+     */
+    suspend fun aendereEinstellungen(aenderung: (Einstellungen) -> Einstellungen)
+
+    /**
+     * Neuer Stichtag. Beginnt das älteste Arbeitszeitmodell später, wird es in derselben
+     * Transaktion auf den Stichtag vorgezogen, damit ab dem Stichtag ein Soll existiert.
+     */
+    suspend fun setzeStichtag(stichtag: LocalDate)
+
+    /** Speichert ohne Prüfung (Einrichtung, Import, Tests); für neue Modelle [modellHinzufuegen]. */
     suspend fun speichereModell(modell: Arbeitszeitmodell)
-    suspend fun loescheModell(id: String)
+
+    /** @return `false`, wenn an diesem Datum schon ein Modell beginnt (dann wird nichts gespeichert) */
+    suspend fun modellHinzufuegen(modell: Arbeitszeitmodell): Boolean
+
+    /** @return `false` für das letzte verbleibende Modell – ohne Modell gäbe es kein Soll */
+    suspend fun loescheModell(id: String): Boolean
+
     suspend fun speichereJahreskonfig(konfig: Jahreskonfig)
+
+    /** Wie [aendereEinstellungen] für die Jahreskonfiguration von [jahr] (ohne Eintrag: Standardwerte). */
+    suspend fun aendereJahreskonfig(jahr: Int, aenderung: (Jahreskonfig) -> Jahreskonfig)
     suspend fun setzeHomeoffice(datum: LocalDate, homeoffice: Boolean)
 
     /**

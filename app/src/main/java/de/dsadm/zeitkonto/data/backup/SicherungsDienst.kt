@@ -284,7 +284,6 @@ class SicherungsDienst @Inject constructor(
         val m = d.appEinstellungen.erinnerungMinuteDesTages.coerceIn(0, 24 * 60 - 1)
         appPrefs.setzeErinnerung(LocalTime.of(m / 60, m % 60), d.appEinstellungen.erinnerungAktiv)
         appPrefs.setzeEintragErinnerung(d.appEinstellungen.eintragErinnerungAktiv)
-        if (einstellungen != null) appPrefs.setzeEinrichtungAbgeschlossen()
     }
 
     // --- Verschlüsselung einrichten ---

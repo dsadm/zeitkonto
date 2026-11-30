@@ -197,7 +197,6 @@ class SicherungsDienstTest : ViewModelTestBasis() {
             assertThat(abwesenheiten.alle.first().single().blockId).isEqualTo("block-1")
             assertThat(konfig.jahreskonfigs.first().single().uebertragVorjahr).isEqualTo(3.5)
             assertThat(prefs.einstellungen.first().erinnerungUhrzeit).isEqualTo(LocalTime.of(20, 30))
-            assertThat(prefs.einstellungen.first().einrichtungAbgeschlossen).isTrue()
         }
     }
 }

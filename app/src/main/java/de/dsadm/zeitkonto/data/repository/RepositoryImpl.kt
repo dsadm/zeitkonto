@@ -86,6 +86,16 @@ class ZeitbuchungRepositoryImpl @Inject constructor(
         dao.speichere(buchung.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt))
     }
 
+    override suspend fun korrigieren(buchung: Zeitbuchung): Korrektur = db.withTransaction {
+        val andereOffen = dao.offene().any { it.typ == BuchungsTyp.ARBEIT && it.id != buchung.id }
+        if (buchung.offen && buchung.typ == BuchungsTyp.ARBEIT && andereOffen) return@withTransaction Korrektur.BEREITS_OFFEN
+        val alt = dao.nachId(buchung.id)
+        speichern(buchung)
+        val ende = buchung.ende
+        if (alt != null && alt.ende == null && alt.typ == BuchungsTyp.ARBEIT && ende != null) beenden(buchung.id, ende)
+        Korrektur.OK
+    }
+
     override suspend fun loeschen(id: String) = dao.loesche(id, zeit.jetzt())
 
     override suspend fun wiederherstellen(id: String) = dao.wiederherstellen(id, zeit.jetzt())
@@ -186,7 +196,35 @@ class KonfigurationRepositoryImpl @Inject constructor(
         dao.speichere(modell.toEntity(createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt))
     }
 
-    override suspend fun loescheModell(id: String) = db.arbeitszeitmodellDao().loesche(id, zeit.jetzt())
+    override suspend fun aendereEinstellungen(aenderung: (Einstellungen) -> Einstellungen) = db.withTransaction {
+        val e = db.einstellungenDao().lade()?.toDomain() ?: return@withTransaction
+        speichereEinstellungen(aenderung(e))
+    }
+
+    override suspend fun setzeStichtag(stichtag: LocalDate) = db.withTransaction {
+        aendereEinstellungen { it.copy(stichtag = stichtag) }
+        val aeltestes = db.arbeitszeitmodellDao().beobachteAlle().first().minByOrNull { it.gueltigAb }?.toDomain()
+        if (aeltestes != null && aeltestes.gueltigAb.isAfter(stichtag)) speichereModell(aeltestes.copy(gueltigAb = stichtag))
+    }
+
+    override suspend fun modellHinzufuegen(modell: Arbeitszeitmodell): Boolean = db.withTransaction {
+        if (db.arbeitszeitmodellDao().beobachteAlle().first().any { it.gueltigAb == modell.gueltigAb }) return@withTransaction false
+        speichereModell(modell)
+        true
+    }
+
+    override suspend fun loescheModell(id: String): Boolean = db.withTransaction {
+        val dao = db.arbeitszeitmodellDao()
+        val alle = dao.beobachteAlle().first()
+        if (alle.size <= 1 || alle.none { it.id == id }) return@withTransaction false
+        dao.loesche(id, zeit.jetzt())
+        true
+    }
+
+    override suspend fun aendereJahreskonfig(jahr: Int, aenderung: (Jahreskonfig) -> Jahreskonfig) = db.withTransaction {
+        val basis = db.jahreskonfigDao().nachJahr(jahr)?.takeIf { it.deletedAt == null }?.toDomain() ?: Jahreskonfig(jahr)
+        speichereJahreskonfig(aenderung(basis))
+    }
 
     override suspend fun speichereJahreskonfig(konfig: Jahreskonfig) = db.withTransaction {
         val dao = db.jahreskonfigDao()

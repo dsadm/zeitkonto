@@ -3,7 +3,6 @@ package de.dsadm.zeitkonto.ui.einrichtung
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.IdGenerator
 import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
@@ -72,7 +71,6 @@ data class EinrichtungUiState(
 @HiltViewModel
 class EinrichtungViewModel @Inject constructor(
     private val konfiguration: KonfigurationRepository,
-    private val prefs: AppPreferences,
     private val zeit: Zeitgeber,
     private val ids: IdGenerator,
 ) : ViewModel() {
@@ -172,7 +170,6 @@ class EinrichtungViewModel @Inject constructor(
                 bereitsGenommen = Formatierung.parseTage(f.bereitsGenommenText),
             )
             konfiguration.einrichtungAbschliessen(einstellungen, modell, jahreskonfig)
-            prefs.setzeEinrichtungAbgeschlossen()
             zustand.update { it.copy(speichert = false, fertig = true) }
         }
     }

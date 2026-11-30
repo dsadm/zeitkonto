@@ -87,7 +87,6 @@ abstract class ViewModelTestBasis(private val einrichten: Boolean = true) {
                     Arbeitszeitmodell.gleichverteilt(ids.neu(), heute, Duration.ofHours(40), MO_FR),
                     Jahreskonfig(heute.year),
                 )
-                prefs.setzeEinrichtungAbgeschlossen()
             }
         }
     }
