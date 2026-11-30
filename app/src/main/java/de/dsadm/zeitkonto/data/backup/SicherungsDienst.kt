@@ -25,7 +25,13 @@ import javax.inject.Singleton
 /** Version und Gerätename für die Kopfdaten der Backup-Datei. */
 data class AppInfo(val version: String, val geraetName: String)
 
-enum class SicherungsAnlass { MANUELL, AUTOMATISCH, VOR_WIEDERHERSTELLUNG }
+enum class SicherungsAnlass {
+    MANUELL,
+    AUTOMATISCH,
+
+    /** Sicherheitsnetz vor dem Ersetzen oder Ergänzen von Daten ([SicherungsDienst.mitSicherheitsnetz]). */
+    VOR_AENDERUNG,
+}
 
 sealed interface SicherungsErgebnis {
     data class Gesichert(val name: String) : SicherungsErgebnis
@@ -149,17 +155,20 @@ class SicherungsDienst @Inject constructor(
 
     // --- Sichern ---
 
-    suspend fun sichern(anlass: SicherungsAnlass): SicherungsErgebnis = sperre.withLock {
+    suspend fun sichern(anlass: SicherungsAnlass): SicherungsErgebnis = sperre.withLock { sichernGesperrt(anlass) }
+
+    private suspend fun sichernGesperrt(anlass: SicherungsAnlass): SicherungsErgebnis {
         val konfig = prefs.konfig.first()
-        if (!konfig.zielKonfiguriert) return@withLock SicherungsErgebnis.KeinZiel
-        try {
+        if (!konfig.zielKonfiguriert) return SicherungsErgebnis.KeinZiel
+        return try {
             val datei = erstelleDatei()
             val hash = pruefsumme(datei.daten)
-            if (anlass == SicherungsAnlass.AUTOMATISCH && hash == konfig.letzterHash) return@withLock SicherungsErgebnis.Unveraendert
-            val ziel = ziele.ziel(konfig) ?: return@withLock SicherungsErgebnis.KeinZiel
+            if (anlass == SicherungsAnlass.AUTOMATISCH && hash == konfig.letzterHash) return SicherungsErgebnis.Unveraendert
+            val ziel = ziele.ziel(konfig) ?: return SicherungsErgebnis.KeinZiel
             val name = BackupDateiname.erzeugen(zeit.jetzt(), datei.geraetName)
             ziel.schreiben(name, kodiere(datei, konfig))
-            aufraeumen(ziel, datei.geraetName, konfig.versionen)
+            // Vor einer Änderung nie aufräumen: Die gewählte Sicherung könnte die älteste sein
+            if (anlass != SicherungsAnlass.VOR_AENDERUNG) aufraeumen(ziel, datei.geraetName, konfig.versionen)
             prefs.erfolg(zeit.jetzt(), hash)
             SicherungsErgebnis.Gesichert(name)
         } catch (e: Exception) {
@@ -169,23 +178,43 @@ class SicherungsDienst @Inject constructor(
         }
     }
 
-    /** Behält die [anzahl] neuesten Versionen dieses Geräts; Sicherungen anderer Geräte bleiben unberührt. */
-    private suspend fun aufraeumen(ziel: SicherungsZiel, geraetName: String, anzahl: Int) {
+    /**
+     * Führt [aenderung] – das Ersetzen oder Ergänzen von Daten – mit Sicherheitsnetz aus: Vorher
+     * entsteht immer eine lokale Sicherheitskopie (schlägt sie fehl, wird nichts geändert) und,
+     * falls ein Ziel eingerichtet ist, eine Sicherung dort; alte Versionen werden dabei nicht
+     * aufgeräumt. Alles unter derselben Sperre wie [sichern], damit keine automatische Sicherung
+     * einen Zwischenstand erfasst.
+     */
+    suspend fun <T> mitSicherheitsnetz(aenderung: suspend () -> T): T = mitSicherheitsnetz(null, aenderung)
+
+    /** [geschuetzt]: lokale Kopie, die gerade wiederhergestellt wird – sie darf nicht weggeräumt werden. */
+    private suspend fun <T> mitSicherheitsnetz(geschuetzt: String?, aenderung: suspend () -> T): T = sperre.withLock {
+        sicherheitskopie(geschuetzt)
+        sichernGesperrt(SicherungsAnlass.VOR_AENDERUNG)
+        aenderung()
+    }
+
+    /**
+     * Behält die [anzahl] neuesten Versionen dieses Geräts; Sicherungen anderer Geräte und
+     * [geschuetzt] (die gerade wiederhergestellte Datei) bleiben unberührt.
+     */
+    private suspend fun aufraeumen(ziel: SicherungsZiel, geraetName: String, anzahl: Int, geschuetzt: String? = null) {
         val eigene = BackupDateiname.kuerzel(geraetName)
         ziel.auflisten()
             .filter { BackupDateiname.geraet(it) == eigene }
             .sortedByDescending { BackupDateiname.zeitpunkt(it) }
             .drop(anzahl.coerceAtLeast(1))
+            .filter { it != geschuetzt }
             .forEach { ziel.loeschen(it) }
     }
 
     /** Lokale Sicherheitskopie des aktuellen Stands (unverschlüsselt im privaten App-Speicher, max. 5). */
-    suspend fun sicherheitskopie(): String {
+    suspend fun sicherheitskopie(geschuetzt: String? = null): String {
         val datei = erstelleDatei()
         val lokal = ziele.lokal()
         val name = BackupDateiname.erzeugen(zeit.jetzt(), datei.geraetName)
         lokal.schreiben(name, BackupJson.json.encodeToString(BackupDatei.serializer(), datei).toByteArray(Charsets.UTF_8))
-        aufraeumen(lokal, datei.geraetName, LOKALE_KOPIEN)
+        aufraeumen(lokal, datei.geraetName, LOKALE_KOPIEN, geschuetzt)
         return name
     }
 
@@ -253,17 +282,17 @@ class SicherungsDienst @Inject constructor(
         )
     }
 
-    /**
-     * Ersetzt alle Daten durch den Inhalt des Backups. Vorher wird immer eine lokale Sicherheitskopie
-     * erstellt und – falls ein Ziel eingerichtet ist – zusätzlich dort gesichert.
-     */
+    /** Ersetzt alle Daten durch den Inhalt des Backups, mit [mitSicherheitsnetz]. */
     suspend fun wiederherstellen(e: BackupEintrag, passwort: CharArray?) {
         val (datei, _) = dekodiere(lesen(e), passwort) // zuerst prüfen, dann erst überschreiben
-        sicherheitskopie()
-        sichern(SicherungsAnlass.VOR_WIEDERHERSTELLUNG)
-        importieren(datei)
+        mitSicherheitsnetz(e.name.takeIf { e.quelle == BackupQuelle.LOKAL }) { importieren(datei) }
     }
 
+    /**
+     * Ersetzt alle Daten durch den Inhalt von [datei] – ohne Sicherheitsnetz; von außen über
+     * [wiederherstellen]. Datenbank und App-Einstellungen liegen in getrennten Speichern und
+     * werden nacheinander geschrieben.
+     */
     suspend fun importieren(datei: BackupDatei) {
         val d = datei.daten
         // Erst vollständig umwandeln, damit ein Formatfehler nichts löscht

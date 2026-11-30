@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
-import de.dsadm.zeitkonto.data.backup.SicherungsAnlass
 import de.dsadm.zeitkonto.data.backup.SicherungsDienst
 import de.dsadm.zeitkonto.data.backup.lesenBegrenzt
 import de.dsadm.zeitkonto.data.db.ZeitbuchungEntity
@@ -168,22 +167,22 @@ class WorkingHoursImport @Inject constructor(
     )
 
     /**
-     * Sichert den aktuellen Stand (lokal und – falls eingerichtet – am Ziel) und übernimmt dann die
-     * neuen Buchungen. Der Abgleich wird in der Transaktion wiederholt, damit inzwischen erfasste
-     * Buchungen berücksichtigt sind. @return Anzahl übernommener Buchungen
+     * Übernimmt die neuen Buchungen mit dem Sicherheitsnetz der Sicherung (vorher Kopie lokal und –
+     * falls eingerichtet – am Ziel). Der Abgleich wird in der Transaktion wiederholt, damit
+     * inzwischen erfasste Buchungen berücksichtigt sind. @return Anzahl übernommener Buchungen
      */
     suspend fun importieren(inhalt: ByteArray): Int {
         val datei = WorkingHoursFormat.lesen(inhalt)
-        sicherung.sicherheitskopie()
-        sicherung.sichern(SicherungsAnlass.VOR_WIEDERHERSTELLUNG)
-        val jetzt = zeit.jetzt()
-        val zone = zeit.zone().id
-        return db.withTransaction {
-            val plan = planen(datei)
-            db.zeitbuchungDao().einfuegen(
-                plan.neu.map { ZeitbuchungEntity(ids.neu(), it.beginn, it.ende, zone, it.typ, it.notiz, jetzt, jetzt) },
-            )
-            plan.neu.size
+        return sicherung.mitSicherheitsnetz {
+            val jetzt = zeit.jetzt()
+            val zone = zeit.zone().id
+            db.withTransaction {
+                val plan = planen(datei)
+                db.zeitbuchungDao().einfuegen(
+                    plan.neu.map { ZeitbuchungEntity(ids.neu(), it.beginn, it.ende, zone, it.typ, it.notiz, jetzt, jetzt) },
+                )
+                plan.neu.size
+            }
         }
     }
 }

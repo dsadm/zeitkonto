@@ -157,6 +157,42 @@ class SicherungsDienstTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Wiederherstellen loescht die gewaehlte Sicherung nicht, auch am Versionslimit`() {
+        zielEinrichten()
+        blockierend { sPrefs.setzeVersionen(2) }
+        buchung("a", 24)
+        runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
+        zeit.vor(Duration.ofMinutes(1))
+        buchung("b", 23)
+        runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
+        val aelteste = runBlocking { dienst.liste() }.filter { it.quelle == BackupQuelle.ZIEL }.minBy { it.erstelltAm!! }
+
+        zeit.vor(Duration.ofMinutes(1))
+        runBlocking { dienst.wiederherstellen(aelteste, null) }
+        assertThat(runBlocking { buchungen.alle.first() }.map { it.id }).containsExactly("a")
+        // Gewählte Sicherung ist noch da, die Sicherung vor dem Ersetzen kam hinzu
+        assertThat(dateien()).contains(aelteste.name)
+        assertThat(dateien()).hasSize(3)
+
+        // Die nächste normale Sicherung räumt wieder auf das Limit auf
+        zeit.vor(Duration.ofMinutes(1))
+        runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }
+        assertThat(dateien()).hasSize(2)
+    }
+
+    @Test
+    fun `Wiederherstellen der aeltesten lokalen Kopie behaelt sie`() {
+        buchung("a", 24)
+        repeat(SicherungsDienst.LOKALE_KOPIEN) {
+            runBlocking { dienst.sicherheitskopie() }
+            zeit.vor(Duration.ofMinutes(1))
+        }
+        val aelteste = runBlocking { dienst.liste() }.filter { it.quelle == BackupQuelle.LOKAL }.minBy { it.erstelltAm!! }
+        runBlocking { dienst.wiederherstellen(aelteste, null) }
+        assertThat(fabrik.lokalOrdner.listFiles()!!.map { it.name }).contains(aelteste.name)
+    }
+
+    @Test
     fun `Wiederherstellen ersetzt die Daten, vorher Sicherheitskopie`() {
         zielEinrichten()
         buchung("a", 24)
