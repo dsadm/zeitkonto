@@ -33,7 +33,7 @@ data class VerschluesselteDatei(
     }
 }
 
-class FalschesPasswortException : Exception("Passwort falsch oder Datei beschädigt")
+class FalschesPasswortException : Exception("Wrong password or damaged file")
 
 /**
  * AES-256-GCM mit Schlüsselableitung per PBKDF2-HMAC-SHA256.
@@ -79,7 +79,7 @@ object BackupVerschluesselung {
 
     fun huelle(inhalt: ByteArray): VerschluesselteDatei {
         val d = json.decodeFromString(VerschluesselteDatei.serializer(), inhalt.toString(Charsets.UTF_8))
-        require(d.format == VerschluesselteDatei.FORMAT) { "Kein verschlüsseltes Zeitkonto-Backup" }
+        require(d.format == VerschluesselteDatei.FORMAT) { "Not an encrypted Zeitkonto backup" }
         return d
     }
 

@@ -149,7 +149,7 @@ class WorkingHoursImport @Inject constructor(
 ) {
     suspend fun lesen(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.use { it.lesenBegrenzt() }
-            ?: throw IOException("Datei konnte nicht gelesen werden")
+            ?: throw IOException("File could not be read")
     }
 
     /** Plant den Import gegen den aktuellen Datenbestand, ohne etwas zu ändern. */

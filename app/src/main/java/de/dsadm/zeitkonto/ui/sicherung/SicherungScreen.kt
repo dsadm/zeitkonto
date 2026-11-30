@@ -102,6 +102,9 @@ fun fehlerText(info: FehlerInfo): String {
             FehlerGrund.KEIN_ZIEL -> R.string.sich_kein_ziel
             FehlerGrund.UNSICHER -> R.string.sich_fehler_unsicher
             FehlerGrund.ZU_GROSS -> R.string.sich_fehler_zu_gross
+            FehlerGrund.PASSWORT_NOETIG -> R.string.sich_passwort_noetig
+            FehlerGrund.FALSCHES_PASSWORT -> R.string.sich_fehler_falsches_passwort
+            FehlerGrund.NEUERE_VERSION -> R.string.sich_fehler_neuere_version
             FehlerGrund.UNBEKANNT -> R.string.sich_fehler_unbekannt
         },
     )

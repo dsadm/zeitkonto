@@ -91,6 +91,6 @@ class ExportDienst @Inject constructor(
     /** Schreibt den Inhalt in eine vom Nutzer gewählte Datei (Storage Access Framework). */
     suspend fun schreiben(ziel: Uri, inhalt: ByteArray) = withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(ziel, "wt")?.use { it.write(inhalt) }
-            ?: throw java.io.IOException("Datei konnte nicht geschrieben werden")
+            ?: throw java.io.IOException("File could not be written")
     }
 }

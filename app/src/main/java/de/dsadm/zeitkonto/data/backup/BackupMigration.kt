@@ -11,7 +11,7 @@ fun interface BackupSchrittMigration {
 }
 
 class BackupVersionException(val dateiVersion: Int, val unterstuetzt: Int) :
-    IllegalArgumentException("Backup-Schema $dateiVersion ist neuer als unterstützt ($unterstuetzt)")
+    IllegalArgumentException("Backup schema $dateiVersion is newer than supported ($unterstuetzt)")
 
 /**
  * Hebt Backup-Dateien älterer Schema-Versionen schrittweise auf die aktuelle Version.
@@ -28,7 +28,7 @@ object BackupMigration {
     val MIGRATIONEN: Map<Int, BackupSchrittMigration> = emptyMap()
 
     fun version(json: JsonObject): Int =
-        json["schemaVersion"]?.jsonPrimitive?.int ?: throw IllegalArgumentException("Keine Backup-Datei (schemaVersion fehlt)")
+        json["schemaVersion"]?.jsonPrimitive?.int ?: throw IllegalArgumentException("Not a backup file (schemaVersion missing)")
 
     fun aufAktuell(
         json: JsonObject,
@@ -39,7 +39,7 @@ object BackupMigration {
         var v = version(json)
         if (v > ziel) throw BackupVersionException(v, ziel)
         while (v < ziel) {
-            val schritt = migrationen[v] ?: throw IllegalStateException("Keine Migration für Backup-Schema $v → ${v + 1}")
+            val schritt = migrationen[v] ?: throw IllegalStateException("No migration for backup schema $v → ${v + 1}")
             aktuell = schritt.migriere(aktuell)
             v++
             aktuell = JsonObject(aktuell + ("schemaVersion" to JsonPrimitive(v)))

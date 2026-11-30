@@ -30,8 +30,14 @@ interface SicherungsZiel {
     suspend fun loeschen(name: String)
 }
 
-/** Gründe für Sicherungsfehler; die Texte liefert die UI aus strings.xml. */
-enum class FehlerGrund { KEIN_ZUGRIFF, NICHT_ERREICHBAR, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS, UNBEKANNT }
+/**
+ * Gründe für Sicherungsfehler; die Texte liefert die UI aus strings.xml in der App-Sprache. Das
+ * Detail ist bewusst technisch und sprachneutral (HTTP-Code, Dateiname, Englisch).
+ */
+enum class FehlerGrund {
+    KEIN_ZUGRIFF, NICHT_ERREICHBAR, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS,
+    PASSWORT_NOETIG, FALSCHES_PASSWORT, NEUERE_VERSION, UNBEKANNT,
+}
 
 class SicherungsFehler(val grund: FehlerGrund, val detail: String? = null, cause: Throwable? = null) :
     IOException(listOfNotNull(grund.name, detail).joinToString(": "), cause)
@@ -43,6 +49,10 @@ data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
     companion object {
         fun aus(t: Throwable): FehlerInfo = when (t) {
             is SicherungsFehler -> FehlerInfo(t.grund, t.detail)
+            // Eigene Texte statt der Exception-Meldung, damit nichts in der falschen Sprache erscheint
+            is PasswortNoetigException -> FehlerInfo(FehlerGrund.PASSWORT_NOETIG)
+            is FalschesPasswortException -> FehlerInfo(FehlerGrund.FALSCHES_PASSWORT)
+            is BackupVersionException -> FehlerInfo(FehlerGrund.NEUERE_VERSION)
             is IOException -> FehlerInfo(FehlerGrund.NICHT_ERREICHBAR, t.message)
             else -> FehlerInfo(FehlerGrund.UNBEKANNT, t.message ?: t.javaClass.simpleName)
         }

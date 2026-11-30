@@ -55,7 +55,7 @@ data class BackupVorschau(
     val verschluesselt: Boolean,
 )
 
-class PasswortNoetigException : Exception("Backup ist verschlüsselt")
+class PasswortNoetigException : Exception("Backup is encrypted")
 
 /** Erzeugt das Ziel aus der Konfiguration. */
 @Singleton

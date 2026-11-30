@@ -166,7 +166,7 @@ fun ArbeitszeitmodellEntity.dto() = ArbeitszeitmodellDto(
     zeit(createdAt, updatedAt, deletedAt),
 )
 fun ArbeitszeitmodellDto.entity(): ArbeitszeitmodellEntity {
-    require(minutenJeWochentag.size == 7) { "Arbeitszeitmodell $id: 7 Wochentage erwartet" }
+    require(minutenJeWochentag.size == 7) { "Work schedule $id: expected 7 weekdays" }
     val m = minutenJeWochentag
     return ArbeitszeitmodellEntity(
         id, LocalDate.parse(gueltigAb), m[0], m[1], m[2], m[3], m[4], m[5], m[6],
