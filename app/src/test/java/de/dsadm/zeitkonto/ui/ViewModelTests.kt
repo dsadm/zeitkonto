@@ -307,6 +307,26 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Uebersicht zeigt Urlaub und Gleittage, weitere Arten nur wenn eingetragen`() {
+        val leer = vm().uiState.warteAuf { !it.laden }
+        assertThat(leer.uebersicht.map { it.typ }).containsExactly(AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.GLEITTAG).inOrder()
+        assertThat(leer.uebersicht.all { it.genommen == 0.0 && it.geplant == 0.0 }).isTrue()
+
+        blockierend {
+            abwesenheiten.speichern(Abwesenheit("u1", LocalDate.of(2026, 12, 14), AbwesenheitsTyp.URLAUB))
+            abwesenheiten.speichern(Abwesenheit("g1", LocalDate.of(2026, 12, 15), AbwesenheitsTyp.GLEITTAG))
+            abwesenheiten.speichern(Abwesenheit("g2", LocalDate.of(2026, 12, 16), AbwesenheitsTyp.GLEITTAG))
+            abwesenheiten.speichern(Abwesenheit("k1", LocalDate.of(2026, 12, 17), AbwesenheitsTyp.KRANK))
+        }
+        val s = vm().uiState.warteAuf { it.uebersicht.size == 3 }
+        assertThat(s.uebersicht.map { it.typ })
+            .containsExactly(AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.GLEITTAG, AbwesenheitsTyp.KRANK).inOrder()
+        assertThat(s.uebersicht[0].geplant).isEqualTo(1.0)
+        assertThat(s.uebersicht[1].geplant).isEqualTo(2.0)
+        assertThat(s.uebersicht[2].geplant).isEqualTo(1.0)
+    }
+
+    @Test
     fun `Jahreswechsel in der Anzeige`() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }

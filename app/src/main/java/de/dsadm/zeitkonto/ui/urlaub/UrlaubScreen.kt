@@ -7,11 +7,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -117,6 +119,7 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
         ) {
             item { JahrWahl(state, aktionen) }
             item { KontoKarte(konto) }
+            if (state.uebersicht.isNotEmpty()) item { UebersichtKarte(state.jahr, state.uebersicht) }
             if (konto.verfallDroht) {
                 item {
                     HinweisKarte(
@@ -229,6 +232,55 @@ private fun VerbrauchsBalken(konto: UrlaubsKonto) {
     ) {
         if (bisGeplant > 0f) Box(Modifier.fillMaxWidth(bisGeplant).fillMaxHeight().clip(CircleShape).background(farben.primary.copy(alpha = 0.35f)))
         if (genommen > 0f) Box(Modifier.fillMaxWidth(genommen).fillMaxHeight().clip(CircleShape).background(farben.primary))
+    }
+}
+
+/** Jahresübersicht: wie viele Tage Urlaub, Gleittage usw. genommen bzw. geplant sind. */
+@Composable
+private fun UebersichtKarte(jahr: Int, zeilen: List<UebersichtZeile>) {
+    val farben = MaterialTheme.colorScheme
+    Flaeche(Modifier.fillMaxWidth().testTag("uebersicht")) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp)) {
+            Text(
+                stringResource(R.string.url_uebersicht, jahr).let(Formatierung::gross),
+                style = AbschnittStil,
+                color = farben.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            UebersichtReihe(
+                "",
+                stringResource(R.string.url_genommen),
+                stringResource(R.string.url_geplant),
+                MaterialTheme.typography.labelMedium,
+                farben.onSurfaceVariant,
+            )
+            zeilen.forEach { z ->
+                UebersichtReihe(
+                    stringResource(z.typ.bezeichnung),
+                    Formatierung.tage(z.genommen),
+                    Formatierung.tage(z.geplant),
+                    MaterialTheme.typography.bodyLarge,
+                    farben.onSurface,
+                    Modifier.testTag("uebersicht_${z.typ.name}"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UebersichtReihe(
+    label: String,
+    genommen: String,
+    geplant: String,
+    stil: TextStyle,
+    farbe: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(genommen, style = stil, color = farbe, textAlign = TextAlign.End, modifier = Modifier.width(88.dp))
+        Text(geplant, style = stil, color = farbe, textAlign = TextAlign.End, modifier = Modifier.width(88.dp))
     }
 }
 

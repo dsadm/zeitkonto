@@ -47,11 +47,20 @@ data class AbwesenheitsBlock(
     val stunden: Duration? = null,
 )
 
+/** Zeile der Jahresübersicht: Tage einer Abwesenheitsart. */
+data class UebersichtZeile(
+    val typ: AbwesenheitsTyp,
+    val genommen: Double,
+    val geplant: Double,
+)
+
 data class UrlaubUiState(
     val laden: Boolean = true,
     val jahr: Int = 0,
     val konto: UrlaubsKonto? = null,
     val bloecke: List<AbwesenheitsBlock> = emptyList(),
+    /** Urlaub und Gleittage immer, weitere Arten nur, wenn im Jahr eingetragen. */
+    val uebersicht: List<UebersichtZeile> = emptyList(),
     val formular: AbwesenheitFormular? = null,
     val loeschenBestaetigen: AbwesenheitsBlock? = null,
     val vorjahrMoeglich: Boolean = false,
@@ -102,11 +111,23 @@ class UrlaubViewModel @Inject constructor(
                 )
             }
             .sortedBy { it.von }
+        val urlaub = k.urlaub(jahr, heute)
+        val tage = k.abwesenheitstage(jahr, heute)
+        val immer = listOf(AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.GLEITTAG)
+        val uebersicht = (immer + AbwesenheitsTyp.entries.filterNot { it in immer }).mapNotNull { typ ->
+            when {
+                // Wie im Urlaubskonto, also inkl. „bereits genommen“ beim Einstieg
+                typ == AbwesenheitsTyp.URLAUB -> UebersichtZeile(typ, urlaub.genommen, urlaub.geplant)
+                else -> tage[typ]?.let { UebersichtZeile(typ, it.genommen, it.geplant) }
+                    ?: UebersichtZeile(typ, 0.0, 0.0).takeIf { typ in immer }
+            }
+        }
         return UrlaubUiState(
             laden = false,
             jahr = jahr,
-            konto = k.urlaub(jahr, heute),
+            konto = urlaub,
             bloecke = bloecke,
+            uebersicht = uebersicht,
             vorjahrMoeglich = jahr > daten.einstellungen.stichtag.year,
         )
     }

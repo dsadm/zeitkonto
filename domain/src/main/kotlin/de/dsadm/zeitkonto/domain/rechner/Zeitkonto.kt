@@ -71,6 +71,11 @@ data class GleittagPlanung(
     val abzug: Duration,
 )
 
+/** Tage einer Abwesenheitsart: genommen bis einschließlich heute, geplant danach. */
+data class TageBilanz(val genommen: Double, val geplant: Double) {
+    val gesamt: Double get() = genommen + geplant
+}
+
 data class Wochenuebersicht(
     val jahr: Int,
     val kw: Int,
@@ -251,6 +256,27 @@ class Zeitkonto(val daten: KontoDaten) {
 
     private companion object {
         const val VORSCHAU_ID = "\u0000vorschau"
+    }
+
+    /**
+     * Gewertete Abwesenheitstage je Art im Jahr [jahr] (ab Stichtag), getrennt nach genommen
+     * (bis einschließlich [heute]) und geplant. Es zählt wie beim Urlaub nur die Abwesenheit mit
+     * Vorrang und nur an Tagen mit Soll; halbe Tage zählen 0,5.
+     */
+    fun abwesenheitstage(jahr: Int, heute: LocalDate): Map<AbwesenheitsTyp, TageBilanz> {
+        val stichtag = einstellungen.stichtag
+        val genommen = mutableMapOf<AbwesenheitsTyp, Double>()
+        val geplant = mutableMapOf<AbwesenheitsTyp, Double>()
+        abwesenheitenJeTag.keys
+            .filter { it.year == jahr && !it.isBefore(stichtag) }
+            .forEach { datum ->
+                val t = tag(datum)
+                val typ = t.abwesenheit?.typ ?: return@forEach
+                if (t.abwesenheitTage <= 0) return@forEach
+                val ziel = if (datum.isAfter(heute)) geplant else genommen
+                ziel[typ] = (ziel[typ] ?: 0.0) + t.abwesenheitTage
+            }
+        return (genommen.keys + geplant.keys).associateWith { TageBilanz(genommen[it] ?: 0.0, geplant[it] ?: 0.0) }
     }
 
     fun urlaub(jahr: Int, heute: LocalDate): UrlaubsKonto =
