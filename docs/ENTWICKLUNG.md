@@ -59,25 +59,31 @@ Den SDK-Pfad in `local.properties` eintragen (`sdk.dir=…`) oder `ANDROID_HOME`
 ./gradlew assembleDebug           # Debug-APK: app/build/outputs/apk/debug/
 ```
 
-Gerätetests (PDF-Erzeugung, Android Keystore) laufen auf einem Gerät oder Emulator. Der folgende
-Weg lässt die App und ihre Daten unangetastet; `connectedAndroidTest` deinstalliert die App danach:
+Gerätetests (PDF-Erzeugung, Android Keystore) laufen auf einem Gerät oder Emulator gegen die
+Debug-App (`de.dsadm.zeitkonto.debug`). Die echte App und ihre Daten bleiben unangetastet.
+`connectedAndroidTest` nicht verwenden, es deinstalliert die Debug-App danach:
 
 ```bash
 ./gradlew installDebug assembleDebugAndroidTest
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w -e class de.dsadm.zeitkonto.GeraeteTest \
-    de.dsadm.zeitkonto.test/androidx.test.runner.AndroidJUnitRunner
-adb uninstall de.dsadm.zeitkonto.test
+    de.dsadm.zeitkonto.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb uninstall de.dsadm.zeitkonto.debug.test
 ```
 
 Unter Windows: `gradlew.bat` statt `./gradlew`.
 
 ## Bauen und installieren
 
-- `./gradlew :app:installDebug` – Debug-Version zum Entwickeln (langsamer, debuggable).
+- `./gradlew :app:installDebug` – Debug-Version zum Entwickeln (langsamer, debuggable). Sie hat die
+  App-ID `de.dsadm.zeitkonto.debug` und heißt „Zeitkonto Debug“, läuft also neben der echten App
+  mit eigenen Daten.
 - `./gradlew :app:installLokal` – für den Alltag auf dem eigenen Gerät: optimiert wie release (R8,
-  nicht debuggable, Baseline Profiles der Bibliotheken über `profileinstaller`), aber mit dem lokalen
-  Debug-Schlüssel signiert. Ersetzt die Debug-Installation ohne Datenverlust.
+  nicht debuggable, Baseline Profiles der Bibliotheken über `profileinstaller`) und mit dem
+  Release-Schlüssel signiert. Updates der über App Distribution oder Play installierten App
+  behalten die Daten. Danach kompiliert `aotKompilieren` die App vollständig vorab. Ohne
+  Release-Schlüssel (`ZEITKONTO_*` in `~/.gradle/gradle.properties`) wird mit dem Debug-Schlüssel
+  signiert. Eine so installierte App lässt sich dann nicht mit einem signierten Build aktualisieren.
 
 ## Datenmodell
 

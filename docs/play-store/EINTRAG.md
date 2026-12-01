@@ -12,7 +12,7 @@ Neu erzeugen (absoluter Pfad nötig, Tests laufen in `app/`; `--rerun`, sonst ü
 `ZK_VORSCHAU=$(pwd -W)/docs/play-store/de ./gradlew :app:testDebugUnitTest --tests '*PlayStoreBilderDe*' --rerun`
 (analog `PlayStoreBilderEn` → `en`, `PlayStoreGrafik` → `docs/play-store`).
 
-Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-US)**.
+Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-GB)**.
 
 ## Neue Version auf den internen Track
 
@@ -96,7 +96,7 @@ Hinweis: Zeitkonto ist eine private Aufzeichnung und ersetzt keine offizielle Ze
 
 ---
 
-## English (en-US)
+## English (en-GB)
 
 **App name** (max. 30): `Zeitkonto – Time Tracking`
 

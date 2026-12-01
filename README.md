@@ -91,8 +91,8 @@ cd zeitkonto
 ```
 
 Unter Windows `gradlew.bat` statt `./gradlew` verwenden. `installLokal` ist wie ein Release-Build
-optimiert, wird aber mit dem lokalen Debug-Schlüssel signiert. Beim Wechsel von einer
-Debug-Installation bleiben die Daten erhalten.
+optimiert. Ohne eigenen Release-Schlüssel wird er mit dem lokalen Debug-Schlüssel signiert.
+`installDebug` installiert eine getrennte App „Zeitkonto Debug“ mit eigenen Daten.
 
 ## Technik
 
