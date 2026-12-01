@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +28,7 @@ import de.dsadm.zeitkonto.ui.urlaub.AbwesenheitsBlock
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubAktionen
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubScreen
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubUiState
+import de.dsadm.zeitkonto.ui.urlaub.UebersichtZeile
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoScreen
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoUiState
 import androidx.compose.runtime.getValue
@@ -406,10 +409,22 @@ class ScreenTests {
         )
         compose.setContent {
             ZeitkontoTheme {
-                UrlaubScreen(UrlaubUiState(laden = false, jahr = 2027, konto = konto, bloecke = listOf(block)), UrlaubAktionen())
+                UrlaubScreen(
+                    UrlaubUiState(
+                        laden = false, jahr = 2027, konto = konto, bloecke = listOf(block),
+                        uebersicht = listOf(
+                            UebersichtZeile(AbwesenheitsTyp.URLAUB, 3.0, 5.0),
+                            UebersichtZeile(AbwesenheitsTyp.GLEITTAG, 2.5, 1.0),
+                        ),
+                    ),
+                    UrlaubAktionen(),
+                )
             }
         }
         compose.onNodeWithTag("rest").assertTextEquals("25")
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasTestTag("uebersicht"))
+        compose.onNodeWithText("ÜBERSICHT 2027").assertIsDisplayed()
+        compose.onNode(hasAnyAncestor(hasTestTag("uebersicht_GLEITTAG")) and hasText("2,5")).assertIsDisplayed()
         val verfall = "2 Tage Übertrag verfallen am 31.03.2027, wenn sie nicht vorher genommen werden."
         compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText(verfall))
         compose.onNodeWithText(verfall).assertIsDisplayed()

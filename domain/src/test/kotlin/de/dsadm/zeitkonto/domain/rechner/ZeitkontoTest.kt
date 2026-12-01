@@ -132,6 +132,26 @@ class GleittagPlanungTest {
         assertEquals(0.0, p.tage, DELTA)
         assertEquals(Duration.ZERO, p.abzug)
     }
+
+    @Test
+    fun `Abwesenheitstage je Art im Jahr, getrennt nach genommen und geplant`() {
+        val abw = listOf(
+            abwesenheit(d("2026-03-02"), AbwesenheitsTyp.GLEITTAG), // genommen
+            abwesenheit(d("2026-03-03"), AbwesenheitsTyp.GLEITTAG, Umfang.HALB), // genommen, halb
+            abwesenheit(d("2026-03-04"), AbwesenheitsTyp.URLAUB), // genommen
+            abwesenheit(d("2026-03-05"), AbwesenheitsTyp.GLEITTAG), // von Krank verdrängt
+            abwesenheit(d("2026-03-05"), AbwesenheitsTyp.KRANK),
+            abwesenheit(d("2026-03-07"), AbwesenheitsTyp.GLEITTAG), // Sa, kein Soll
+            abwesenheit(d("2026-11-30"), AbwesenheitsTyp.GLEITTAG), // geplant
+            abwesenheit(d("2026-12-24"), AbwesenheitsTyp.URLAUB), // geplant, halber Sondertag
+            abwesenheit(d("2027-01-04"), AbwesenheitsTyp.GLEITTAG), // anderes Jahr
+        )
+        val t = Zeitkonto(KontoDaten(einst, listOf(modell), abwesenheiten = abw)).abwesenheitstage(2026, d("2026-11-29"))
+        assertEquals(TageBilanz(1.5, 1.0), t[AbwesenheitsTyp.GLEITTAG])
+        assertEquals(TageBilanz(1.0, 0.5), t[AbwesenheitsTyp.URLAUB])
+        assertEquals(TageBilanz(1.0, 0.0), t[AbwesenheitsTyp.KRANK])
+        assertEquals(setOf(AbwesenheitsTyp.GLEITTAG, AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.KRANK), t.keys)
+    }
 }
 
 class UrlaubsRechnerTest {

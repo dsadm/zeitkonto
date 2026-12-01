@@ -21,6 +21,7 @@
     <string name="url_einheit_tag">day</string>
     <string name="url_abschnitt_geplant">Planned</string>
     <string name="url_abschnitt_vergangen">Past</string>
+    <string name="url_uebersicht">Overview %1$d</string>
     <string name="url_aendern">Change</string>
     <string name="abw_titel_aendern">Change absence</string>
 
