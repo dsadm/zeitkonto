@@ -14,6 +14,24 @@ Neu erzeugen (absoluter Pfad nötig, Tests laufen in `app/`; `--rerun`, sonst ü
 
 Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-US)**.
 
+## Neue Version auf den internen Track
+
+1. `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen. Die Nummern gelten auch für
+   Firebase App Distribution, ein `versionCode` wird nie zweimal vergeben.
+2. `./gradlew :app:bundleRelease` – braucht den Release-Schlüssel (`ZEITKONTO_*` in
+   `~/.gradle/gradle.properties`), sonst bleibt das Bundle unsigniert.
+3. Hochladen und auf dem internen Track veröffentlichen (Python mit `cryptography`, Schlüssel
+   eines Service-Accounts mit Zugriff auf die App in der Play Console):
+
+   ```bash
+   PLAY_SERVICE_ACCOUNT=/pfad/zum/service-account.json \
+   python -X utf8 docs/play-store/play_upload.py --version-code 5 --name 0.2.2 \
+       --notes-de "Neu: …" --notes-en "New: …"
+   ```
+
+   Das Skript ersetzt das bisherige Release auf dem Track und zeigt den Stand vorher und nachher.
+   Schlägt etwas fehl, verwirft es die Änderung, und auf dem Track bleibt alles wie vorher.
+
 ---
 
 ## Deutsch (de-DE)
