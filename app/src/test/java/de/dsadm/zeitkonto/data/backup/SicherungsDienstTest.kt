@@ -42,6 +42,11 @@ class TestZielFabrik(context: Context, geheimnisse: GeheimnisSpeicher, val ordne
         else -> LokalesZiel(ordner)
     }
     override fun lokal(): SicherungsZiel = LokalesZiel(lokalOrdner)
+
+    /** Leitet WebDAV-Verbindungstests auf einen lokalen (http-)Testserver um. */
+    var webDavServer: String? = null
+    override fun webDav(url: String, benutzer: String, passwort: String): WebDavZiel =
+        webDavServer?.let { WebDavZiel(it, benutzer, passwort, OkHttpClient()) } ?: super.webDav(url, benutzer, passwort)
 }
 
 @RunWith(RobolectricTestRunner::class)

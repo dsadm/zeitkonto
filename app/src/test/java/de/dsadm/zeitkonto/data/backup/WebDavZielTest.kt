@@ -4,7 +4,10 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import de.dsadm.zeitkonto.di.DataModule
 import okhttp3.OkHttpClient
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -98,5 +101,53 @@ class WebDavZielTest {
         runBlocking { ziel.verbindungTesten() }
         assertThat(server.takeRequest().method).isEqualTo("PROPFIND")
         assertThat(server.takeRequest().method).isEqualTo("MKCOL")
+    }
+}
+
+/**
+ * Echte Weiterleitung von https auf http: Mit dem Client der App (followSslRedirects = false) darf beim
+ * unverschlüsselten Server nichts ankommen – sonst gingen Zugangsdaten bzw. Backups im Klartext übers Netz.
+ */
+@RunWith(RobolectricTestRunner::class)
+class WebDavWeiterleitungTest {
+    private val localhost = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+    private val serverZertifikat = HandshakeCertificates.Builder().heldCertificate(localhost).build()
+    private val clientVertrauen = HandshakeCertificates.Builder().addTrustedCertificate(localhost.certificate).build()
+    private val https = MockWebServer()
+    private val http = MockWebServer()
+
+    @Before
+    fun setUp() {
+        https.useHttps(serverZertifikat.sslSocketFactory())
+        https.start()
+        http.start()
+        https.enqueue(MockResponse.Builder().code(302).addHeader("Location", http.url("/dav/zeitkonto/").toString()).build())
+        http.enqueue(MockResponse.Builder().code(207).body("<d:multistatus xmlns:d=\"DAV:\"/>").build())
+    }
+
+    @After
+    fun tearDown() {
+        https.close()
+        http.close()
+    }
+
+    private fun ziel(client: OkHttpClient) = WebDavZiel(
+        https.url("/dav/zeitkonto").toString().replace("127.0.0.1", "localhost"), "david", "pw",
+        client.newBuilder().sslSocketFactory(clientVertrauen.sslSocketFactory(), clientVertrauen.trustManager).build(),
+    )
+
+    @Test
+    fun `Weiterleitung auf http wird mit dem App-Client nicht verfolgt`() {
+        val e = assertThrows(SicherungsFehler::class.java) { runBlocking { ziel(DataModule.httpClient()).verbindungTesten() } }
+        assertThat(e.grund).isEqualTo(FehlerGrund.SERVER)
+        assertThat(e.detail).isEqualTo("302")
+        assertThat(https.requestCount).isEqualTo(1)
+        assertThat(http.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `Gegenprobe - ohne die Einstellung wuerde OkHttp auf http weiterleiten`() {
+        runBlocking { ziel(OkHttpClient.Builder().followSslRedirects(true).build()).verbindungTesten() }
+        assertThat(http.requestCount).isEqualTo(1)
     }
 }
