@@ -37,6 +37,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -68,8 +69,11 @@ data class BuchungEditor(
     val offenErlaubt: Boolean,
     val fehler: EditorFehler? = null,
 ) {
-    /** Ende vor/gleich Beginn bedeutet: Ende am Folgetag. */
-    val endeFolgetag: Boolean get() = ende != null && !ende.isAfter(beginn) && ende != beginn
+    /** Ende vor Beginn bedeutet: Ende am Folgetag. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
+    val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
+
+    /** Ende in derselben Minute wie der Beginn. */
+    val endeGleichBeginn: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES) == beginn.truncatedTo(ChronoUnit.MINUTES)
 }
 
 sealed interface Loeschanfrage {
@@ -206,7 +210,7 @@ class TagViewModel @Inject constructor(
         val e = editor.value ?: return
         val fehler = when {
             e.ende == null && !e.offenErlaubt -> EditorFehler.ENDE_FEHLT
-            e.ende == e.beginn -> EditorFehler.ENDE_GLEICH_BEGINN
+            e.endeGleichBeginn -> EditorFehler.ENDE_GLEICH_BEGINN
             else -> null
         }
         if (fehler != null) {

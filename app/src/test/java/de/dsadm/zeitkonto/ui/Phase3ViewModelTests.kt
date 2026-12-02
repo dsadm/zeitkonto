@@ -164,6 +164,22 @@ class MainViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Ende in derselben Minute wie ein gestempelter Beginn mit Sekunden ist ein Fehler`() {
+        // Gestempelt wird sekundengenau, die Uhrzeitauswahl liefert volle Minuten
+        modellAb(LocalDate.of(2026, 11, 1))
+        blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8).plusSeconds(37), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = vm()
+        vm.vergessen.warteAuf { it != null }
+        vm.vergessenBeenden(LocalTime.of(8, 0))
+        assertThat(vm.vergessen.warteAuf { it?.fehler == true }?.fehler).isTrue()
+        assertThat(runBlocking { buchungen.alle.first().single() }.ende).isNull()
+        // Eine Minute später ist ein gültiges Ende am selben Tag
+        vm.vergessenBeenden(LocalTime.of(8, 1))
+        vm.vergessen.warteAuf { it == null }
+        assertThat(runBlocking { buchungen.alle.first().single() }.ende).isEqualTo(um(24, 8, 1))
+    }
+
+    @Test
     fun `Heutige offene Buchung nur nach Aufforderung, Ende nicht in der Zukunft`() {
         blockierend { buchungen.speichern(Zeitbuchung("heute", um(25, 7), null, BERLIN, BuchungsTyp.ARBEIT)) }
         zeit.aktuell = um(25, 9)
@@ -267,6 +283,27 @@ class TagViewModelTest : ViewModelTestBasis() {
         vm.uiState.warteAuf { it.loeschen != null }
         vm.loeschenBestaetigen()
         assertThat(vm.uiState.warteAuf { it.buchungen.isEmpty() }.buchungen).isEmpty()
+    }
+
+    @Test
+    fun `Editor - Ende in der Minute des sekundengenauen Beginns ist ein Fehler, kein Folgetag`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(24, 8).plusSeconds(37), um(24, 16), BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = vm("2026-11-24")
+        vm.uiState.warteAuf { it.buchungen.size == 1 }
+        vm.buchungBearbeiten("b")
+        vm.uiState.warteAuf { it.editor != null }
+        vm.editorAendern { it.copy(ende = LocalTime.of(8, 0)) }
+        assertThat(vm.uiState.value.editor?.endeFolgetag).isFalse()
+        vm.editorSpeichern()
+        assertThat(vm.uiState.warteAuf { it.editor?.fehler != null }.editor?.fehler).isEqualTo(EditorFehler.ENDE_GLEICH_BEGINN)
+        // Unverändert gespeichert bleibt der sekundengenaue Beginn erhalten
+        vm.editorAendern { it.copy(ende = LocalTime.of(16, 30)) }
+        vm.editorSpeichern()
+        vm.uiState.warteAuf { it.editor == null }
+        val b = runBlocking { buchungen.alle.first().single() }
+        assertThat(b.beginn).isEqualTo(um(24, 8).plusSeconds(37))
+        assertThat(b.ende).isEqualTo(um(24, 16, 30))
     }
 
     @Test

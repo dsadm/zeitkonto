@@ -20,7 +20,12 @@ data class HomeofficeTag(
     val arbeitszeit: Duration,
     /** Gewertete Abwesenheit, falls an dem Tag zusätzlich eingetragen. */
     val abwesenheit: AbwesenheitsTyp?,
-)
+    /** Abwesenheit der anderen Tageshälfte. */
+    val zweiteAbwesenheit: AbwesenheitsTyp? = null,
+) {
+    /** Gewertete Abwesenheiten, jede Art einmal. */
+    val abwesenheiten: List<AbwesenheitsTyp> get() = listOfNotNull(abwesenheit, zweiteAbwesenheit).distinct()
+}
 
 /** Auswertung eines Tages für den Arbeitszeit-Export. */
 data class TagesAuswertung(
@@ -110,7 +115,7 @@ object Auswertung {
     fun homeofficeTage(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): List<HomeofficeTag> =
         tage(konto, jahr(konto, jahr, jetzt, zone))
             .filter { arbeitsort(it) == Arbeitsort.HOMEOFFICE }
-            .map { HomeofficeTag(it.datum, steuerZeit(it), it.abwesenheit) }
+            .map { HomeofficeTag(it.datum, steuerZeit(it), it.abwesenheit, it.zweiteAbwesenheit) }
 
     /**
      * Arbeitsort eines Tages für Steuer, Homeoffice-Nachweis und Monatsabschluss; `null` an Tagen ohne Arbeit

@@ -6,6 +6,7 @@ import de.dsadm.zeitkonto.domain.export.HomeofficeTag
 import de.dsadm.zeitkonto.domain.export.Monatsabschluss
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
 import de.dsadm.zeitkonto.domain.export.TagesAuswertung
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitraum
 import de.dsadm.zeitkonto.ui.bezeichnung
@@ -30,13 +31,16 @@ class Berichte(private val texte: Texte) {
         listOfNotNull(stand?.let { t(R.string.ber_stand, Formatierung.datum(it)) }, t(R.string.exp_pdf_erstellt, Formatierung.datum(erstellt)))
             .joinToString(" · ")
 
+    /** Abwesenheiten eines Tages, jede Art einmal, z. B. „Krank + Urlaub“. */
+    private fun abwesenheitsText(typen: List<AbwesenheitsTyp>): String = typen.distinct().joinToString(" + ") { t(it.bezeichnung) }
+
     // --- Homeoffice ---
 
     fun homeofficeCsv(jahr: Int, tage: List<HomeofficeTag>): List<List<String>> = buildList {
         add(spalten(R.string.exp_spalte_datum, R.string.exp_spalte_wochentag, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_stunden, R.string.exp_spalte_hinweis))
         tage.forEach { h ->
             add(listOf(Formatierung.datum(h.datum), wochentag(h.datum), Formatierung.dauer(h.arbeitszeit), Csv.stunden(h.arbeitszeit),
-                h.abwesenheit?.let { t(it.bezeichnung) }.orEmpty()))
+                abwesenheitsText(h.abwesenheiten)))
         }
         val summe = homeofficeSumme(tage)
         add(listOf(t(R.string.exp_summe), "", Formatierung.dauer(summe), Csv.stunden(summe), ""))
@@ -53,7 +57,7 @@ class Berichte(private val texte: Texte) {
                 listOf(0f, 110f, 190f, 290f)))
             tage.forEach { h ->
                 add(Baustein.Zeile(listOf(Formatierung.datum(h.datum), wochentag(h.datum), Formatierung.dauer(h.arbeitszeit),
-                    h.abwesenheit?.let { t(it.bezeichnung) }.orEmpty())))
+                    abwesenheitsText(h.abwesenheiten))))
             }
             add(Baustein.Linie)
             add(Baustein.Zeile(listOf(t(R.string.exp_summe), "", Formatierung.dauer(homeofficeSumme(tage)), ""), hervorheben = true))
@@ -79,9 +83,10 @@ class Berichte(private val texte: Texte) {
                 mitVorzeichen(a.saldo), uhr(a.beginn), uhr(a.ende),
                 if (a.pause > Duration.ZERO) Formatierung.dauer(a.pause) else "",
                 if (a.arbeitszeit > Duration.ZERO) Formatierung.dauer(a.arbeitszeit) else "",
-                // Zwei halbe Abwesenheiten (z. B. halb krank, halb Urlaub): beide nennen
-                a.abwesenheiten.joinToString(" + ") { t(it.bezeichnung) },
+                // Zwei halbe Abwesenheiten (z. B. halb krank, halb Urlaub): beide nennen; gleiche Art = ganzer Tag
+                abwesenheitsText(a.abwesenheiten),
                 when {
+                    a.zweiteAbwesenheit == a.abwesenheit && a.zweiteAbwesenheit != null -> t(R.string.umfang_ganz)
                     a.zweiteAbwesenheit != null -> t(R.string.umfang_halb) + " + " + t(R.string.umfang_halb)
                     a.abwesenheitUmfang == Umfang.HALB -> t(R.string.umfang_halb)
                     a.abwesenheitUmfang == Umfang.GANZ -> t(R.string.umfang_ganz)
@@ -159,11 +164,18 @@ class Berichte(private val texte: Texte) {
     // --- Monatsabschluss ---
 
     private fun hinweis(a: TagesAuswertung): String = buildList {
-        a.abwesenheit?.let { typ ->
-            val name = t(typ.bezeichnung)
-            add(if (a.abwesenheitUmfang == Umfang.HALB) t(R.string.ber_hinweis_halb, name) else name)
+        val zweiHaelften = a.zweiteAbwesenheit != null
+        when {
+            // Zwei Hälften gleicher Art: ein ganzer Tag
+            zweiHaelften && a.zweiteAbwesenheit == a.abwesenheit -> add(t(a.abwesenheit!!.bezeichnung))
+            else -> {
+                a.abwesenheit?.let { typ ->
+                    val name = t(typ.bezeichnung)
+                    add(if (a.abwesenheitUmfang == Umfang.HALB) t(R.string.ber_hinweis_halb, name) else name)
+                }
+                a.zweiteAbwesenheit?.let { add(t(R.string.ber_hinweis_halb, t(it.bezeichnung))) }
+            }
         }
-        a.zweiteAbwesenheit?.let { add(t(R.string.ber_hinweis_halb, t(it.bezeichnung))) }
         a.feiertag?.let { add(t(it.bezeichnung)) }
         if (a.homeoffice) add(t(R.string.ber_ort_homeoffice))
         addAll(a.notizen)

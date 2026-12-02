@@ -217,15 +217,22 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
                 fontWeight = if (tag.heute) FontWeight.Bold else FontWeight.Normal,
                 color = textFarbe,
             )
-            tag.abwesenheit?.let {
-                Text(
-                    stringResource(kuerzel(it)) + (if (tag.abwesenheitHalb) "½" else "") +
-                        tag.zweiteAbwesenheit?.let { z -> stringResource(kuerzel(z)) + "½" }.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = farben.onTertiaryContainer,
-                )
+            // Kürzel und Homeoffice in einer Zeile, damit Tag, Kennzeichen und Saldo auch in kleinen Zellen passen
+            if (tag.abwesenheit != null || tag.homeoffice) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    tag.abwesenheit?.let {
+                        // Zwei Hälften passen nicht in die Zelle: erstes Kürzel plus „+“, vollständig in Beschreibung und Legende
+                        Text(
+                            stringResource(kuerzel(it)) + (if (tag.abwesenheitHalb) "½" else "") + (if (tag.zweiteAbwesenheit != null) "+" else ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = farben.onTertiaryContainer,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(12.dp))
+                }
             }
-            if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(12.dp))
             saldo?.let {
                 Text(
                     Formatierung.dauer(it, vorzeichen = true),
@@ -234,7 +241,10 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
                     maxLines = 1,
                 )
             }
-            if (tag.offeneBuchung) Text("●", style = MaterialTheme.typography.labelSmall, color = farben.error)
+        }
+        // Offene Buchung als Punkt in der Ecke – braucht keine eigene Zeile
+        if (tag.offeneBuchung) {
+            Text("●", style = MaterialTheme.typography.labelSmall, color = farben.error, modifier = Modifier.align(Alignment.TopEnd))
         }
     }
 }

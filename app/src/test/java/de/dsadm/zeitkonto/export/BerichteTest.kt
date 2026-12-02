@@ -67,6 +67,35 @@ class BerichteTest {
     }
 
     @Test
+    fun `Homeoffice-Nachweis nennt beide Haelften`() {
+        val tage = listOf(HomeofficeTag(LocalDate.of(2026, 3, 2), Duration.ofHours(4), AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.SCHULUNG))
+        val erwartet = "${t(R.string.abw_urlaub)} + ${t(R.string.abw_schulung)}"
+        assertThat(berichte.homeofficeCsv(2026, tage)[1].last()).isEqualTo(erwartet)
+        val zeile = berichte.homeoffice(2026, tage, erstellt).bausteine.filterIsInstance<Baustein.Zeile>().first()
+        assertThat(zeile.werte.last()).isEqualTo(erwartet)
+    }
+
+    @Test
+    fun `Zwei halbe Abwesenheiten gleicher Art werden einmal als ganzer Tag genannt`() {
+        val zwei = tag(2, AbwesenheitsTyp.DIENSTREISE).copy(abwesenheitUmfang = Umfang.HALB, zweiteAbwesenheit = AbwesenheitsTyp.DIENSTREISE)
+        val zeile = berichte.arbeitszeitenCsv(listOf(zwei), Zeitraum(emptyList()))[1]
+        assertThat(zeile[9]).isEqualTo(t(R.string.abw_dienstreise))
+        assertThat(zeile[10]).isEqualTo(t(R.string.umfang_ganz))
+    }
+
+    @Test
+    fun `Langer Hinweis wird umgebrochen statt abgeschnitten`() {
+        // Ein Zeichen = 1 Einheit Breite
+        val zeilen = PdfBericht.umbrechen("Kind krank (½), Sonderurlaub (½), Homeoffice, Arzt", 20f) { it.length.toFloat() }
+        assertThat(zeilen).containsExactly("Kind krank (½),", "Sonderurlaub (½),", "Homeoffice, Arzt").inOrder()
+        assertThat(PdfBericht.umbrechen("kurz", 20f) { it.length.toFloat() }).containsExactly("kurz")
+        assertThat(PdfBericht.umbrechen("", 20f) { it.length.toFloat() }).containsExactly("")
+        // Ein einzelnes zu langes Wort wird hart getrennt
+        assertThat(PdfBericht.umbrechen("Donaudampfschifffahrt", 10f) { it.length.toFloat() })
+            .containsExactly("Donaudampf", "schifffahr", "t").inOrder()
+    }
+
+    @Test
     fun `Saldo-Bezeichnung - Monatsende oder Stand`() {
         fun m(stand: LocalDate?) = Monatsabschluss(YearMonth.of(2026, 11), stand, Duration.ZERO, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
         assertThat(berichte.saldoBezeichnung(m(LocalDate.of(2026, 11, 30)))).isEqualTo(t(R.string.ber_saldo_ende))

@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -92,9 +93,11 @@ class MainViewModel @Inject constructor(
      */
     fun vergessenBeenden(uhrzeit: LocalTime) {
         val d = vergessen.value ?: return
-        val tag = if (uhrzeit.isAfter(d.beginn)) d.datum else d.datum.plusDays(1)
+        // Gestempelt wird sekundengenau, die Auswahl liefert volle Minuten → auf Minuten vergleichen
+        val beginnMinute = d.beginn.truncatedTo(ChronoUnit.MINUTES)
+        val tag = if (uhrzeit.isAfter(beginnMinute)) d.datum else d.datum.plusDays(1)
         val ende: Instant = tag.atTime(uhrzeit).atZone(d.zone).toInstant()
-        if (ende.isAfter(zeit.jetzt()) || uhrzeit == d.beginn) {
+        if (ende.isAfter(zeit.jetzt()) || uhrzeit.truncatedTo(ChronoUnit.MINUTES) == beginnMinute) {
             fehler.value = true
             return
         }

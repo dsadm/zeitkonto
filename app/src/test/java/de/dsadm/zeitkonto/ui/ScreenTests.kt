@@ -302,6 +302,26 @@ class ScreenTests {
     }
 
     @Test
+    fun `Kalender - zwei halbe Abwesenheiten passen als ein Kuerzel mit Plus in die Zelle`() {
+        val basis = kalenderState(YearMonth.of(2026, 11))
+        val tag = LocalDate.of(2026, 11, 17)
+        val state = basis.copy(
+            wochen = basis.wochen.map { w ->
+                w.map {
+                    if (it.datum == tag) {
+                        it.copy(abwesenheit = AbwesenheitsTyp.KIND_KRANK, abwesenheitHalb = true, zweiteAbwesenheit = AbwesenheitsTyp.SCHULUNG)
+                    } else it
+                }
+            },
+        )
+        compose.setContent { ZeitkontoTheme { KalenderScreen(state, onTag = {}, onVor = {}, onNaechster = {}, onHeute = {}) } }
+        // In der Zelle nur das erste Kürzel plus „+“, vollständig in der Beschreibung und der Legende
+        compose.onNode(hasText("KK½+") and hasAnyAncestor(hasTestTag("tag_$tag")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("tag_$tag").assertContentDescriptionEquals("Dienstag, 17. November 2026, Kind krank (½), Schulung (½)")
+        compose.onNodeWithTag("legende", useUnmergedTree = true).assertTextEquals("KK = Kind krank · Sch = Schulung")
+    }
+
+    @Test
     fun `Kalender wechselt den Monat per Wischen, Tippen bleibt moeglich`() {
         var monat by mutableStateOf(YearMonth.of(2026, 11))
         var getippt: LocalDate? = null

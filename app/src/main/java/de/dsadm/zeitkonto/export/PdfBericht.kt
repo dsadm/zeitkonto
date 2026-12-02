@@ -92,8 +92,18 @@ internal class PdfBericht private constructor(private val titel: String, private
 
     fun zeile(werte: List<String>, hervorheben: Boolean = false) {
         val (_, x) = checkNotNull(tabellenKopf) { "zeile() ohne tabelle()" }
-        platz(1)
-        zellen(werte, x, if (hervorheben) fett else text)
+        val stift = if (hervorheben) fett else text
+        // Die letzte Spalte (Hinweis/Notiz) bricht um statt abgeschnitten zu werden
+        val letzte = werte.lastIndex
+        val folgezeilen = if (letzte >= 0 && letzte == x.lastIndex) {
+            umbrechen(werte[letzte], INHALT - x[letzte] - 4f) { stift.measureText(it) }
+        } else listOf(werte.lastOrNull().orEmpty())
+        platz(folgezeilen.size)
+        zellen(if (letzte >= 0) werte.dropLast(1) + folgezeilen.first() else werte, x, stift)
+        folgezeilen.drop(1).forEach { rest ->
+            canvas.drawText(rest, RAND + x[letzte], y, stift)
+            y += ZEILE
+        }
     }
 
     private fun zellen(werte: List<String>, x: FloatArray, stift: Paint) {
@@ -143,6 +153,38 @@ internal class PdfBericht private constructor(private val titel: String, private
     }
 
     companion object {
+        /**
+         * Bricht [text] an Leerzeichen in Zeilen bis [breite] um; ein einzelnes zu langes Wort wird hart getrennt.
+         * [messen] liefert die Breite eines Textes (im PDF: Paint.measureText).
+         */
+        fun umbrechen(text: String, breite: Float, messen: (String) -> Float): List<String> {
+            if (messen(text) <= breite) return listOf(text)
+            val zeilen = mutableListOf<String>()
+            var aktuell = ""
+            fun langesWort(wort: String): String {
+                var rest = wort
+                while (messen(rest) > breite) {
+                    var n = rest.length
+                    while (n > 1 && messen(rest.take(n)) > breite) n--
+                    zeilen += rest.take(n)
+                    rest = rest.drop(n)
+                }
+                return rest
+            }
+            for (wort in text.split(' ').filter { it.isNotEmpty() }) {
+                val kandidat = if (aktuell.isEmpty()) wort else "$aktuell $wort"
+                aktuell = when {
+                    messen(kandidat) <= breite -> kandidat
+                    else -> {
+                        if (aktuell.isNotEmpty()) zeilen += aktuell
+                        langesWort(wort)
+                    }
+                }
+            }
+            if (aktuell.isNotEmpty()) zeilen += aktuell
+            return zeilen
+        }
+
         /** Zeichnet einen [Bericht] als A4-PDF. */
         fun zeichnen(bericht: Bericht): ByteArray {
             val pdf = PdfBericht(bericht.titel, bericht.untertitel, bericht.fusszeile)
