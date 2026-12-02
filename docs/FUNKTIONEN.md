@@ -132,7 +132,8 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   0,5 werden auf volle Tage aufgerundet (§ 5 Abs. 2 BUrlG). Der Wert ist manuell überschreibbar.
 - **Übertrag:**
   - Der Resturlaub geht ins Folgejahr. Ein negativer Rest wird ebenfalls übertragen.
-  - Der Übertrag ist manuell überschreibbar.
+  - Der Übertrag ist manuell überschreibbar, auch mit negativem Wert (z. B. „-2“ für im Vorjahr
+    überzogene Tage).
   - Er wird zuerst verbraucht. Was bis zum Verfallsdatum (Default 31.03.) nicht genommen ist, verfällt.
   - Ab 42 Tagen vor dem Verfall erscheint ein Hinweis.
 - **Einstieg:** Bereits genommener Urlaub im laufenden Jahr ist erfassbar. Urlaubstage vor dem
@@ -191,13 +192,16 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
 
 ## Export
 
-- **Homeoffice-Tage eines Jahres** als CSV oder PDF (A4, mehrseitig), mit Arbeitszeit je Tag und Summe
+- **Homeoffice-Tage eines Jahres** als CSV oder PDF (A4, mehrseitig), mit Arbeitszeit je Tag, Summe der
+  Arbeitszeit und Anzahl der Tage. Wie in der Steuerübersicht zählt ein Tag mit Homeoffice-Kennzeichen nur,
+  wenn gearbeitet wurde (oder bei Schulung); ein Kranktag mit Homeoffice-Kennzeichen zählt nicht
 - **Arbeitszeiten und Abwesenheiten** pro Monat oder Jahr als CSV:
   - je Tag Soll, Ist, Saldo, Beginn, Ende, Pause, Arbeitszeit, Abwesenheit, Umfang, Feiertag,
     Homeoffice und Notiz; dazu eine Summenzeile
   - Zeitraum ab dem Stichtag bis heute
-- **CSV-Format:** Semikolon, UTF-8 mit BOM, deutsche Zahlen, also direkt in Excel oder LibreOffice
-  zu öffnen
+- **CSV-Format:** UTF-8 mit BOM; Trenn- und Dezimalzeichen folgen der App-Sprache wie bei Excel:
+  auf Deutsch Semikolon und „7,50“, auf Englisch Komma und „7.50“. So lässt sich die Datei direkt in
+  Excel oder LibreOffice öffnen
 - **Speicherort:** frei wählbar über das System (Storage Access Framework)
 
 ### Berichte

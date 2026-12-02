@@ -107,6 +107,29 @@ class HeuteViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Gehen waehrend der Pause rueckgaengig machen setzt die Pause fort`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.kommen()
+        runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 12)
+        vm.pause()
+        runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+
+        zeit.aktuell = um(25, 12, 10)
+        vm.gehen()
+        val gehen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
+        vm.rueckgaengig(gehen)
+        val s = vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        assertThat(s.buchungen.map { it.laeuft }).containsExactly(true, true)
+        assertThat(s.seit).isEqualTo(LocalTime.of(12, 0))
+    }
+
+    @Test
     fun `Homeoffice umschalten`() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }

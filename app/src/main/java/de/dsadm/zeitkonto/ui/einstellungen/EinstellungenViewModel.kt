@@ -158,7 +158,7 @@ class EinstellungenViewModel @Inject constructor(
 
     /** Leer = aus dem Vorjahr berechnen. */
     override fun setzeJahresuebertrag(text: String): Boolean =
-        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(uebertragVorjahr = t) } }
+        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text, negativErlaubt = true) }) { t -> aendereJahr { it.copy(uebertragVorjahr = t) } }
 
     override fun setzeBereitsGenommen(text: String): Boolean =
         mitWert({ Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(bereitsGenommen = t) } }

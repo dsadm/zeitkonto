@@ -75,7 +75,8 @@ class ZeitraumTest {
     @Test
     fun `Homeoffice-Tage nur bis heute`() {
         val infos = listOf(Tagesinfo("1", d("2026-11-27"), true), Tagesinfo("2", d("2026-12-02"), true))
-        val tage = Auswertung.homeofficeTage(konto(emptyList(), infos), 2026, um(montag, "10:00"), BERLIN)
+        val buchungen = listOf(buchung(d("2026-11-27"), "08:00", "12:00"), buchung(d("2026-12-02"), "08:00", "12:00"))
+        val tage = Auswertung.homeofficeTage(konto(buchungen, infos), 2026, um(montag, "10:00"), BERLIN)
         assertEquals(listOf(d("2026-11-27")), tage.map { it.datum })
     }
 

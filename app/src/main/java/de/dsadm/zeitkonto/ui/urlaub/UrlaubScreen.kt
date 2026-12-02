@@ -210,7 +210,10 @@ private fun KontoKarte(konto: UrlaubsKonto) {
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 8.dp), color = LocalZusatzFarben.current.flaecheRand)
             // Als Rechnung lesbar: Anspruch + Übertrag − Verfallen − Genommen − Geplant = Rest
             Zeile(stringResource(R.string.url_anspruch), Formatierung.tage(konto.anspruch))
-            Zeile(stringResource(R.string.url_uebertrag), "+" + Formatierung.tage(konto.uebertrag))
+            Zeile(
+                stringResource(R.string.url_uebertrag),
+                if (konto.uebertrag < 0) "−" + Formatierung.tage(-konto.uebertrag) else "+" + Formatierung.tage(konto.uebertrag),
+            )
             if (konto.verfallen > 0) Zeile(stringResource(R.string.url_verfallen), "−" + Formatierung.tage(konto.verfallen))
             Zeile(stringResource(R.string.url_genommen), "−" + Formatierung.tage(konto.genommen))
             Zeile(stringResource(R.string.url_geplant), "−" + Formatierung.tage(konto.geplant))

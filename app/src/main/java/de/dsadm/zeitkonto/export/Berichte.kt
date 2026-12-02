@@ -38,6 +38,8 @@ class Berichte(private val texte: Texte) {
             add(listOf(Formatierung.datum(h.datum), wochentag(h.datum), Formatierung.dauer(h.arbeitszeit), Csv.stunden(h.arbeitszeit),
                 h.abwesenheit?.let { t(it.bezeichnung) }.orEmpty()))
         }
+        val summe = homeofficeSumme(tage)
+        add(listOf(t(R.string.exp_summe), "", Formatierung.dauer(summe), Csv.stunden(summe), ""))
         add(emptyList())
         add(listOf(t(R.string.exp_summe_homeoffice, jahr), tage.size.toString()))
     }
@@ -54,9 +56,13 @@ class Berichte(private val texte: Texte) {
                     h.abwesenheit?.let { t(it.bezeichnung) }.orEmpty())))
             }
             add(Baustein.Linie)
+            add(Baustein.Zeile(listOf(t(R.string.exp_summe), "", Formatierung.dauer(homeofficeSumme(tage)), ""), hervorheben = true))
+            add(Baustein.Abstand(8f))
             add(Baustein.Kennzahl(t(R.string.exp_summe_homeoffice, jahr), tage.size.toString(), hervorheben = true))
         },
     )
+
+    private fun homeofficeSumme(tage: List<HomeofficeTag>): Duration = tage.fold(Duration.ZERO) { s, h -> s + h.arbeitszeit }
 
     // --- Arbeitszeiten und Abwesenheiten ---
 

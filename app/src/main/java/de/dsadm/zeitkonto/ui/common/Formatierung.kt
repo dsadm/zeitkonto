@@ -133,14 +133,15 @@ object Formatierung {
     }
 
     /**
-     * Liest eine Anzahl Tage ≥ 0 mit höchstens zwei Nachkommastellen („2,5“). Leer → 0.
+     * Liest eine Anzahl Tage mit höchstens zwei Nachkommastellen („2,5“). Leer → 0.
+     * Negative Werte („-2“) nur mit [negativErlaubt], z. B. für einen überzogenen Übertrag; [maximum] gilt dann für den Betrag.
      * @throws IllegalArgumentException bei ungültiger Eingabe
      */
-    fun parseTage(text: String, maximum: Double = 366.0): Double {
-        val t = text.trim()
+    fun parseTage(text: String, maximum: Double = 366.0, negativErlaubt: Boolean = false): Double {
+        val t = text.trim().replace('−', '-')
         if (t.isEmpty()) return 0.0
         val wert = t.replace(',', '.').toBigDecimalOrNull() ?: throw IllegalArgumentException(text)
-        require(wert.signum() >= 0 && wert.scale() <= 2 && wert.toDouble() <= maximum) { text }
+        require((negativErlaubt || wert.signum() >= 0) && wert.scale() <= 2 && wert.abs().toDouble() <= maximum) { text }
         return wert.toDouble()
     }
 

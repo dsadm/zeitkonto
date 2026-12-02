@@ -95,10 +95,13 @@ data class Monatsabschluss(
  */
 object Auswertung {
 
-    /** Homeoffice-Tage des Jahres bis heute (auch vor dem Stichtag). */
+    /**
+     * Homeoffice-Tage des Jahres bis heute (auch vor dem Stichtag). Wie in [steuer] zählt ein Tag nur mit
+     * gestempelter Arbeit oder Schulung – ein Kranktag mit Homeoffice-Kennzeichen ist kein Homeoffice-Tag.
+     */
     fun homeofficeTage(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): List<HomeofficeTag> =
         jahr(konto, jahr, jetzt, zone).tage
-            .filter { it.homeoffice }
+            .filter { it.homeoffice && (it.arbeitszeit.netto > Duration.ZERO || it.abwesenheit?.typ == AbwesenheitsTyp.SCHULUNG) }
             .map { HomeofficeTag(it.datum, it.arbeitszeit.netto, it.abwesenheit?.typ) }
 
     fun tage(konto: Zeitkonto, zeitraum: Zeitraum): List<TagesAuswertung> = zeitraum.tage.map { t ->

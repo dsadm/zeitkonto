@@ -75,14 +75,20 @@ class BerichteTest {
 
     @Test
     fun `Homeoffice - eine Zeile je Tag und Summe`() {
-        val tage = listOf(HomeofficeTag(LocalDate.of(2026, 3, 2), Duration.ofHours(8), null), HomeofficeTag(LocalDate.of(2026, 3, 3), Duration.ZERO, AbwesenheitsTyp.KRANK))
+        val tage = listOf(HomeofficeTag(LocalDate.of(2026, 3, 2), Duration.ofHours(8), null), HomeofficeTag(LocalDate.of(2026, 3, 3), Duration.ofHours(4), AbwesenheitsTyp.URLAUB))
         val b = berichte.homeoffice(2026, tage, erstellt)
         assertThat(b.titel).isEqualTo("#${R.string.exp_pdf_titel}[2026]")
-        assertThat(b.bausteine.filterIsInstance<Baustein.Zeile>().map { it.werte }).containsExactly(
+        assertThat(b.bausteine.filterIsInstance<Baustein.Zeile>().filterNot { it.hervorheben }.map { it.werte }).containsExactly(
             listOf("02.03.2026", "Mo.", "8:00", ""),
-            listOf("03.03.2026", "Di.", "0:00", t(R.string.abw_krank)),
+            listOf("03.03.2026", "Di.", "4:00", t(R.string.abw_urlaub)),
         ).inOrder()
+        // Summe der Arbeitszeit fett unter der Spalte „Arbeitszeit“, die Anzahl abgesetzt darunter
+        val summe = b.bausteine.filterIsInstance<Baustein.Zeile>().single { it.hervorheben }
+        assertThat(summe.werte).isEqualTo(listOf(t(R.string.exp_summe), "", "12:00", ""))
         assertThat(b.bausteine.last()).isEqualTo(Baustein.Kennzahl("#${R.string.exp_summe_homeoffice}[2026]", "2", hervorheben = true))
-        assertThat(berichte.homeofficeCsv(2026, tage).last()).isEqualTo(listOf("#${R.string.exp_summe_homeoffice}[2026]", "2"))
+        assertThat(b.bausteine[b.bausteine.size - 2]).isInstanceOf(Baustein.Abstand::class.java)
+        val csv = berichte.homeofficeCsv(2026, tage)
+        assertThat(csv[csv.size - 3]).isEqualTo(listOf(t(R.string.exp_summe), "", "12:00", Csv.stunden(Duration.ofHours(12)), ""))
+        assertThat(csv.last()).isEqualTo(listOf("#${R.string.exp_summe_homeoffice}[2026]", "2"))
     }
 }

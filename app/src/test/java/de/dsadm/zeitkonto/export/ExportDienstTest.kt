@@ -47,8 +47,10 @@ class ExportDienstTest : ViewModelTestBasis() {
         val z = zeilen(runBlocking { dienst().homeofficeCsv(2026) })
         assertThat(z.first()).isEqualTo("Datum;Wochentag;Arbeitszeit;Stunden (dezimal);Hinweis")
         assertThat(z[1]).isEqualTo("23.11.2026;Mo.;8:30;8,50;")
-        assertThat(z[2]).isEqualTo("24.11.2026;Di.;0:00;0,00;Krank")
-        assertThat(z.last()).isEqualTo("Homeoffice-Tage 2026;2")
+        // 24.11.: Homeoffice angetippt, dann krank, nichts gestempelt → kein Homeoffice-Tag
+        assertThat(z.none { it.startsWith("24.11.2026") }).isTrue()
+        assertThat(z[2]).isEqualTo("Summe;;8:30;8,50;")
+        assertThat(z.last()).isEqualTo("Homeoffice-Tage 2026;1")
     }
 
     @Test

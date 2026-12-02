@@ -15,7 +15,8 @@ import javax.inject.Singleton
 
 /** Ergebnis einer Stempelaktion. */
 sealed interface StempelErgebnis {
-    data class Ok(val buchung: Zeitbuchung) : StempelErgebnis
+    /** [mitBeendet]: dabei ebenfalls beendete Buchungen, z. B. die laufende Pause beim Gehen. */
+    data class Ok(val buchung: Zeitbuchung, val mitBeendet: List<Zeitbuchung> = emptyList()) : StempelErgebnis
     data object BereitsAnwesend : StempelErgebnis
     data object NichtAnwesend : StempelErgebnis
     data object BereitsInPause : StempelErgebnis
@@ -70,10 +71,16 @@ class ZeitbuchungRepository @Inject constructor(
         val arbeit = offen.lastOrNull { it.typ == BuchungsTyp.ARBEIT }
             ?: return@withTransaction StempelErgebnis.NichtAnwesend
         val jetzt = zeit.jetzt()
-        offen.filter { it.typ == BuchungsTyp.PAUSE }.forEach { dao.speichere(it.copy(ende = jetzt, updatedAt = jetzt)) }
+        val pausen = offen.filter { it.typ == BuchungsTyp.PAUSE }.map { it.copy(ende = jetzt, updatedAt = jetzt) }
+        pausen.forEach { dao.speichere(it) }
         val geschlossen = arbeit.copy(ende = jetzt, updatedAt = jetzt)
         dao.speichere(geschlossen)
-        StempelErgebnis.Ok(geschlossen.toDomain())
+        StempelErgebnis.Ok(geschlossen.toDomain(), pausen.map { it.toDomain() })
+    }
+
+    /** Öffnet beendete Buchungen in einer Transaktion wieder (Rückgängig nach dem Stempeln). */
+    suspend fun wiederOeffnen(buchungen: List<Zeitbuchung>) = db.withTransaction {
+        buchungen.forEach { speichern(it.copy(ende = null)) }
     }
 
     /** Neu anlegen oder bearbeiten, ohne Prüfung (Rückgängig, Import). */

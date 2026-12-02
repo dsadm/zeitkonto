@@ -47,6 +47,11 @@ class FormatierungTest {
         assertThat(Formatierung.parseTage("")).isEqualTo(0.0)
         assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("1,234") }
         assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("-1") }
+        assertThat(Formatierung.parseTage("-2", negativErlaubt = true)).isEqualTo(-2.0)
+        assertThat(Formatierung.parseTage("−1,5", negativErlaubt = true)).isEqualTo(-1.5)
+        assertThat(Formatierung.parseTage("+3", negativErlaubt = true)).isEqualTo(3.0)
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("-", negativErlaubt = true) }
+        assertThrows(IllegalArgumentException::class.java) { Formatierung.parseTage("-400", negativErlaubt = true) }
         assertThat(Formatierung.parseStunden("38,5", Duration.ofHours(168))).isEqualTo(Duration.ofMinutes(2310))
         assertThat(Formatierung.dauerEingabe(Duration.ofMinutes(-210))).isEqualTo("-3:30")
     }

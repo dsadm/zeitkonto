@@ -97,6 +97,18 @@ class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
     }
 
     @Test
+    fun `Negativer Uebertrag aus dem Vorjahr wird angenommen`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        repeat(3) { vm.weiter() }
+        assertThat(vm.uiState.value.schritt).isEqualTo(EinrichtungSchritt.URLAUB)
+        vm.aendern { it.copy(uebertragText = "-2") }
+        vm.weiter()
+        assertThat(vm.uiState.value.fehler).doesNotContain(EinrichtungFehler.UEBERTRAG)
+        assertThat(vm.uiState.value.schritt).isEqualTo(EinrichtungSchritt.ZEITKONTO)
+    }
+
+    @Test
     fun `Individuelle Tagesstunden`() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }
@@ -361,6 +373,8 @@ class EinstellungenViewModelTest : ViewModelTestBasis() {
         vm.uiState.warteAuf { !it.laden }
         assertThat(vm.setzeJahresuebertrag("4,5")).isTrue()
         assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == 4.5 }.urlaub?.uebertrag).isEqualTo(4.5)
+        assertThat(vm.setzeJahresuebertrag("-2")).isTrue()
+        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == -2.0 }.urlaub?.uebertrag).isEqualTo(-2.0)
         assertThat(vm.setzeJahresuebertrag("")).isTrue()
         vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == null }
         assertThat(vm.setzeJahresanspruch("abc")).isFalse()

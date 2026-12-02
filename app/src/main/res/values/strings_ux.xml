@@ -65,4 +65,5 @@
     <string name="exp_datei_arbeitszeiten">working-hours</string>
     <string name="exp_datei_steuer">tax-overview</string>
     <string name="exp_datei_monatsabschluss">monthly-statement</string>
+    <string name="fehler_tage_vorzeichen">Please enter a number, e.g. 2.5 or -1 for days overdrawn last year.</string>
 </resources>

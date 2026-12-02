@@ -65,4 +65,5 @@
     <string name="exp_datei_arbeitszeiten">arbeitszeiten</string>
     <string name="exp_datei_steuer">steuer</string>
     <string name="exp_datei_monatsabschluss">monatsabschluss</string>
+    <string name="fehler_tage_vorzeichen">Bitte eine Zahl eingeben, z. B. 2,5 oder -1 für im Vorjahr überzogene Tage.</string>
 </resources>

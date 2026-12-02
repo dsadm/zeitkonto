@@ -531,8 +531,8 @@ private fun EinstellungenDialog(
         )
         Dialog.JAHR_UEBERTRAG -> TextDialog(
             stringResource(R.string.einst_jahr_uebertrag, state.jahr), state.jahreskonfig?.uebertragVorjahr?.let(Formatierung::tageEingabe).orEmpty(),
-            hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = aktionen::setzeJahresuebertrag, onSchliessen = schliessen,
+            hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = stringResource(R.string.fehler_tage_vorzeichen),
+            tastatur = KeyboardType.Text, onSpeichern = aktionen::setzeJahresuebertrag, onSchliessen = schliessen,
         )
         Dialog.JAHR_GENOMMEN -> TextDialog(
             stringResource(R.string.einst_jahr_genommen, state.jahr), Formatierung.tageEingabe(state.jahreskonfig?.bereitsGenommen ?: 0.0),

@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.semantics.SemanticsActions
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.ui.heute.BuchungZeile
@@ -430,5 +432,19 @@ class ScreenTests {
         compose.onNodeWithText(verfall).assertIsDisplayed()
         compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText("Urlaub: 05.07. – 09.07.2027"))
         compose.onNodeWithText("Urlaub: 05.07. – 09.07.2027").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Urlaub zeigt einen negativen Uebertrag mit Minus`() {
+        val konto = UrlaubsKonto(
+            jahr = 2027, anspruch = 30.0, uebertrag = -2.0, verfallsdatum = LocalDate.of(2027, 3, 31),
+            verfallen = 0.0, genommen = 3.0, geplant = 0.0, verfallDroht = false,
+        )
+        compose.setContent {
+            ZeitkontoTheme { UrlaubScreen(UrlaubUiState(laden = false, jahr = 2027, konto = konto), UrlaubAktionen()) }
+        }
+        compose.onNodeWithTag("rest").assertTextEquals("25")
+        compose.onNodeWithText("−2").assertIsDisplayed()
+        compose.onAllNodesWithText("+-2").assertCountEquals(0)
     }
 }

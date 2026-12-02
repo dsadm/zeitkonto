@@ -32,18 +32,30 @@ class AuswertungTest {
         val buchungen = listOf(
             buchung(d("2026-03-02"), "08:00", "16:30"),
             buchung(d("2026-03-02"), "12:00", "12:30", BuchungsTyp.PAUSE),
+            buchung(d("2026-03-05"), "08:00", "12:00"),
         )
         val infos = listOf(
             Tagesinfo("1", d("2026-03-02"), true),
             Tagesinfo("2", d("2026-03-03"), true),
             Tagesinfo("3", d("2026-03-04"), false),
             Tagesinfo("4", d("2025-12-31"), true),
+            Tagesinfo("5", d("2026-03-05"), true),
+            Tagesinfo("6", d("2026-03-06"), true),
         )
-        val konto = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen, listOf(abwesenheit(d("2026-03-03"), AbwesenheitsTyp.KRANK)), infos))
+        val abwesenheiten = listOf(
+            abwesenheit(d("2026-03-03"), AbwesenheitsTyp.KRANK),
+            abwesenheit(d("2026-03-05"), AbwesenheitsTyp.URLAUB, Umfang.HALB),
+            abwesenheit(d("2026-03-06"), AbwesenheitsTyp.SCHULUNG),
+        )
+        val konto = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen, abwesenheiten, infos))
         val tage = Auswertung.homeofficeTage(konto, 2026, abend("2026-12-31"), BERLIN)
-        assertEquals(listOf(d("2026-03-02"), d("2026-03-03")), tage.map { it.datum })
+        // Wie in der Steuerübersicht: nur Tage mit Arbeit (oder Schulung) – der Kranktag am 03.03. zählt nicht
+        assertEquals(listOf(d("2026-03-02"), d("2026-03-05"), d("2026-03-06")), tage.map { it.datum })
         assertEquals(h(8), tage[0].arbeitszeit)
-        assertEquals(AbwesenheitsTyp.KRANK, tage[1].abwesenheit)
+        assertEquals(AbwesenheitsTyp.URLAUB, tage[1].abwesenheit)
+        assertEquals(AbwesenheitsTyp.SCHULUNG, tage[2].abwesenheit)
+        val steuer = Auswertung.steuer(konto, 2026, abend("2026-12-31"), BERLIN)
+        assertEquals(steuer.tage.count { it.ort == Arbeitsort.HOMEOFFICE }, tage.size)
     }
 
     @Test

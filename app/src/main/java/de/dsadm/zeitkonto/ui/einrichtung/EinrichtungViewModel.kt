@@ -166,7 +166,7 @@ class EinrichtungViewModel @Inject constructor(
             val jahreskonfig = Jahreskonfig(
                 jahr = f.stichtag.year,
                 urlaubsanspruch = null,
-                uebertragVorjahr = Formatierung.parseTage(f.uebertragText),
+                uebertragVorjahr = Formatierung.parseTage(f.uebertragText, negativErlaubt = true),
                 bereitsGenommen = Formatierung.parseTage(f.bereitsGenommenText),
             )
             konfiguration.einrichtungAbschliessen(einstellungen, modell, jahreskonfig)
@@ -185,7 +185,7 @@ class EinrichtungViewModel @Inject constructor(
             EinrichtungSchritt.URLAUB -> {
                 if (!gueltigeTage(f.urlaubsanspruchText)) add(EinrichtungFehler.URLAUBSANSPRUCH)
                 if (!gueltigeTage(f.bereitsGenommenText)) add(EinrichtungFehler.BEREITS_GENOMMEN)
-                if (!gueltigeTage(f.uebertragText)) add(EinrichtungFehler.UEBERTRAG)
+                if (!gueltigeTage(f.uebertragText, negativErlaubt = true)) add(EinrichtungFehler.UEBERTRAG)
                 if (f.eintrittImJahr && (f.eintrittsdatum == null || f.eintrittsdatum.year != f.stichtag.year)) {
                     add(EinrichtungFehler.EINTRITTSDATUM)
                 }
@@ -197,7 +197,8 @@ class EinrichtungViewModel @Inject constructor(
         }
     }
 
-    private fun gueltigeTage(text: String) = runCatching { Formatierung.parseTage(text) }.isSuccess
+    private fun gueltigeTage(text: String, negativErlaubt: Boolean = false) =
+        runCatching { Formatierung.parseTage(text, negativErlaubt = negativErlaubt) }.isSuccess
 
     private fun vorschau(f: EinrichtungFormular): EinrichtungVorschau {
         val tage = f.modell.stundenJeTag().orEmpty()

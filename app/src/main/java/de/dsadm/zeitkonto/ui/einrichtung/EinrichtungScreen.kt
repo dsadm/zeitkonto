@@ -260,7 +260,10 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
             Text(stringResource(R.string.einr_anspruch_anteilig, Formatierung.tage(it), f.stichtag.year))
         }
     }
-    TageFeld(f.uebertragText, R.string.einr_uebertrag, EinrichtungFehler.UEBERTRAG in state.fehler) { t ->
+    TageFeld(
+        f.uebertragText, R.string.einr_uebertrag, EinrichtungFehler.UEBERTRAG in state.fehler,
+        fehlertext = R.string.fehler_tage_vorzeichen, tastatur = KeyboardType.Text,
+    ) { t ->
         aktionen.aendern { it.copy(uebertragText = t) }
     }
     TageFeld(
@@ -279,7 +282,15 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
 }
 
 @Composable
-private fun TageFeld(wert: String, label: Int, fehler: Boolean, hinweis: Int? = null, onAendern: (String) -> Unit) {
+private fun TageFeld(
+    wert: String,
+    label: Int,
+    fehler: Boolean,
+    hinweis: Int? = null,
+    fehlertext: Int = R.string.fehler_tage,
+    tastatur: KeyboardType = KeyboardType.Decimal,
+    onAendern: (String) -> Unit,
+) {
     OutlinedTextField(
         value = wert,
         onValueChange = onAendern,
@@ -287,11 +298,11 @@ private fun TageFeld(wert: String, label: Int, fehler: Boolean, hinweis: Int? = 
         singleLine = true,
         isError = fehler,
         supportingText = when {
-            fehler -> { { Text(stringResource(R.string.fehler_tage)) } }
+            fehler -> { { Text(stringResource(fehlertext)) } }
             hinweis != null -> { { Text(stringResource(hinweis)) } }
             else -> null
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(keyboardType = tastatur),
         modifier = Modifier.fillMaxWidth(),
     )
 }

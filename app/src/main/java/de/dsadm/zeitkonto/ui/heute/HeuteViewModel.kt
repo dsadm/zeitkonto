@@ -80,7 +80,13 @@ enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KE
 enum class StempelArt { KOMMEN, PAUSE_START, PAUSE_ENDE, GEHEN }
 
 /** Erfolgreiches Stempeln – für die Bestätigung mit „Rückgängig“. */
-data class Gestempelt(val art: StempelArt, val uhrzeit: LocalTime, val buchung: Zeitbuchung)
+data class Gestempelt(
+    val art: StempelArt,
+    val uhrzeit: LocalTime,
+    val buchung: Zeitbuchung,
+    /** Beim Stempeln mit beendete Buchungen (Pause beim Gehen); Rückgängig öffnet sie wieder. */
+    val mitBeendet: List<Zeitbuchung> = emptyList(),
+)
 
 @HiltViewModel
 class HeuteViewModel @Inject constructor(
@@ -154,10 +160,10 @@ class HeuteViewModel @Inject constructor(
 
     fun gehen() = stempeln(StempelArt.GEHEN) { buchungen.gehen() }
 
-    /** Macht einen Stempel rückgängig: neue Buchung entfernen, beendete wieder öffnen. */
+    /** Macht einen Stempel rückgängig: neue Buchung entfernen, beendete (samt mit beendeter Pause) wieder öffnen. */
     fun rueckgaengig(g: Gestempelt) {
         viewModelScope.launch {
-            if (g.buchung.ende == null) buchungen.loeschen(g.buchung.id) else buchungen.speichern(g.buchung.copy(ende = null))
+            if (g.buchung.ende == null) buchungen.loeschen(g.buchung.id) else buchungen.wiederOeffnen(listOf(g.buchung) + g.mitBeendet)
         }
     }
 
@@ -180,7 +186,9 @@ class HeuteViewModel @Inject constructor(
             val meldung = when (val ergebnis = aktion()) {
                 is StempelErgebnis.Ok -> {
                     val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
-                    gestempeltKanal.send(Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung))
+                    gestempeltKanal.send(
+                        Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet),
+                    )
                     null
                 }
                 StempelErgebnis.BereitsAnwesend -> HeuteMeldung.BEREITS_ANWESEND
