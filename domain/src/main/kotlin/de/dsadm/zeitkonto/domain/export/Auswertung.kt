@@ -96,13 +96,35 @@ data class Monatsabschluss(
 object Auswertung {
 
     /**
-     * Homeoffice-Tage des Jahres bis heute (auch vor dem Stichtag). Wie in [steuer] zählt ein Tag nur mit
-     * gestempelter Arbeit oder Schulung – ein Kranktag mit Homeoffice-Kennzeichen ist kein Homeoffice-Tag.
+     * Homeoffice-Tage des Jahres bis heute (auch vor dem Stichtag): genau die Tage, die [steuer] als
+     * [Arbeitsort.HOMEOFFICE] wertet ([arbeitsort]), mit derselben Zeit. Ein Kranktag mit Homeoffice-Kennzeichen
+     * zählt nicht, ein Dienstreisetag zählt als Dienstreise.
      */
     fun homeofficeTage(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): List<HomeofficeTag> =
-        jahr(konto, jahr, jetzt, zone).tage
-            .filter { it.homeoffice && (it.arbeitszeit.netto > Duration.ZERO || it.abwesenheit?.typ == AbwesenheitsTyp.SCHULUNG) }
-            .map { HomeofficeTag(it.datum, it.arbeitszeit.netto, it.abwesenheit?.typ) }
+        tage(konto, jahr(konto, jahr, jetzt, zone))
+            .filter { arbeitsort(it) == Arbeitsort.HOMEOFFICE }
+            .map { HomeofficeTag(it.datum, steuerZeit(it), it.abwesenheit) }
+
+    /**
+     * Arbeitsort eines Tages für Steuer, Homeoffice-Nachweis und Monatsabschluss; `null` an Tagen ohne Arbeit
+     * (Urlaub, Krank, frei). Vorrang: Dienstreise > Homeoffice > Büro > Schulung.
+     */
+    fun arbeitsort(a: TagesAuswertung): Arbeitsort? {
+        val gearbeitet = a.arbeitszeit > Duration.ZERO
+        return when {
+            a.abwesenheit == AbwesenheitsTyp.DIENSTREISE -> Arbeitsort.DIENSTREISE
+            a.homeoffice && (gearbeitet || a.abwesenheit == AbwesenheitsTyp.SCHULUNG) -> Arbeitsort.HOMEOFFICE
+            gearbeitet -> Arbeitsort.BUERO
+            a.abwesenheit == AbwesenheitsTyp.SCHULUNG -> Arbeitsort.SCHULUNG
+            else -> null
+        }
+    }
+
+    /** Zeit eines Tages in Steuer und Homeoffice-Nachweis: bei Dienstreise und Schulung inklusive Gutschrift. */
+    private fun steuerZeit(a: TagesAuswertung): Duration = when (a.abwesenheit) {
+        AbwesenheitsTyp.DIENSTREISE, AbwesenheitsTyp.SCHULUNG -> a.ist
+        else -> a.arbeitszeit
+    }
 
     fun tage(konto: Zeitkonto, zeitraum: Zeitraum): List<TagesAuswertung> = zeitraum.tage.map { t ->
         val b = konto.buchungen(t.datum)
@@ -125,27 +147,13 @@ object Auswertung {
         )
     }
 
-    /**
-     * Ordnet jedem Tag des Jahres bis heute höchstens einen Arbeitsort zu (auch vor dem Stichtag).
-     * Tage ohne Arbeit (Urlaub, Krank, frei) fehlen. Vorrang: Dienstreise > Homeoffice > Büro > Schulung.
-     */
+    /** Ordnet jedem Tag des Jahres bis heute höchstens einen Arbeitsort zu (auch vor dem Stichtag), siehe [arbeitsort]. */
     fun steuer(konto: Zeitkonto, jahr: Int, jetzt: Instant, zone: ZoneId): SteuerUebersicht {
         val zeitraum = jahr(konto, jahr, jetzt, zone)
         val stand = zeitraum.bis ?: return SteuerUebersicht(jahr, null, emptyList())
         val tage = tage(konto, zeitraum).mapNotNull { a ->
-            val gearbeitet = a.arbeitszeit > Duration.ZERO
-            val ort = when {
-                a.abwesenheit == AbwesenheitsTyp.DIENSTREISE -> Arbeitsort.DIENSTREISE
-                a.homeoffice && (gearbeitet || a.abwesenheit == AbwesenheitsTyp.SCHULUNG) -> Arbeitsort.HOMEOFFICE
-                gearbeitet -> Arbeitsort.BUERO
-                a.abwesenheit == AbwesenheitsTyp.SCHULUNG -> Arbeitsort.SCHULUNG
-                else -> return@mapNotNull null
-            }
-            val zeit = when (a.abwesenheit) {
-                AbwesenheitsTyp.DIENSTREISE, AbwesenheitsTyp.SCHULUNG -> a.ist
-                else -> a.arbeitszeit
-            }
-            SteuerTag(a.datum, ort, zeit, a.beginn, a.ende, a.notizen)
+            val ort = arbeitsort(a) ?: return@mapNotNull null
+            SteuerTag(a.datum, ort, steuerZeit(a), a.beginn, a.ende, a.notizen)
         }
         return SteuerUebersicht(jahr, stand, tage)
     }
@@ -156,10 +164,13 @@ object Auswertung {
         // Zukünftige Monate: Vortrag = heutiger Stand (künftige Tage ohne Buchung wären sonst Minus)
         val vortrag = if (erster.isAfter(heute)) konto.saldoJetzt(jetzt, zone).saldo else konto.saldo(erster.minusDays(1)).saldo
         val zeitraum = konto.zeitraum(erster, monat.atEndOfMonth(), jetzt, zone)
+        val tage = tage(konto, zeitraum)
+        // Je Art summiert; ein halb kranker, halb freier Tag zählt je 0,5
         val abwesenheiten = zeitraum.tage
-            .filter { it.abwesenheit != null && it.soll.arbeitstag }
-            .groupBy { it.abwesenheit!!.typ }
-            .mapValues { (_, l) -> l.sumOf { it.abwesenheitTage } }
+            .filter { it.soll.arbeitstag }
+            .flatMap { it.tageJeTyp.entries }
+            .groupBy({ it.key }, { it.value })
+            .mapValues { (_, l) -> l.sum() }
             .toSortedMap(compareBy { it.vorrang })
         return Monatsabschluss(
             monat = monat,
@@ -168,8 +179,8 @@ object Auswertung {
             soll = zeitraum.soll,
             ist = zeitraum.ist,
             abwesenheiten = abwesenheiten,
-            homeofficeTage = zeitraum.tage.count { it.homeoffice && it.arbeitszeit.netto > Duration.ZERO },
-            tage = tage(konto, zeitraum),
+            homeofficeTage = tage.count { arbeitsort(it) == Arbeitsort.HOMEOFFICE },
+            tage = tage,
         )
     }
 

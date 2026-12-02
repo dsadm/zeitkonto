@@ -217,11 +217,11 @@ class Zeitkonto(val daten: KontoDaten) {
             .map { it.datum }
             .distinct()
             .map { tag(it) }
-            .filter { it.abwesenheit?.typ == AbwesenheitsTyp.GLEITTAG && !it.soll.soll.isZero }
+            .filter { (it.tageJeTyp[AbwesenheitsTyp.GLEITTAG] ?: 0.0) > 0 && !it.soll.soll.isZero }
             .forEach {
-                // Halber Gleittag: die andere Hälfte wird gearbeitet → nur der freie Anteil zählt
-                tage += it.abwesenheitTage
-                abzug += it.abwesenheitSoll
+                // Halber Gleittag: die andere Hälfte wird gearbeitet (oder ist anders frei) → nur der freie Anteil zählt
+                tage += it.tageJeTyp.getValue(AbwesenheitsTyp.GLEITTAG)
+                abzug += it.sollFuer(AbwesenheitsTyp.GLEITTAG)
             }
         return GleittagPlanung(tage, abzug)
     }
@@ -244,12 +244,13 @@ class Zeitkonto(val daten: KontoDaten) {
                 abwesenheiten = abwesenheitenJeTag[datum].orEmpty().filterNot { ersetzt?.trifft(it) == true } + neu,
                 homeoffice = datum in homeofficeTage,
             )
-            if (t.abwesenheit?.id != VORSCHAU_ID) {
+            val anteil = t.anteilVon(VORSCHAU_ID)
+            if (anteil == null) {
                 verdraengt++
                 continue
             }
-            urlaubstage += t.urlaubstage
-            freiesSoll += t.abwesenheitSoll
+            urlaubstage += anteil.urlaubstage
+            freiesSoll += anteil.soll
         }
         return AbwesenheitsVorschau(tage, urlaubstage, freiesSoll, verdraengt)
     }
@@ -270,11 +271,8 @@ class Zeitkonto(val daten: KontoDaten) {
         abwesenheitenJeTag.keys
             .filter { it.year == jahr && !it.isBefore(stichtag) }
             .forEach { datum ->
-                val t = tag(datum)
-                val typ = t.abwesenheit?.typ ?: return@forEach
-                if (t.abwesenheitTage <= 0) return@forEach
                 val ziel = if (datum.isAfter(heute)) geplant else genommen
-                ziel[typ] = (ziel[typ] ?: 0.0) + t.abwesenheitTage
+                tag(datum).tageJeTyp.forEach { (typ, tage) -> ziel[typ] = (ziel[typ] ?: 0.0) + tage }
             }
         return (genommen.keys + geplant.keys).associateWith { TageBilanz(genommen[it] ?: 0.0, geplant[it] ?: 0.0) }
     }

@@ -8,7 +8,9 @@ Technik und Build: [ENTWICKLUNG.md](ENTWICKLUNG.md).
 - **Heute:**
   - große Ist-Anzeige mit Soll und Fortschrittsbalken, voraussichtliche Gehen-Zeit (mit noch
     fälliger Pause); solange der Tag läuft „Noch offen“, nach dem Gehen der Tagessaldo
-  - Knöpfe Kommen / Pause / Gehen, jeder Stempel lässt sich direkt wieder rückgängig machen
+  - Knöpfe Kommen / Pause / Gehen, jeder Stempel lässt sich direkt wieder rückgängig machen (einige
+    Sekunden lang, höchstens 10 Minuten nach dem Stempeln und nur, solange sich nichts geändert hat,
+    etwa durch Stempeln per Widget oder Kachel)
   - Homeoffice als Schalter-Chip, Liste der heutigen Buchungen (Wischen löscht, mit Rückgängig)
   - Hinweise bei mehr als 10 h und bei offenen Buchungen vom Vortag
 - **Zeitkonto:**
@@ -118,6 +120,9 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   KRANK > KIND_KRANK > SONDERURLAUB > URLAUB > GLEITTAG > DIENSTREISE > SCHULUNG.
   Gewertet wird nur die Abwesenheit mit dem höchsten Rang. Krank an einem Urlaubstag verbraucht
   deshalb keinen Urlaub (§ 9 BUrlG).
+  Ist die Abwesenheit mit Vorrang nur halb, deckt die nächste die andere Hälfte ab: halb krank und
+  halb Urlaub ergibt Saldo 0 und 0,5 Urlaubstage, ebenso halb krank an einem ganzen Urlaubstag.
+  Am halben Sondertag (24.12./31.12.) bleibt es bei der einen Abwesenheit mit Vorrang.
 - **Gestempelte Arbeit an einem erfüllten Abwesenheitstag** zählt zusätzlich, und die App zeigt
   einen Hinweis.
 - **Halber Sondertag (24./31.12.):** Er ist die kleinste Urlaubseinheit. Ganzer wie halber Urlaub
@@ -195,8 +200,9 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
 ## Export
 
 - **Homeoffice-Tage eines Jahres** als CSV oder PDF (A4, mehrseitig), mit Arbeitszeit je Tag, Summe der
-  Arbeitszeit und Anzahl der Tage. Wie in der Steuerübersicht zählt ein Tag mit Homeoffice-Kennzeichen nur,
-  wenn gearbeitet wurde (oder bei Schulung); ein Kranktag mit Homeoffice-Kennzeichen zählt nicht
+  Arbeitszeit und Anzahl der Tage. Homeoffice-Nachweis, Steuerübersicht und Monatsabschluss zählen nach
+  derselben Regel: Ein Tag mit Homeoffice-Kennzeichen zählt nur, wenn gearbeitet wurde (oder bei Schulung,
+  dann mit der gutgeschriebenen Zeit). Ein Kranktag zählt nicht, ein Dienstreisetag zählt als Dienstreise
 - **Arbeitszeiten und Abwesenheiten** pro Monat oder Jahr als CSV:
   - je Tag Soll, Ist, Saldo, Beginn, Ende, Pause, Arbeitszeit, Abwesenheit, Umfang, Feiertag,
     Homeoffice und Notiz; dazu eine Summenzeile

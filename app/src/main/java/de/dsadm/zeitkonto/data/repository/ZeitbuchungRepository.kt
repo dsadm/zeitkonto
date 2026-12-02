@@ -78,9 +78,34 @@ class ZeitbuchungRepository @Inject constructor(
         StempelErgebnis.Ok(geschlossen.toDomain(), pausen.map { it.toDomain() })
     }
 
-    /** Öffnet beendete Buchungen in einer Transaktion wieder (Rückgängig nach dem Stempeln). */
-    suspend fun wiederOeffnen(buchungen: List<Zeitbuchung>) = db.withTransaction {
-        buchungen.forEach { speichern(it.copy(ende = null)) }
+    /**
+     * Nimmt einen Stempel zurück, in einer Transaktion – aber nur, wenn sich seitdem nichts geändert hat:
+     * - [buchung] offen (Kommen, Pause-Start): wird gelöscht, wenn sie noch offen ist und keine spätere
+     *   Buchung (z. B. eine Pause per Widget) darauf aufbaut.
+     * - [buchung] beendet (Gehen, Pause-Ende): wird samt [mitBeendet] wieder geöffnet, wenn alle noch genau
+     *   so enden wie beim Stempeln, es keine andere offene Arbeit bzw. Pause gibt und eine Pause nur zu
+     *   laufender Arbeit zurückkehrt.
+     * @return `false`, wenn nichts geändert wurde, weil der Zustand inzwischen ein anderer ist
+     */
+    suspend fun rueckgaengig(buchung: Zeitbuchung, mitBeendet: List<Zeitbuchung> = emptyList()): Boolean = db.withTransaction {
+        val offen = dao.offene()
+        if (buchung.ende == null) {
+            val aktuell = dao.nachId(buchung.id)
+            val unveraendert = aktuell != null && aktuell.deletedAt == null && aktuell.ende == null
+            if (!unveraendert || offen.any { it.id != buchung.id && !it.beginn.isBefore(aktuell!!.beginn) }) return@withTransaction false
+            dao.loesche(buchung.id, zeit.jetzt())
+            return@withTransaction true
+        }
+        val alle = listOf(buchung) + mitBeendet
+        val unveraendert = alle.all { b -> dao.nachId(b.id)?.let { it.deletedAt == null && it.ende == b.ende } == true }
+        val arbeitWiederOffen = alle.any { it.typ == BuchungsTyp.ARBEIT }
+        val pauseWiederOffen = alle.any { it.typ == BuchungsTyp.PAUSE }
+        val konflikt = (arbeitWiederOffen && offen.any { it.typ == BuchungsTyp.ARBEIT }) ||
+            (pauseWiederOffen && offen.any { it.typ == BuchungsTyp.PAUSE }) ||
+            (pauseWiederOffen && !arbeitWiederOffen && offen.none { it.typ == BuchungsTyp.ARBEIT })
+        if (!unveraendert || konflikt) return@withTransaction false
+        alle.forEach { speichern(it.copy(ende = null)) }
+        true
     }
 
     /** Neu anlegen oder bearbeiten, ohne Prüfung (Rückgängig, Import). */

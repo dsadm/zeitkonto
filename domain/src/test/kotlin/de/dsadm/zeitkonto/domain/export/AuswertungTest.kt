@@ -162,4 +162,39 @@ class AuswertungTest {
         // Vortrag ist der heutige Stand, künftige Tage ohne Buchung zählen nicht
         assertEquals(konto.saldo(d("2026-11-29")).saldo, zukunft.saldoVormonat)
     }
+
+    @Test
+    fun `Homeoffice zaehlt in Export, Steuerübersicht und Monatsabschluss gleich`() {
+        val buchungen = listOf(
+            buchung(d("2026-03-02"), "08:00", "16:30"), // Homeoffice mit Arbeit
+            buchung(d("2026-03-03"), "08:00", "12:00"), // Homeoffice + Dienstreise + 4 h gestempelt
+            buchung(d("2026-03-06"), "08:00", "16:30"), // Büro
+        )
+        val infos = listOf(
+            Tagesinfo("1", d("2026-03-02"), true),
+            Tagesinfo("2", d("2026-03-03"), true),
+            Tagesinfo("3", d("2026-03-04"), true), // Homeoffice + Schulung, nichts gestempelt
+            Tagesinfo("4", d("2026-03-05"), true), // Homeoffice + krank
+        )
+        val abwesenheiten = listOf(
+            abwesenheit(d("2026-03-03"), AbwesenheitsTyp.DIENSTREISE),
+            abwesenheit(d("2026-03-04"), AbwesenheitsTyp.SCHULUNG),
+            abwesenheit(d("2026-03-05"), AbwesenheitsTyp.KRANK),
+        )
+        val konto = Zeitkonto(KontoDaten(einst, listOf(modell), buchungen, abwesenheiten, infos))
+        val jetzt = abend("2026-03-31")
+        val erwartet = listOf(d("2026-03-02"), d("2026-03-04"))
+
+        val export = Auswertung.homeofficeTage(konto, 2026, jetzt, BERLIN)
+        val steuer = Auswertung.steuer(konto, 2026, jetzt, BERLIN)
+        val monat = Auswertung.monatsabschluss(konto, YearMonth.of(2026, 3), jetzt, BERLIN)
+
+        assertEquals(erwartet, export.map { it.datum })
+        assertEquals(erwartet, steuer.tage.filter { it.ort == Arbeitsort.HOMEOFFICE }.map { it.datum })
+        assertEquals(erwartet.size, monat.homeofficeTage)
+        assertEquals(Arbeitsort.DIENSTREISE, steuer.tage.single { it.datum == d("2026-03-03") }.ort)
+        // Schulung ohne Stempel: dieselbe gutgeschriebene Zeit wie in der Steuerübersicht
+        assertEquals(steuer.tage.single { it.datum == d("2026-03-04") }.arbeitszeit, export[1].arbeitszeit)
+        assertEquals(h(8), export[1].arbeitszeit)
+    }
 }

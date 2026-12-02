@@ -69,4 +69,5 @@
     <string name="sperre_keine_displaysperre">This device no longer has a screen lock, so the app lock cannot ask for a PIN or fingerprint. Set up a screen lock or turn off the app lock.</string>
     <string name="sperre_displaysperre_einrichten">Set up screen lock</string>
     <string name="sperre_ausschalten">Turn off app lock</string>
+    <string name="meldung_rueckgaengig_nicht_moeglich">Undo is no longer possible – the times have changed in the meantime or the entry is too old. Please correct them in the day view.</string>
 </resources>

@@ -75,7 +75,7 @@ data class HeuteUiState(
     val gehenMoeglich: Boolean get() = stempelnMoeglich && status != StempelStatus.NICHT_ANWESEND
 }
 
-enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KEINE_PAUSE }
+enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KEINE_PAUSE, RUECKGAENGIG_NICHT_MOEGLICH }
 
 enum class StempelArt { KOMMEN, PAUSE_START, PAUSE_ENDE, GEHEN }
 
@@ -160,10 +160,16 @@ class HeuteViewModel @Inject constructor(
 
     fun gehen() = stempeln(StempelArt.GEHEN) { buchungen.gehen() }
 
-    /** Macht einen Stempel rückgängig: neue Buchung entfernen, beendete (samt mit beendeter Pause) wieder öffnen. */
+    /**
+     * Macht einen Stempel rückgängig: neue Buchung entfernen, beendete (samt mit beendeter Pause) wieder öffnen.
+     * Nur innerhalb von [RUECKGAENGIG_FRIST] und solange sich nichts geändert hat (z. B. per Widget gestempelt),
+     * sonst eine Meldung statt einer stillen, falschen Änderung.
+     */
     fun rueckgaengig(g: Gestempelt) {
         viewModelScope.launch {
-            if (g.buchung.ende == null) buchungen.loeschen(g.buchung.id) else buchungen.wiederOeffnen(listOf(g.buchung) + g.mitBeendet)
+            val zeitpunkt = g.buchung.ende ?: g.buchung.beginn
+            val ok = Duration.between(zeitpunkt, zeit.jetzt()) <= RUECKGAENGIG_FRIST && buchungen.rueckgaengig(g.buchung, g.mitBeendet)
+            if (!ok) meldungenKanal.send(HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH)
         }
     }
 
@@ -198,5 +204,10 @@ class HeuteViewModel @Inject constructor(
             }
             meldung?.let { meldungenKanal.send(it) }
         }
+    }
+
+    companion object {
+        /** So lange nach dem Stempeln lässt er sich zurücknehmen (die Snackbar ist deutlich kürzer sichtbar). */
+        val RUECKGAENGIG_FRIST: Duration = Duration.ofMinutes(10)
     }
 }

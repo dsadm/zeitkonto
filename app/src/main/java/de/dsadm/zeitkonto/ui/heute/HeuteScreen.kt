@@ -92,6 +92,7 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
                 HeuteMeldung.NICHT_ANWESEND -> R.string.meldung_nicht_anwesend
                 HeuteMeldung.BEREITS_IN_PAUSE -> R.string.meldung_bereits_in_pause
                 HeuteMeldung.KEINE_PAUSE -> R.string.meldung_keine_pause
+                HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH -> R.string.meldung_rueckgaengig_nicht_moeglich
             }
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(resources.getString(text))
@@ -112,6 +113,8 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
                 val r = snackbar.showSnackbar(
                     resources.getString(text, Formatierung.uhrzeit(g.uhrzeit)),
                     actionLabel = resources.getString(R.string.rueckgaengig),
+                    // Mit Aktion wäre der Standard „unbegrenzt“ – ein Tippen Stunden später soll nichts mehr ändern
+                    duration = SnackbarDuration.Long,
                 )
                 if (r == SnackbarResult.ActionPerformed) viewModel.rueckgaengig(g)
             }

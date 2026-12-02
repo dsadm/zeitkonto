@@ -10,6 +10,7 @@ import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.export.ExportDienst
 import de.dsadm.zeitkonto.ui.export.ExportViewModel
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
+import de.dsadm.zeitkonto.ui.heute.Gestempelt
 import de.dsadm.zeitkonto.ui.heute.HeuteMeldung
 import de.dsadm.zeitkonto.ui.heute.HeuteViewModel
 import de.dsadm.zeitkonto.ui.heute.StempelArt
@@ -92,8 +93,8 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(kommen.uhrzeit).isEqualTo(LocalTime.of(8, 0))
         vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
 
-        // Versehentliches Gehen zurücknehmen: Buchung läuft weiter
-        zeit.aktuell = um(25, 9)
+        // Versehentliches Gehen kurz danach zurücknehmen: Buchung läuft weiter
+        zeit.aktuell = um(25, 8, 5)
         vm.gehen()
         val gehen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
         assertThat(gehen.art).isEqualTo(StempelArt.GEHEN)
@@ -127,6 +128,64 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         val s = vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
         assertThat(s.buchungen.map { it.laeuft }).containsExactly(true, true)
         assertThat(s.seit).isEqualTo(LocalTime.of(12, 0))
+    }
+
+    private fun HeuteViewModel.stempel(aktion: HeuteViewModel.() -> Unit): Gestempelt {
+        aktion()
+        return runBlocking { withTimeout(10_000) { gestempelt.first() } }
+    }
+
+    private fun HeuteViewModel.naechsteMeldung() = runBlocking { withTimeout(10_000) { meldungen.first() } }
+
+    private fun offene() = runBlocking { buchungen.offene.first() }
+
+    @Test
+    fun `Rueckgaengig nach zwischenzeitlichem Kommen per Widget aendert nichts`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.stempel { kommen() }
+        zeit.aktuell = um(25, 12)
+        vm.stempel { pause() }
+        zeit.aktuell = um(25, 12, 10)
+        val gehen = vm.stempel { gehen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
+        // Widget: neue Arbeitsbuchung
+        zeit.aktuell = um(25, 12, 15)
+        blockierend { buchungen.kommen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+
+        vm.rueckgaengig(gehen)
+        assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH)
+        assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT)
+        assertThat(offene().single().beginn).isEqualTo(um(25, 12, 15))
+    }
+
+    @Test
+    fun `Rueckgaengig ist nach zehn Minuten nicht mehr moeglich`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.stempel { kommen() }
+        zeit.aktuell = um(25, 16)
+        val gehen = vm.stempel { gehen() }
+        zeit.aktuell = um(25, 16, 11)
+        vm.rueckgaengig(gehen)
+        assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH)
+        assertThat(offene()).isEmpty()
+    }
+
+    @Test
+    fun `Kommen rueckgaengig mit inzwischen gestarteter Pause loescht nichts`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        val kommen = vm.stempel { kommen() }
+        zeit.aktuell = um(25, 8, 5)
+        blockierend { buchungen.pauseStarten() }
+        vm.rueckgaengig(kommen)
+        assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH)
+        assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
     }
 
     @Test

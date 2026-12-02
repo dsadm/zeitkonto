@@ -2,6 +2,7 @@ package de.dsadm.zeitkonto.domain.rechner
 
 import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import java.time.Duration
@@ -19,29 +20,57 @@ enum class TagesWarnung {
     ARBEIT_AN_ABWESENHEITSTAG,
 }
 
+/** Eine gewertete Abwesenheit und was sie an einem Tag ausmacht. */
+data class AbwesenheitsAnteil(
+    val abwesenheit: Abwesenheit,
+    /** Tage (0, 0,5 oder 1; 0 an Tagen ohne Soll). */
+    val tage: Double,
+    /** Abgedeckter Teil des Tagessolls. */
+    val soll: Duration,
+    val gutschrift: Duration,
+    /** Verbrauchte Urlaubstage. */
+    val urlaubstage: Double,
+)
+
 data class TagesErgebnis(
     val datum: LocalDate,
     val soll: TagesSoll,
     val arbeitszeit: Arbeitszeit,
-    /** Die gewertete Abwesenheit (nach Vorrang), falls vorhanden. */
+    /** Die gewertete Abwesenheit mit Vorrang, falls vorhanden (für Anzeige und Kürzel). */
     val abwesenheit: Abwesenheit?,
     /** Weitere eingetragene, aber nicht gewertete Abwesenheiten. */
     val verdraengteAbwesenheiten: List<Abwesenheit>,
-    /** Gutschrift durch die Abwesenheit. */
+    /** Gutschrift durch die Abwesenheit(en). */
     val gutschrift: Duration,
     /**
-     * Wie viele Tage die gewertete Abwesenheit zählt (0, 0,5 oder 1; 0 an Tagen ohne Soll).
-     * Am halben Sondertag ist sie die kleinste Einheit und zählt 0,5.
+     * Wie viele Tage die gewerteten Abwesenheiten zählen (0, 0,5 oder 1; 0 an Tagen ohne Soll).
+     * Am halben Sondertag ist eine Abwesenheit die kleinste Einheit und zählt 0,5.
      */
     val abwesenheitTage: Double,
-    /** Der Teil des Tagessolls, den die gewertete Abwesenheit abdeckt (bei Gleittag: der freie Anteil). */
+    /** Der Teil des Tagessolls, den die gewerteten Abwesenheiten abdecken (bei Gleittag: der freie Anteil). */
     val abwesenheitSoll: Duration,
     /** Verbrauchte Urlaubstage (0, 0,5 oder 1). */
     val urlaubstage: Double,
     val homeoffice: Boolean,
     val warnungen: Set<TagesWarnung>,
+    /**
+     * Die gewerteten Abwesenheiten mit ihrem Anteil: meist eine; zwei, wenn die mit Vorrang nur halb ist und
+     * eine weitere die andere Hälfte abdeckt (z. B. halb krank, halb Urlaub).
+     */
+    val anteile: List<AbwesenheitsAnteil> = emptyList(),
 ) {
     val ist: Duration get() = arbeitszeit.netto + gutschrift
+
+    /** Gewertete Abwesenheitstage je Art (nur Tage mit Soll). */
+    val tageJeTyp: Map<AbwesenheitsTyp, Double>
+        get() = anteile.filter { it.tage > 0 }.groupBy { it.abwesenheit.typ }.mapValues { (_, l) -> l.sumOf { it.tage } }
+
+    /** Vom Soll abgedeckter Anteil einer Art, z. B. der freie Anteil eines Gleittags. */
+    fun sollFuer(typ: AbwesenheitsTyp): Duration =
+        anteile.filter { it.abwesenheit.typ == typ }.fold(Duration.ZERO) { s, a -> s + a.soll }
+
+    /** Anteil einer bestimmten Abwesenheit (z. B. eines Entwurfs in der Vorschau); `null`, wenn sie nicht gewertet wird. */
+    fun anteilVon(id: String): AbwesenheitsAnteil? = anteile.firstOrNull { it.abwesenheit.id == id }
     val saldo: Duration get() = ist - soll.soll
 }
 
@@ -74,27 +103,34 @@ class TagesRechner(
         val arbeitszeit = ArbeitszeitRechner.berechne(buchungen, einstellungen.pausenRegel, jetzt)
         val sortiert = abwesenheiten.sortedBy { it.typ.vorrang }
         val gewertet = sortiert.firstOrNull()
+        // Ist die Abwesenheit mit Vorrang nur halb, deckt die nächste die andere Hälfte ab (nicht am halben Sondertag)
+        val zweite = sortiert.getOrNull(1)?.takeIf { gewertet?.umfang == Umfang.HALB && !soll.halberTag }
 
-        val anteil = when {
-            gewertet == null -> 0.0
-            soll.halberTag -> 1.0 // halber Tag: kleinste Einheit, Soll ist bereits halbiert
-            else -> gewertet.umfang.faktor
+        fun anteil(a: Abwesenheit, faktor: Double, stunden: Duration?): AbwesenheitsAnteil {
+            val anteilFaktor = if (soll.halberTag) 1.0 else faktor // halber Tag: kleinste Einheit, Soll ist bereits halbiert
+            val anteiligesSoll = soll.soll.multipliedBy((anteilFaktor * 1000).toLong()).dividedBy(1000)
+            val gutschrift = when (a.typ.wirkung) {
+                AbwesenheitsTyp.Wirkung.ERFUELLT -> anteiligesSoll
+                AbwesenheitsTyp.Wirkung.KEINE_GUTSCHRIFT -> Duration.ZERO
+                AbwesenheitsTyp.Wirkung.ARBEITSZEIT -> stunden ?: anteiligesSoll
+            }
+            val tage = when {
+                !soll.arbeitstag -> 0.0
+                soll.halberTag -> 0.5
+                else -> faktor
+            }
+            return AbwesenheitsAnteil(a, tage, anteiligesSoll, gutschrift, if (a.typ.verbrauchtUrlaub) tage else 0.0)
         }
-        val anteiligesSoll = soll.soll.multipliedBy((anteil * 1000).toLong()).dividedBy(1000)
 
-        val gutschrift = when (gewertet?.typ?.wirkung) {
-            null -> Duration.ZERO
-            AbwesenheitsTyp.Wirkung.ERFUELLT -> anteiligesSoll
-            AbwesenheitsTyp.Wirkung.KEINE_GUTSCHRIFT -> Duration.ZERO
-            AbwesenheitsTyp.Wirkung.ARBEITSZEIT -> gewertet.stunden ?: anteiligesSoll
-        }
-
-        val abwesenheitTage = when {
-            gewertet == null || !soll.arbeitstag -> 0.0
-            soll.halberTag -> 0.5
-            else -> gewertet.umfang.faktor
-        }
-        val urlaubstage = if (gewertet?.typ?.verbrauchtUrlaub == true) abwesenheitTage else 0.0
+        val anteile = listOfNotNull(
+            gewertet?.let { anteil(it, it.umfang.faktor, it.stunden) },
+            // Die zweite Abwesenheit zählt höchstens die freie Hälfte; Stunden nur, wenn sie selbst halb ist
+            zweite?.let { anteil(it, Umfang.HALB.faktor, it.stunden.takeIf { _ -> it.umfang == Umfang.HALB }) },
+        )
+        val gutschrift = anteile.fold(Duration.ZERO) { s, a -> s + a.gutschrift }
+        val anteiligesSoll = anteile.fold(Duration.ZERO) { s, a -> s + a.soll }
+        val abwesenheitTage = anteile.sumOf { it.tage }
+        val urlaubstage = anteile.sumOf { it.urlaubstage }
 
         val warnungen = buildSet {
             val arbeit = arbeitszeit.netto +
@@ -111,13 +147,14 @@ class TagesRechner(
             soll = soll,
             arbeitszeit = arbeitszeit,
             abwesenheit = gewertet,
-            verdraengteAbwesenheiten = sortiert.drop(1),
+            verdraengteAbwesenheiten = sortiert.drop(if (zweite != null) 2 else 1),
             gutschrift = gutschrift,
             abwesenheitTage = abwesenheitTage,
             abwesenheitSoll = anteiligesSoll,
             urlaubstage = urlaubstage,
             homeoffice = homeoffice,
             warnungen = warnungen,
+            anteile = anteile,
         )
     }
 }

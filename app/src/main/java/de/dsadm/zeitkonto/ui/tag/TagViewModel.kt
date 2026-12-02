@@ -154,7 +154,7 @@ class TagViewModel @Inject constructor(
                     notiz = b.notiz,
                 )
             },
-            abwesenheiten = (listOfNotNull(t.abwesenheit).map { TagAbwesenheit(it, true) } +
+            abwesenheiten = (t.anteile.map { TagAbwesenheit(it.abwesenheit, true) } +
                 t.verdraengteAbwesenheiten.map { TagAbwesenheit(it, false) }),
             homeoffice = t.homeoffice,
             warnungen = t.warnungen,
