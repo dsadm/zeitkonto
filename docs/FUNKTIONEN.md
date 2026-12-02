@@ -123,6 +123,9 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   Ist die Abwesenheit mit Vorrang nur halb, deckt die nächste die andere Hälfte ab: halb krank und
   halb Urlaub ergibt Saldo 0 und 0,5 Urlaubstage, ebenso halb krank an einem ganzen Urlaubstag.
   Am halben Sondertag (24.12./31.12.) bleibt es bei der einen Abwesenheit mit Vorrang.
+  Heute-Ansicht, Kalender (z. B. „K½U½“), Export und Monatsabschluss nennen dann beide Hälften; eine
+  halbe Dienstreise oder Schulung in der zweiten Hälfte zählt in Steuerübersicht, Homeoffice-Regel und
+  Höchstarbeitszeit-Warnung mit.
 - **Gestempelte Arbeit an einem erfüllten Abwesenheitstag** zählt zusätzlich, und die App zeigt
   einen Hinweis.
 - **Halber Sondertag (24./31.12.):** Er ist die kleinste Urlaubseinheit. Ganzer wie halber Urlaub

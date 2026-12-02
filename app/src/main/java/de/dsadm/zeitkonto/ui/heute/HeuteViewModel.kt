@@ -64,6 +64,8 @@ data class HeuteUiState(
     val feiertag: FeiertagArt? = null,
     val abwesenheit: AbwesenheitsTyp? = null,
     val abwesenheitUmfang: Umfang? = null,
+    /** Abwesenheit der anderen Tageshälfte (z. B. halb krank, halb Urlaub). */
+    val zweiteAbwesenheit: AbwesenheitsTyp? = null,
     val warnungen: Set<TagesWarnung> = emptySet(),
     val maxTagesarbeitszeit: Duration = Duration.ofHours(10),
     /** Offene Buchungen von Vortagen („Ausstempeln vergessen?“) – Beginntage. Sperren das Stempeln. */
@@ -144,6 +146,7 @@ class HeuteViewModel @Inject constructor(
             feiertag = tag.soll.feiertag?.art,
             abwesenheit = tag.abwesenheit?.typ,
             abwesenheitUmfang = tag.abwesenheit?.umfang,
+            zweiteAbwesenheit = tag.anteile.getOrNull(1)?.abwesenheit?.typ,
             warnungen = tag.warnungen,
             maxTagesarbeitszeit = daten.einstellungen.maxTagesarbeitszeit,
             vergesseneTage = stand.vergesseneTage,

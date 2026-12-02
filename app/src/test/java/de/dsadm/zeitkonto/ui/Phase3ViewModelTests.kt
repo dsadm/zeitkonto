@@ -7,6 +7,7 @@ import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Bundesland
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungFehler
 import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungSchritt
@@ -201,6 +202,23 @@ class KalenderViewModelTest : ViewModelTestBasis() {
         assertThat(dez.wochen.flatten().first { it.datum == LocalDate.of(2026, 12, 24) }.feiertag).isNull()
         assertThat(dez.wochen.first().first().datum).isEqualTo(LocalDate.of(2026, 11, 30))
         assertThat(dez.feiertage.map { it.first.dayOfMonth }).containsExactly(25, 26).inOrder()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class KalenderHalbeAbwesenheitenTest : ViewModelTestBasis() {
+    @Test
+    fun `Halb krank und halb Urlaub - Kalender kennt beide Haelften`() {
+        val tag = LocalDate.of(2026, 11, 26)
+        blockierend {
+            abwesenheiten.eintragen(tag, tag, AbwesenheitsTyp.URLAUB, Umfang.HALB)
+            abwesenheiten.eintragen(tag, tag, AbwesenheitsTyp.KRANK, Umfang.HALB)
+        }
+        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
+        val k = s.wochen.flatten().single { it.datum == tag }
+        assertThat(k.abwesenheit).isEqualTo(AbwesenheitsTyp.KRANK)
+        assertThat(k.abwesenheitHalb).isTrue()
+        assertThat(k.zweiteAbwesenheit).isEqualTo(AbwesenheitsTyp.URLAUB)
     }
 }
 

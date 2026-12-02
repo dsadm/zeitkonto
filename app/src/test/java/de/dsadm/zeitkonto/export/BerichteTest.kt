@@ -9,6 +9,8 @@ import de.dsadm.zeitkonto.domain.export.SteuerTag
 import de.dsadm.zeitkonto.domain.export.SteuerUebersicht
 import de.dsadm.zeitkonto.domain.export.TagesAuswertung
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Umfang
+import de.dsadm.zeitkonto.domain.rechner.Zeitraum
 import org.junit.Test
 import java.time.Duration
 import java.time.LocalDate
@@ -47,6 +49,21 @@ class BerichteTest {
         assertThat(b.filterIsInstance<Baustein.Tabelle>()).isEmpty()
         assertThat(b).contains(Baustein.Hinweis(t(R.string.ber_keine_tage)))
         assertThat(b).contains(Baustein.Kennzahl(t(R.string.ber_keine_abwesenheiten), ""))
+    }
+
+    @Test
+    fun `Halb krank und halb Urlaub - Export und Monatsabschluss nennen beide Haelften`() {
+        val halb = tag(2, AbwesenheitsTyp.KRANK).copy(abwesenheitUmfang = Umfang.HALB, zweiteAbwesenheit = AbwesenheitsTyp.URLAUB)
+        val zeile = berichte.arbeitszeitenCsv(listOf(halb), Zeitraum(emptyList()))[1]
+        assertThat(zeile[9]).isEqualTo("${t(R.string.abw_krank)} + ${t(R.string.abw_urlaub)}")
+        assertThat(zeile[10]).isEqualTo("${t(R.string.umfang_halb)} + ${t(R.string.umfang_halb)}")
+
+        val m = Monatsabschluss(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 30), Duration.ZERO, Duration.ofHours(8),
+            Duration.ofHours(8), mapOf(AbwesenheitsTyp.KRANK to 0.5, AbwesenheitsTyp.URLAUB to 0.5), 0, listOf(halb))
+        val tageszeile = berichte.monatsabschluss(m, erstellt).bausteine.filterIsInstance<Baustein.Zeile>().first()
+        assertThat(tageszeile.werte.last()).isEqualTo(
+            "#${R.string.ber_hinweis_halb}[${t(R.string.abw_krank)}], #${R.string.ber_hinweis_halb}[${t(R.string.abw_urlaub)}]",
+        )
     }
 
     @Test

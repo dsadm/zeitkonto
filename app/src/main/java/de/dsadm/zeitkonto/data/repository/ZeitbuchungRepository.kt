@@ -97,7 +97,8 @@ class ZeitbuchungRepository @Inject constructor(
             return@withTransaction true
         }
         val alle = listOf(buchung) + mitBeendet
-        val unveraendert = alle.all { b -> dao.nachId(b.id)?.let { it.deletedAt == null && it.ende == b.ende } == true }
+        // Room speichert Millisekunden, die Uhr liefert auf dem Gerät Mikrosekunden → nur auf Millisekunden vergleichen
+        val unveraendert = alle.all { b -> dao.nachId(b.id)?.let { it.deletedAt == null && it.ende?.toEpochMilli() == b.ende?.toEpochMilli() } == true }
         val arbeitWiederOffen = alle.any { it.typ == BuchungsTyp.ARBEIT }
         val pauseWiederOffen = alle.any { it.typ == BuchungsTyp.PAUSE }
         val konflikt = (arbeitWiederOffen && offen.any { it.typ == BuchungsTyp.ARBEIT }) ||

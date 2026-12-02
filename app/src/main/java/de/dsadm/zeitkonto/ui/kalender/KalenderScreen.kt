@@ -185,6 +185,7 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
         Formatierung.datumLang(tag.datum),
         tag.feiertag?.let { stringResource(it.bezeichnung) },
         tag.abwesenheit?.let { stringResource(it.bezeichnung) + if (tag.abwesenheitHalb) " (½)" else "" },
+        tag.zweiteAbwesenheit?.let { stringResource(it.bezeichnung) + " (½)" },
         if (tag.homeoffice) stringResource(R.string.heute_homeoffice) else null,
         saldo?.let { stringResource(R.string.kal_saldo_tag, Formatierung.dauer(it, vorzeichen = true)) },
         if (tag.offeneBuchung) stringResource(R.string.kal_offen_kurz) else null,
@@ -218,7 +219,8 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
             )
             tag.abwesenheit?.let {
                 Text(
-                    stringResource(kuerzel(it)) + if (tag.abwesenheitHalb) "½" else "",
+                    stringResource(kuerzel(it)) + (if (tag.abwesenheitHalb) "½" else "") +
+                        tag.zweiteAbwesenheit?.let { z -> stringResource(kuerzel(z)) + "½" }.orEmpty(),
                     style = MaterialTheme.typography.labelSmall,
                     color = farben.onTertiaryContainer,
                 )
@@ -241,7 +243,7 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
 @Composable
 private fun Legende(state: KalenderUiState) {
     val tage = state.wochen.flatten().filter { it.imMonat }
-    val typen = AbwesenheitsTyp.entries.filter { typ -> tage.any { it.abwesenheit == typ } }
+    val typen = AbwesenheitsTyp.entries.filter { typ -> tage.any { it.abwesenheit == typ || it.zweiteAbwesenheit == typ } }
     val eintraege = typen.map { "${stringResource(kuerzel(it))} = ${stringResource(it.bezeichnung)}" } +
         listOfNotNull(if (tage.any { it.offeneBuchung }) stringResource(R.string.kal_legende_offen) else null)
     if (eintraege.isEmpty()) return

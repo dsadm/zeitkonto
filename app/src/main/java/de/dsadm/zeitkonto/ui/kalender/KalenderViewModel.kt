@@ -32,6 +32,8 @@ data class KalenderTag(
     /** Gewertete Abwesenheit. */
     val abwesenheit: AbwesenheitsTyp?,
     val abwesenheitHalb: Boolean,
+    /** Abwesenheit der anderen Tageshälfte (z. B. halb krank, halb Urlaub). */
+    val zweiteAbwesenheit: AbwesenheitsTyp? = null,
     val homeoffice: Boolean,
     val hatBuchungen: Boolean,
     val offeneBuchung: Boolean,
@@ -95,6 +97,7 @@ class KalenderViewModel @Inject constructor(
                 feiertag = t.soll.feiertag?.art,
                 abwesenheit = t.abwesenheit?.typ,
                 abwesenheitHalb = t.abwesenheit?.umfang == Umfang.HALB,
+                zweiteAbwesenheit = t.anteile.getOrNull(1)?.abwesenheit?.typ,
                 homeoffice = t.homeoffice,
                 hatBuchungen = b.isNotEmpty(),
                 offeneBuchung = b.any { it.offen },

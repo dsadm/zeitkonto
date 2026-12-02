@@ -5,6 +5,7 @@ import de.dsadm.zeitkonto.data.BERLIN
 import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.export.ExportDienst
@@ -159,6 +160,45 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.RUECKGAENGIG_NICHT_MOEGLICH)
         assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT)
         assertThat(offene().single().beginn).isEqualTo(um(25, 12, 15))
+    }
+
+    @Test
+    fun `Rueckgaengig mit einer Uhr feiner als Millisekunden wie auf dem Geraet`() {
+        // Room speichert Millisekunden, Instant.now() liefert auf dem Gerät Mikrosekunden
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8).plusNanos(111_222_333)
+        vm.stempel { kommen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 12).plusNanos(444_555_666)
+        vm.stempel { pause() }
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        zeit.aktuell = um(25, 12, 30).plusNanos(777_888_999)
+        val pauseEnde = vm.stempel { pause() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        vm.rueckgaengig(pauseEnde)
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+
+        zeit.aktuell = um(25, 12, 31).plusNanos(123_456_789)
+        val gehen = vm.stempel { gehen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
+        vm.rueckgaengig(gehen)
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
+    }
+
+    @Test
+    fun `Heute zeigt bei halb krank und halb Urlaub beide Haelften`() {
+        val heute = LocalDate.of(2026, 11, 25)
+        blockierend {
+            abwesenheiten.eintragen(heute, heute, AbwesenheitsTyp.URLAUB, Umfang.HALB)
+            abwesenheiten.eintragen(heute, heute, AbwesenheitsTyp.KRANK, Umfang.HALB)
+        }
+        val s = vm().uiState.warteAuf { !it.laden && it.abwesenheit != null }
+        assertThat(s.abwesenheit).isEqualTo(AbwesenheitsTyp.KRANK)
+        assertThat(s.abwesenheitUmfang).isEqualTo(Umfang.HALB)
+        assertThat(s.zweiteAbwesenheit).isEqualTo(AbwesenheitsTyp.URLAUB)
+        assertThat(s.tagessaldo).isEqualTo(Duration.ZERO)
     }
 
     @Test

@@ -79,8 +79,14 @@ class Berichte(private val texte: Texte) {
                 mitVorzeichen(a.saldo), uhr(a.beginn), uhr(a.ende),
                 if (a.pause > Duration.ZERO) Formatierung.dauer(a.pause) else "",
                 if (a.arbeitszeit > Duration.ZERO) Formatierung.dauer(a.arbeitszeit) else "",
-                a.abwesenheit?.let { t(it.bezeichnung) }.orEmpty(),
-                when (a.abwesenheitUmfang) { Umfang.HALB -> t(R.string.umfang_halb); Umfang.GANZ -> t(R.string.umfang_ganz); null -> "" },
+                // Zwei halbe Abwesenheiten (z. B. halb krank, halb Urlaub): beide nennen
+                a.abwesenheiten.joinToString(" + ") { t(it.bezeichnung) },
+                when {
+                    a.zweiteAbwesenheit != null -> t(R.string.umfang_halb) + " + " + t(R.string.umfang_halb)
+                    a.abwesenheitUmfang == Umfang.HALB -> t(R.string.umfang_halb)
+                    a.abwesenheitUmfang == Umfang.GANZ -> t(R.string.umfang_ganz)
+                    else -> ""
+                },
                 a.feiertag?.let { t(it.bezeichnung) }.orEmpty(),
                 if (a.homeoffice) t(R.string.exp_ja) else "",
                 a.notizen.joinToString(" | "),
@@ -157,6 +163,7 @@ class Berichte(private val texte: Texte) {
             val name = t(typ.bezeichnung)
             add(if (a.abwesenheitUmfang == Umfang.HALB) t(R.string.ber_hinweis_halb, name) else name)
         }
+        a.zweiteAbwesenheit?.let { add(t(R.string.ber_hinweis_halb, t(it.bezeichnung))) }
         a.feiertag?.let { add(t(it.bezeichnung)) }
         if (a.homeoffice) add(t(R.string.ber_ort_homeoffice))
         addAll(a.notizen)

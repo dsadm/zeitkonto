@@ -39,7 +39,14 @@ data class TagesAuswertung(
     val feiertag: FeiertagArt?,
     val homeoffice: Boolean,
     val notizen: List<String>,
-)
+    /** Abwesenheit der zweiten Tageshälfte, wenn die mit Vorrang nur halb ist (z. B. halb krank, halb Urlaub). */
+    val zweiteAbwesenheit: AbwesenheitsTyp? = null,
+    /** Gutschrift aus Dienstreise/Schulung (alle Hälften), die als Arbeitszeit zählt. */
+    val arbeitszeitGutschrift: Duration = Duration.ZERO,
+) {
+    /** Alle gewerteten Abwesenheiten des Tages, mit Vorrang zuerst. */
+    val abwesenheiten: List<AbwesenheitsTyp> get() = listOfNotNull(abwesenheit, zweiteAbwesenheit)
+}
 
 /** Wo an einem Tag gearbeitet wurde – Grundlage der Steuerübersicht. */
 enum class Arbeitsort {
@@ -111,20 +118,19 @@ object Auswertung {
      */
     fun arbeitsort(a: TagesAuswertung): Arbeitsort? {
         val gearbeitet = a.arbeitszeit > Duration.ZERO
+        // Beide Tageshälften zählen: eine halbe Dienstreise neben halbem Urlaub ist ein Dienstreisetag
+        val typen = a.abwesenheiten
         return when {
-            a.abwesenheit == AbwesenheitsTyp.DIENSTREISE -> Arbeitsort.DIENSTREISE
-            a.homeoffice && (gearbeitet || a.abwesenheit == AbwesenheitsTyp.SCHULUNG) -> Arbeitsort.HOMEOFFICE
+            AbwesenheitsTyp.DIENSTREISE in typen -> Arbeitsort.DIENSTREISE
+            a.homeoffice && (gearbeitet || AbwesenheitsTyp.SCHULUNG in typen) -> Arbeitsort.HOMEOFFICE
             gearbeitet -> Arbeitsort.BUERO
-            a.abwesenheit == AbwesenheitsTyp.SCHULUNG -> Arbeitsort.SCHULUNG
+            AbwesenheitsTyp.SCHULUNG in typen -> Arbeitsort.SCHULUNG
             else -> null
         }
     }
 
-    /** Zeit eines Tages in Steuer und Homeoffice-Nachweis: bei Dienstreise und Schulung inklusive Gutschrift. */
-    private fun steuerZeit(a: TagesAuswertung): Duration = when (a.abwesenheit) {
-        AbwesenheitsTyp.DIENSTREISE, AbwesenheitsTyp.SCHULUNG -> a.ist
-        else -> a.arbeitszeit
-    }
+    /** Zeit eines Tages in Steuer und Homeoffice-Nachweis: gestempelte Arbeit plus Gutschrift aus Dienstreise/Schulung. */
+    private fun steuerZeit(a: TagesAuswertung): Duration = a.arbeitszeit + a.arbeitszeitGutschrift
 
     fun tage(konto: Zeitkonto, zeitraum: Zeitraum): List<TagesAuswertung> = zeitraum.tage.map { t ->
         val b = konto.buchungen(t.datum)
@@ -143,7 +149,11 @@ object Auswertung {
             abwesenheitUmfang = t.abwesenheit?.umfang,
             feiertag = t.soll.feiertag?.art,
             homeoffice = t.homeoffice,
-            notizen = (b.mapNotNull { it.notiz } + listOfNotNull(t.abwesenheit?.notiz)).filter { it.isNotBlank() },
+            notizen = (b.mapNotNull { it.notiz } + t.anteile.mapNotNull { it.abwesenheit.notiz }).filter { it.isNotBlank() },
+            zweiteAbwesenheit = t.anteile.getOrNull(1)?.abwesenheit?.typ,
+            arbeitszeitGutschrift = t.anteile
+                .filter { it.abwesenheit.typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT }
+                .fold(Duration.ZERO) { s, a -> s + a.gutschrift },
         )
     }
 

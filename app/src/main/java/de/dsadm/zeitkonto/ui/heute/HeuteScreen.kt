@@ -240,6 +240,7 @@ private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
                     val name = stringResource(it.bezeichnung)
                     if (state.abwesenheitUmfang == Umfang.HALB) stringResource(R.string.heute_abwesenheit_halb, name) else name
                 },
+                state.zweiteAbwesenheit?.let { stringResource(R.string.heute_abwesenheit_halb, stringResource(it.bezeichnung)) },
             )
             besonderheit.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
 

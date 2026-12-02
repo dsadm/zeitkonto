@@ -133,8 +133,9 @@ class TagesRechner(
         val urlaubstage = anteile.sumOf { it.urlaubstage }
 
         val warnungen = buildSet {
-            val arbeit = arbeitszeit.netto +
-                (if (gewertet?.typ?.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT) gutschrift else Duration.ZERO)
+            // Gutschriften aller Hälften, die als Arbeitszeit zählen (Dienstreise, Schulung)
+            val arbeit = anteile.filter { it.abwesenheit.typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT }
+                .fold(arbeitszeit.netto) { s, a -> s + a.gutschrift }
             if (arbeit > einstellungen.maxTagesarbeitszeit) add(TagesWarnung.HOECHSTARBEITSZEIT_UEBERSCHRITTEN)
             if (arbeitszeit.offen) add(TagesWarnung.OFFENE_BUCHUNG)
             if (gewertet?.typ?.wirkung == AbwesenheitsTyp.Wirkung.ERFUELLT && arbeitszeit.netto > Duration.ZERO) {
