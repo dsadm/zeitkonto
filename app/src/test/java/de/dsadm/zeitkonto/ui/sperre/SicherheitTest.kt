@@ -2,6 +2,7 @@ package de.dsadm.zeitkonto.ui.sperre
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +79,17 @@ class AppSperreTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Ohne Displaysperre laesst sich die Sperre vom Sperrbildschirm aus abschalten`() {
+        blockierend { prefs.setzeAppSperre(true) }
+        val s = sperre()
+        s.gesperrt.warteAuf { it == true }
+        s.ausschalten()
+        assertThat(s.gesperrt.warteAuf { it == false }).isFalse()
+        assertThat(s.aktiv.value).isFalse()
+        blockierend { assertThat(prefs.einstellungen.first().appSperre).isFalse() }
+    }
+
+    @Test
     fun `Ausschalten hebt die Sperre auf`() {
         blockierend { prefs.setzeAppSperre(true) }
         val s = sperre()
@@ -105,6 +117,31 @@ class SperrBildschirmTest {
         }
         compose.waitUntil { entsperrt }
         assertThat(versuche.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun `Ohne Displaysperre erklaert der Sperrbildschirm und bietet Auswege`() {
+        val versuche = AtomicInteger()
+        var aus = false
+        var einrichten = false
+        val ohneSperre = object : Authentifizierer {
+            override suspend fun authentifizieren(titel: String, untertitel: String?): Boolean { versuche.incrementAndGet(); return false }
+            override fun anmeldungEingerichtet() = false
+        }
+        compose.setContent {
+            ZeitkontoTheme {
+                CompositionLocalProvider(LocalAuthentifizierer provides ohneSperre) {
+                    SperrBildschirm(onEntsperrt = {}, onSperreAusschalten = { aus = true }, onDisplaysperreEinrichten = { einrichten = true })
+                }
+            }
+        }
+        compose.onNodeWithTag("keine_displaysperre").assertExists()
+        compose.onNodeWithTag("entsperren").assertDoesNotExist()
+        compose.onNodeWithTag("displaysperre_einrichten").performClick()
+        assertThat(einrichten).isTrue()
+        compose.onNodeWithTag("sperre_ausschalten").performClick()
+        assertThat(aus).isTrue()
+        assertThat(versuche.get()).isEqualTo(0)
     }
 
     @Test

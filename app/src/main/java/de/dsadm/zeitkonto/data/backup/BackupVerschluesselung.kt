@@ -35,12 +35,18 @@ data class VerschluesselteDatei(
 
 class FalschesPasswortException : Exception("Wrong password or damaged file")
 
+/** Die Datei ist kein gültiges Backup, z. B. mit unsinnigen Ableitungsparametern. */
+class UngueltigeDateiException(meldung: String) : Exception(meldung)
+
 /**
  * AES-256-GCM mit Schlüsselableitung per PBKDF2-HMAC-SHA256.
  * Jede Datei erhält einen neuen zufälligen IV; der Salt gehört zum abgeleiteten Schlüssel.
  */
 object BackupVerschluesselung {
     const val ITERATIONEN = 310_000
+
+    /** Obergrenze für die Iterationszahl aus einer Datei; reichlich Luft für künftige Erhöhungen. */
+    const val MAX_ITERATIONEN = 5_000_000
     private const val SCHLUESSEL_BITS = 256
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
@@ -83,8 +89,10 @@ object BackupVerschluesselung {
         return d
     }
 
+    /** @throws UngueltigeDateiException bei unsinniger Iterationszahl – eine manipulierte Datei soll die App nicht lahmlegen */
     fun entschluesseln(inhalt: ByteArray, passwort: CharArray): ByteArray {
         val d = huelle(inhalt)
+        if (d.iterationen !in 1..MAX_ITERATIONEN) throw UngueltigeDateiException("Invalid iteration count: ${d.iterationen}")
         val s = ableiten(passwort, unb64(d.salt), d.iterationen)
         return entschluesseln(d, s.schluessel)
     }

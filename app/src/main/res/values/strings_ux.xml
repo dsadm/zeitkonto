@@ -66,4 +66,7 @@
     <string name="exp_datei_steuer">tax-overview</string>
     <string name="exp_datei_monatsabschluss">monthly-statement</string>
     <string name="fehler_tage_vorzeichen">Please enter a number, e.g. 2.5 or -1 for days overdrawn last year.</string>
+    <string name="sperre_keine_displaysperre">This device no longer has a screen lock, so the app lock cannot ask for a PIN or fingerprint. Set up a screen lock or turn off the app lock.</string>
+    <string name="sperre_displaysperre_einrichten">Set up screen lock</string>
+    <string name="sperre_ausschalten">Turn off app lock</string>
 </resources>

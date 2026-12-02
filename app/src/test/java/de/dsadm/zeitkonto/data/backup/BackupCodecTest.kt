@@ -41,6 +41,19 @@ class BackupCodecTest {
         assertThat(BackupCodec.dekodiere(verschluesselt, fremd, "geheim123".toCharArray()).first).isEqualTo(d)
     }
 
+    @Test(timeout = 10_000)
+    fun `Manipulierte Iterationszahl wird abgelehnt statt stundenlang zu rechnen`() {
+        val s = BackupVerschluesselung.ableiten("geheim123".toCharArray(), iterationen = schnell)
+        val text = BackupCodec.kodiere(datei("2026-11-30T07:00:00Z"), s).toString(Charsets.UTF_8)
+        for (zahl in listOf(Int.MAX_VALUE, 0, -5)) {
+            val manipuliert = text.replace("\"iterationen\":$schnell", "\"iterationen\":$zahl").toByteArray()
+            assertThat(manipuliert.toString(Charsets.UTF_8)).contains("\"iterationen\":$zahl")
+            assertThrows(UngueltigeDateiException::class.java) { BackupCodec.dekodiere(manipuliert, null, "geheim123".toCharArray()) }
+        }
+        // Die eigene Einstellung (310.000) und deutlich höhere künftige Werte bleiben erlaubt
+        assertThat(BackupVerschluesselung.MAX_ITERATIONEN).isAtLeast(10 * BackupVerschluesselung.ITERATIONEN)
+    }
+
     @Test
     fun `Pruefsumme haengt nur an den Nutzdaten`() {
         val a = datei("2026-11-30T07:00:00Z")

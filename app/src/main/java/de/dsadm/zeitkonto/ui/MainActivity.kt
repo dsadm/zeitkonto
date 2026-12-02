@@ -1,9 +1,11 @@
 package de.dsadm.zeitkonto.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -48,7 +50,11 @@ class MainActivity : FragmentActivity() {
                     }
                     when (gesperrt) {
                         null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Box(Modifier.fillMaxSize()) }
-                        true -> SperrBildschirm(onEntsperrt = sperre::entsperren)
+                        true -> SperrBildschirm(
+                            onEntsperrt = sperre::entsperren,
+                            onSperreAusschalten = sperre::ausschalten,
+                            onDisplaysperreEinrichten = ::displaysperreEinrichten,
+                        )
                         false -> {
                             val zustand by viewModel.zustand.collectAsStateWithLifecycle()
                             val vergessen by viewModel.vergessen.collectAsStateWithLifecycle()
@@ -78,6 +84,16 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         verarbeite(intent)
+    }
+
+    /** Öffnet die Sicherheitseinstellungen von Android, notfalls die allgemeinen Einstellungen. */
+    private fun displaysperreEinrichten() {
+        val sicherheit = Intent(Settings.ACTION_SECURITY_SETTINGS)
+        try {
+            startActivity(sicherheit)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
     }
 
     private fun verarbeite(intent: Intent?) {

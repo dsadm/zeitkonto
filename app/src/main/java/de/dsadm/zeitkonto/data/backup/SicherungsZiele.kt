@@ -52,6 +52,7 @@ data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
             // Eigene Texte statt der Exception-Meldung, damit nichts in der falschen Sprache erscheint
             is PasswortNoetigException -> FehlerInfo(FehlerGrund.PASSWORT_NOETIG)
             is FalschesPasswortException -> FehlerInfo(FehlerGrund.FALSCHES_PASSWORT)
+            is UngueltigeDateiException -> FehlerInfo(FehlerGrund.DATEI)
             is BackupVersionException -> FehlerInfo(FehlerGrund.NEUERE_VERSION)
             is IOException -> FehlerInfo(FehlerGrund.NICHT_ERREICHBAR, t.message)
             else -> FehlerInfo(FehlerGrund.UNBEKANNT, t.message ?: t.javaClass.simpleName)

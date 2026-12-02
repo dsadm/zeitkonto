@@ -26,7 +26,7 @@ import kotlin.coroutines.resume
  * [TIMEOUT_MS] im Hintergrund war. Widget und Kachel sind bewusst nicht betroffen.
  */
 @Singleton
-class AppSperre @Inject constructor(prefs: AppPreferences, @AppScope scope: CoroutineScope) {
+class AppSperre @Inject constructor(private val prefs: AppPreferences, @AppScope private val scope: CoroutineScope) {
     private val _aktiv = MutableStateFlow<Boolean?>(null)
     private val _gesperrt = MutableStateFlow<Boolean?>(null)
     private var entsperrt = false
@@ -67,6 +67,14 @@ class AppSperre @Inject constructor(prefs: AppPreferences, @AppScope scope: Coro
         if (_gesperrt.value != null) _gesperrt.value = false
     }
 
+    /**
+     * Schaltet die Sperre ohne Anmeldung aus. Nur für den Fall, dass das Gerät keine Displaysperre (mehr) hat –
+     * dann lässt sich die App ohnehin nicht schützen, und ohne diesen Ausweg käme man nicht mehr hinein.
+     */
+    fun ausschalten() {
+        scope.launch { prefs.setzeAppSperre(false) }
+    }
+
     companion object {
         const val TIMEOUT_MS = 60_000L
     }
@@ -79,14 +87,26 @@ const val ERLAUBTE_ANMELDUNG = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 fun sperreVerfuegbar(context: Context): Boolean =
     BiometricManager.from(context).canAuthenticate(ERLAUBTE_ANMELDUNG) == BiometricManager.BIOMETRIC_SUCCESS
 
+/**
+ * Ob auf dem Gerät sicher keine Displaysperre eingerichtet ist (weder PIN/Muster/Passwort noch Biometrie).
+ * Andere Fehler (Hardware gerade nicht verfügbar o. Ä.) zählen nicht – dann wird normal abgefragt.
+ */
+fun displaysperreFehlt(context: Context): Boolean =
+    BiometricManager.from(context).canAuthenticate(ERLAUBTE_ANMELDUNG) == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+
 /** Fragt die Geräteanmeldung ab; in Compose über [LocalAuthentifizierer] erreichbar. */
 fun interface Authentifizierer {
     suspend fun authentifizieren(titel: String, untertitel: String?): Boolean
+
+    /** `false`, wenn das Gerät keine Displaysperre hat und eine Abfrage daher nie gelingen kann. */
+    fun anmeldungEingerichtet(): Boolean = true
 }
 
 val LocalAuthentifizierer = staticCompositionLocalOf { Authentifizierer { _, _ -> false } }
 
 class BiometrieAuthentifizierer(private val activity: FragmentActivity) : Authentifizierer {
+    override fun anmeldungEingerichtet(): Boolean = !displaysperreFehlt(activity)
+
     override suspend fun authentifizieren(titel: String, untertitel: String?): Boolean = suspendCancellableCoroutine { fortsetzung ->
         val prompt = BiometricPrompt(
             activity,

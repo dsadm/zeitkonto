@@ -66,4 +66,7 @@
     <string name="exp_datei_steuer">steuer</string>
     <string name="exp_datei_monatsabschluss">monatsabschluss</string>
     <string name="fehler_tage_vorzeichen">Bitte eine Zahl eingeben, z. B. 2,5 oder -1 für im Vorjahr überzogene Tage.</string>
+    <string name="sperre_keine_displaysperre">Auf diesem Gerät ist keine Displaysperre mehr eingerichtet, daher kann die App-Sperre weder PIN noch Fingerabdruck abfragen. Richte eine Displaysperre ein oder schalte die App-Sperre aus.</string>
+    <string name="sperre_displaysperre_einrichten">Displaysperre einrichten</string>
+    <string name="sperre_ausschalten">App-Sperre ausschalten</string>
 </resources>

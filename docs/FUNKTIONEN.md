@@ -156,6 +156,8 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
     Nur `https://`; Weiterleitungen von https auf http werden nicht verfolgt.
 - **Verschlüsselung (optional):**
   - AES-256-GCM, der Schlüssel wird per PBKDF2-HMAC-SHA256 abgeleitet (310.000 Iterationen, eigener Salt).
+    Dateien mit mehr als 5 Mio. Iterationen werden als ungültig abgelehnt, damit eine manipulierte Datei
+    die App nicht stundenlang rechnen lässt.
   - Zeitpunkt und Gerät stehen lesbar in der Hülle und sind als authentifizierte Daten geschützt.
   - Das Passwort wird nicht gespeichert. Damit automatische Sicherungen verschlüsselt werden können,
     liegt nur der abgeleitete Schlüssel Keystore-geschützt auf dem Gerät.
@@ -235,7 +237,9 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   Hintergrund wird Fingerabdruck/Gesicht oder die Geräte-PIN verlangt (`BiometricPrompt`). Eingeschaltet
   wird sie erst nach einer erfolgreichen Anmeldung. Solange sie aktiv ist, zeigt die Übersicht der
   letzten Apps keinen Inhalt (Android 13+). Widget und Kachel stempeln weiter; die Kachel verlangt bei
-  gesperrtem Gerät ohnehin das Entsperren.
+  gesperrtem Gerät ohnehin das Entsperren. Hat das Gerät keine Displaysperre (mehr), etwa nach einem
+  Gerätewechsel, erklärt der Sperrbildschirm das und bietet „Displaysperre einrichten“ oder „App-Sperre
+  ausschalten“ an, statt die App dauerhaft zu verschließen.
 - **Benachrichtigung:** auf dem Sperrbildschirm nur „Zeitkonto – Erinnerung“, ohne Details.
 - **Netz:** Klartext-Verkehr ist im Manifest verboten (`usesCleartextTraffic=false`), WebDAV nur über
   https – auch früher gespeicherte http-Adressen werden abgelehnt. Es gibt keine anderen Verbindungen.
