@@ -35,4 +35,5 @@
     <string name="einst_sicherung_fehler">Last backup failed</string>
     <string name="einst_ziel_ordner">Folder</string>
     <string name="einst_ziel_webdav">WebDAV</string>
+    <string name="dialog_schliessen">Close</string>
 </resources>

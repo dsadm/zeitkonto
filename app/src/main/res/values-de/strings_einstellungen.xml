@@ -35,4 +35,5 @@
     <string name="einst_sicherung_fehler">Letzte Sicherung fehlgeschlagen</string>
     <string name="einst_ziel_ordner">Ordner</string>
     <string name="einst_ziel_webdav">WebDAV</string>
+    <string name="dialog_schliessen">Schließen</string>
 </resources>

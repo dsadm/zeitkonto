@@ -7,6 +7,10 @@
     <string name="heute_gestempelt_gehen">Gegangen um %1$s</string>
     <string name="heute_noch_offen_label">Noch offen</string>
     <string name="heute_bearbeiten">Bearbeiten</string>
+    <string name="heute_saldo_chip">Saldo %1$s</string>
+    <string name="heute_zum_zeitkonto">Zeitkonto öffnen</string>
+    <string name="heute_zeitleiste_soll">Soll %1$s</string>
+    <string name="heute_zeitleiste_jetzt">jetzt</string>
 
     <!-- UX-Überarbeitung: Zeitkonto -->
     <string name="zk_heute_bisher">%1$s heute bisher</string>

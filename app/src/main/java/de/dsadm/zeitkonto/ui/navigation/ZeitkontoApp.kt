@@ -93,6 +93,12 @@ private const val ROUTE_EXPORT = "export"
 private const val ROUTE_ANLEITUNG = "anleitung"
 private const val ROUTE_TAG = "tag/{${TagViewModel.ARG_DATUM}}"
 
+private fun NavHostController.zumTab(tab: Tab) = navigate(tab.route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
 private fun NavHostController.zumTag(datum: LocalDate) = navigate("tag/$datum") { launchSingleTop = true }
 
 @Composable
@@ -175,13 +181,7 @@ private fun HauptNavigation() {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = tab == aktuellerTab,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { nav.zumTab(tab) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.titel)) },
                         )
@@ -203,7 +203,7 @@ private fun HauptNavigation() {
             predictivePopEnterTransition = { rand -> Uebergaenge.zurueckHinein(istTabWechsel(), vonRechts = rand == BackEventCompat.EDGE_RIGHT) },
             predictivePopExitTransition = { rand -> Uebergaenge.zurueckHinaus(istTabWechsel(), vonRechts = rand == BackEventCompat.EDGE_RIGHT) },
         ) {
-            seite(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag) }
+            seite(Tab.HEUTE.route) { HeuteRoute(snackbar, onKorrigieren = nav::zumTag, onSaldo = { nav.zumTab(Tab.ZEITKONTO) }) }
             seite(Tab.ZEITKONTO.route) { ZeitkontoRoute(onTag = nav::zumTag) }
             seite(Tab.URLAUB.route) { UrlaubRoute() }
             seite(Tab.KALENDER.route) { KalenderRoute(onTag = nav::zumTag) }

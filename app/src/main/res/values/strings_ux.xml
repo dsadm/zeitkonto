@@ -7,6 +7,10 @@
     <string name="heute_gestempelt_gehen">Clocked out at %1$s</string>
     <string name="heute_noch_offen_label">Still to go</string>
     <string name="heute_bearbeiten">Edit</string>
+    <string name="heute_saldo_chip">Balance %1$s</string>
+    <string name="heute_zum_zeitkonto">Open time account</string>
+    <string name="heute_zeitleiste_soll">Target %1$s</string>
+    <string name="heute_zeitleiste_jetzt">now</string>
 
     <!-- UX pass: Time account -->
     <string name="zk_heute_bisher">%1$s today so far</string>

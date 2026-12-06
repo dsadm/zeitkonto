@@ -78,8 +78,8 @@ fun saldoFarbe(saldo: Duration): Color {
 
 /** Kurze Beschriftung über einem Wert (z. B. „Tagessaldo“ über „-3:48“). */
 @Composable
-fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: Color = Color.Unspecified) {
-    androidx.compose.foundation.layout.Column(modifier) {
+fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: Color = Color.Unspecified, zentriert: Boolean = false) {
+    androidx.compose.foundation.layout.Column(modifier, horizontalAlignment = if (zentriert) Alignment.CenterHorizontally else Alignment.Start) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             wert,

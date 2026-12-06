@@ -86,6 +86,7 @@ class ScreenTests {
             }
         }
         compose.onNodeWithTag("ist").assertTextEquals("4:10")
+        compose.onNodeWithTag("heute_liste").performScrollToNode(hasTestTag("gehen_um"))
         compose.onNodeWithText("Soll erreicht um").assertIsDisplayed()
         compose.onNodeWithText("16:30").assertIsDisplayed()
         compose.onNodeWithText("Mehr als 10:00 Arbeitszeit heute").assertIsDisplayed()
@@ -117,6 +118,7 @@ class ScreenTests {
                 )
             }
         }
+        compose.onNodeWithTag("heute_liste").performScrollToNode(hasTestTag("gehen_um"))
         compose.onNodeWithText("Target reached at").assertIsDisplayed()
         compose.onNodeWithText("More than 10:00 of working time today").assertIsDisplayed()
         compose.onNodeWithText("Clock out").assertIsDisplayed()
@@ -236,6 +238,57 @@ class ScreenTests {
     }
 
     @Test
+    fun `Heute zeigt Saldo-Chip zum Zeitkonto und die Zeitleiste der Buchungen`() {
+        var zumSaldo = false
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(
+                        laden = false,
+                        datum = LocalDate.of(2026, 11, 25),
+                        ist = Duration.ofMinutes(337),
+                        soll = Duration.ofHours(8),
+                        fortschritt = 0.7f,
+                        status = StempelStatus.ARBEITET,
+                        gehenUm = LocalTime.of(16, 12),
+                        saldoGesamt = Duration.ofMinutes(1105),
+                        uhrzeit = LocalTime.of(13, 42),
+                        buchungen = listOf(
+                            BuchungZeile("1", BuchungsTyp.ARBEIT, LocalTime.of(7, 35), LocalTime.of(11, 50), Duration.ofMinutes(255), laeuft = false),
+                            BuchungZeile("2", BuchungsTyp.PAUSE, LocalTime.of(11, 50), LocalTime.of(12, 20), Duration.ofMinutes(30), laeuft = false),
+                            BuchungZeile("3", BuchungsTyp.ARBEIT, LocalTime.of(12, 20), null, Duration.ofMinutes(82), laeuft = true),
+                        ),
+                    ),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                    onSaldo = { zumSaldo = true },
+                )
+            }
+        }
+        compose.onNodeWithText("Saldo +18:25").assertIsDisplayed()
+        compose.onNodeWithTag("saldo_chip").performClick()
+        assertTrue(zumSaldo)
+        compose.onNodeWithTag("fortschritt").assertExists()
+        compose.onNodeWithTag("heute_liste").performScrollToNode(hasTestTag("zeitleiste"))
+        compose.onNodeWithTag("zeitleiste").assertExists()
+        compose.onNodeWithText("07:35").assertExists()
+        compose.onNodeWithText("Soll 16:12").assertExists()
+    }
+
+    @Test
+    fun `Heute ohne Gesamtsaldo und ohne Buchungen zeigt weder Chip noch Zeitleiste`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                HeuteScreen(
+                    state = HeuteUiState(laden = false, datum = LocalDate.of(2026, 11, 25), soll = Duration.ofHours(8)),
+                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("saldo_chip").assertDoesNotExist()
+        compose.onNodeWithTag("zeitleiste").assertDoesNotExist()
+    }
+
+    @Test
     fun `Abgeschlossene Buchung laesst sich ueber die Bedienhilfe loeschen`() {
         var geloescht: String? = null
         compose.setContent {
@@ -251,6 +304,7 @@ class ScreenTests {
                 )
             }
         }
+        compose.onNodeWithTag("heute_liste").performScrollToNode(hasText("08:00 – 08:00"))
         val aktionen = compose.onNodeWithText("08:00 – 08:00").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnIdle { aktionen.single { it.label == "Buchung löschen" }.action() }
         assertTrue(geloescht == "b1")

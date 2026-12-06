@@ -70,6 +70,10 @@ data class HeuteUiState(
     val maxTagesarbeitszeit: Duration = Duration.ofHours(10),
     /** Offene Buchungen von Vortagen („Ausstempeln vergessen?“) – Beginntage. Sperren das Stempeln. */
     val vergesseneTage: List<LocalDate> = emptyList(),
+    /** Gesamtsaldo des Zeitkontos inklusive des laufenden Tages; `null` blendet den Saldo-Chip aus. */
+    val saldoGesamt: Duration? = null,
+    /** Aktuelle Uhrzeit für die Zeitleiste; `null` = Ende der laufenden Buchung. */
+    val uhrzeit: LocalTime? = null,
 ) {
     val stempelnMoeglich: Boolean get() = vergesseneTage.isEmpty()
     val kommenMoeglich: Boolean get() = stempelnMoeglich && status == StempelStatus.NICHT_ANWESEND
@@ -150,6 +154,8 @@ class HeuteViewModel @Inject constructor(
             warnungen = tag.warnungen,
             maxTagesarbeitszeit = daten.einstellungen.maxTagesarbeitszeit,
             vergesseneTage = stand.vergesseneTage,
+            saldoGesamt = konto.saldoJetzt(jetzt, zone).saldo,
+            uhrzeit = jetzt.atZone(zone).toLocalTime(),
         )
     }
 

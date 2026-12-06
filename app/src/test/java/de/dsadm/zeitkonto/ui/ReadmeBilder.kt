@@ -85,6 +85,8 @@ open class ReadmeBilder {
         status = StempelStatus.ARBEITET,
         seit = LocalTime.of(12, 20),
         gehenUm = LocalTime.of(16, 12),
+        saldoGesamt = Duration.ofMinutes(1105),
+        uhrzeit = LocalTime.of(13, 42),
         buchungen = listOf(
             BuchungZeile("1", BuchungsTyp.ARBEIT, LocalTime.of(7, 35), LocalTime.of(11, 50), Duration.ofMinutes(255), laeuft = false),
             BuchungZeile("2", BuchungsTyp.PAUSE, LocalTime.of(11, 50), LocalTime.of(12, 20), Duration.ofMinutes(30), laeuft = false),

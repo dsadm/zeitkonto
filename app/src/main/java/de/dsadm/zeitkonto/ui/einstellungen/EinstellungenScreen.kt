@@ -82,6 +82,7 @@ import de.dsadm.zeitkonto.ui.common.Gruppe
 import de.dsadm.zeitkonto.ui.common.Schalter
 import de.dsadm.zeitkonto.ui.common.SchalterZeile
 import de.dsadm.zeitkonto.ui.common.Fusszeile
+import de.dsadm.zeitkonto.ui.common.VollbildDialog
 import de.dsadm.zeitkonto.data.backup.SicherungKonfig
 import de.dsadm.zeitkonto.data.backup.ZielTyp
 import de.dsadm.zeitkonto.ui.common.Trenner
@@ -606,51 +607,49 @@ private fun PausenstufenDialog(e: Einstellungen, aktionen: EinstellungenAktionen
     var ab2 by rememberSaveable { mutableStateOf(Formatierung.dauerEingabe(stufen[1].abMehrAls)) }
     var p2 by rememberSaveable { mutableStateOf(stufen[1].mindestpause.toMinutes().toString()) }
     var fehler by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = schliessen,
-        title = { Text(stringResource(R.string.einst_pausenstufen)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.einst_pausenstufen_hinweis), style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Feld(ab1, R.string.einst_stufe_ab, Modifier.weight(1f)) { ab1 = it; fehler = false }
-                    Feld(p1, R.string.einst_stufe_minuten, Modifier.weight(1f), KeyboardType.Number) { p1 = it; fehler = false }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Feld(ab2, R.string.einst_stufe_ab, Modifier.weight(1f)) { ab2 = it; fehler = false }
-                    Feld(p2, R.string.einst_stufe_minuten, Modifier.weight(1f), KeyboardType.Number) { p2 = it; fehler = false }
-                }
-                if (fehler) Text(stringResource(R.string.fehler_pausenstufen), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { if (aktionen.setzePausenstufen(ab1, p1, ab2, p2)) schliessen() else fehler = true }) {
-                Text(stringResource(R.string.speichern))
-            }
-        },
-        dismissButton = { TextButton(onClick = schliessen) { Text(stringResource(R.string.abbrechen)) } },
-    )
+    VollbildDialog(
+        titel = stringResource(R.string.einst_pausenstufen),
+        onSchliessen = schliessen,
+        onSpeichern = { if (aktionen.setzePausenstufen(ab1, p1, ab2, p2)) schliessen() else fehler = true },
+        speichernTag = "pausenstufen_speichern",
+    ) {
+        Text(
+            stringResource(R.string.einst_pausenstufen_hinweis),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Feld(ab1, R.string.einst_stufe_ab, Modifier.weight(1f)) { ab1 = it; fehler = false }
+            Feld(p1, R.string.einst_stufe_minuten, Modifier.weight(1f), KeyboardType.Number) { p1 = it; fehler = false }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Feld(ab2, R.string.einst_stufe_ab, Modifier.weight(1f)) { ab2 = it; fehler = false }
+            Feld(p2, R.string.einst_stufe_minuten, Modifier.weight(1f), KeyboardType.Number) { p2 = it; fehler = false }
+        }
+        if (fehler) Text(stringResource(R.string.fehler_pausenstufen), color = MaterialTheme.colorScheme.error)
+    }
 }
 
 @Composable
 private fun ModellDialog(f: ModellFormular, aktionen: EinstellungenAktionen) {
     var datumWahl by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = aktionen::modellFormularSchliessen,
-        title = { Text(stringResource(R.string.einst_modell_neu)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { datumWahl = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.einst_modell_gueltig_ab, Formatierung.datum(f.gueltigAb)))
-                }
-                Text(stringResource(R.string.einst_modell_hinweis), style = MaterialTheme.typography.bodySmall)
-                ModellEingabeFelder(f.eingabe, f.fehler) { neu -> aktionen.modellFormularAendern { it.copy(eingabe = neu) } }
-                if (f.datumBelegt) Text(stringResource(R.string.fehler_modell_datum), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = { TextButton(onClick = aktionen::modellSpeichern) { Text(stringResource(R.string.speichern)) } },
-        dismissButton = { TextButton(onClick = aktionen::modellFormularSchliessen) { Text(stringResource(R.string.abbrechen)) } },
-    )
+    VollbildDialog(
+        titel = stringResource(R.string.einst_modell_neu),
+        onSchliessen = aktionen::modellFormularSchliessen,
+        onSpeichern = aktionen::modellSpeichern,
+        speichernTag = "modell_speichern",
+    ) {
+        OutlinedButton(onClick = { datumWahl = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.einst_modell_gueltig_ab, Formatierung.datum(f.gueltigAb)))
+        }
+        Text(
+            stringResource(R.string.einst_modell_hinweis),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ModellEingabeFelder(f.eingabe, f.fehler) { neu -> aktionen.modellFormularAendern { it.copy(eingabe = neu) } }
+        if (f.datumBelegt) Text(stringResource(R.string.fehler_modell_datum), color = MaterialTheme.colorScheme.error)
+    }
     if (datumWahl) {
         DatumDialog(
             f.gueltigAb,

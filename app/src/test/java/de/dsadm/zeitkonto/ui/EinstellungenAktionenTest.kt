@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import de.dsadm.zeitkonto.ui.anleitung.AnleitungScreen
+import de.dsadm.zeitkonto.ui.common.ModellEingabe
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -141,6 +142,32 @@ class EinstellungenAktionenTest {
 
         aktuell = gesichert.copy(sicherung = gesichert.sicherung.copy(letzterFehler = "Zeitüberschreitung"))
         compose.onNodeWithText("Letzte Sicherung fehlgeschlagen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Pausenregel bearbeitet man im Vollbild-Dialog`() {
+        val aktionen = AufzeichnendeEinstellungen()
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
+        compose.onNodeWithTag("grundeinrichtung").performClick()
+        compose.onNodeWithText("Pausenregel").performClick()
+
+        compose.onNodeWithTag("vollbild_dialog").assertIsDisplayed()
+        compose.onNodeWithTag("pausenstufen_speichern").performClick()
+        compose.onNodeWithTag("vollbild_dialog").assertDoesNotExist()
+        compose.runOnIdle { assertThat(aktionen.aufrufe).contains("pausenstufen") }
+    }
+
+    @Test
+    fun `Neues Modell im Vollbild-Dialog schliessen und speichern`() {
+        val aktionen = AufzeichnendeEinstellungen()
+        val mitFormular = state.copy(modellFormular = ModellFormular(LocalDate.of(2027, 1, 1), ModellEingabe()))
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(mitFormular, aktionen, onErinnerungAn = {}) } } }
+
+        compose.onNodeWithTag("vollbild_dialog").assertIsDisplayed()
+        compose.onNodeWithText("Wochenstunden", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("vollbild_schliessen").performClick()
+        compose.onNodeWithTag("modell_speichern").performClick()
+        compose.runOnIdle { assertThat(aktionen.aufrufe).containsExactly("modellSchliessen", "modellSpeichern").inOrder() }
     }
 
     @Test
