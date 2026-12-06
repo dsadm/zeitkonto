@@ -8,6 +8,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import de.dsadm.zeitkonto.ui.anleitung.AnleitungScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.dsadm.zeitkonto.data.backup.SicherungKonfig
+import de.dsadm.zeitkonto.data.backup.ZielTyp
+import java.time.Instant
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Bundesland
@@ -88,7 +94,7 @@ class EinstellungenAktionenTest {
         compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
 
         compose.onNodeWithTag("grundeinrichtung").performClick()
-        compose.onNodeWithText("Pausen automatisch abziehen").performClick()
+        compose.onNodeWithText("Automatischer Abzug").performClick()
         compose.onNodeWithTag("neues_modell").performClick()
         compose.runOnIdle {
             assertThat(aktionen.aufrufe).containsExactly("pausenautomatik false", "neuesModell").inOrder()
@@ -105,6 +111,36 @@ class EinstellungenAktionenTest {
         compose.onNodeWithText("Entwickelt von dsadm").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("zur_anleitung").performScrollTo().performClick()
         compose.runOnIdle { assertThat(anleitung).isEqualTo(1) }
+    }
+
+    @Test
+    fun `Untertitel zeigen den Zustand, Erinnerungszeile oeffnet die Uhrzeit`() {
+        val aktionen = AufzeichnendeEinstellungen()
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
+
+        // ohne Sicherungsziel steht der Hinweis darauf, Export hat keinen Untertitel
+        compose.onNodeWithText("Kein Sicherungsziel eingerichtet").assertIsDisplayed()
+        compose.onNodeWithText("Homeoffice", substring = true).assertDoesNotExist()
+        // Schalter aus → „Aus“ statt Beschreibung; Erklärung im Footer
+        compose.onNodeWithText("Ausstempel-Erinnerung").assertIsDisplayed()
+        compose.onNodeWithText("stempeln Widget und Kachel weiter", substring = true).assertIsDisplayed()
+        // links tippen öffnet die Uhrzeit, ohne den Schalter umzulegen
+        compose.onNodeWithTag("erinnerung").performClick()
+        compose.onNodeWithText("Uhrzeit der Erinnerung").assertIsDisplayed()
+        compose.runOnIdle { assertThat(aktionen.aufrufe).isEmpty() }
+    }
+
+    @Test
+    fun `Sicherung zeigt Ziel und letzte Sicherung, Fehler hat Vorrang`() {
+        val gesichert = state.copy(
+            sicherung = SicherungKonfig(zielTyp = ZielTyp.WEBDAV, webdavUrl = "https://dav.example", letzteSicherung = Instant.parse("2026-12-01T08:00:00Z")),
+        )
+        var aktuell by mutableStateOf(gesichert)
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(aktuell, AufzeichnendeEinstellungen(), onErinnerungAn = {}) } } }
+        compose.onNodeWithText("WebDAV · zuletzt 01.12.2026", substring = true).assertIsDisplayed()
+
+        aktuell = gesichert.copy(sicherung = gesichert.sicherung.copy(letzterFehler = "Zeitüberschreitung"))
+        compose.onNodeWithText("Letzte Sicherung fehlgeschlagen").assertIsDisplayed()
     }
 
     @Test

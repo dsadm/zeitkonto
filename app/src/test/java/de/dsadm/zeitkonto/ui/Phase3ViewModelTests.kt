@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.BERLIN
@@ -360,7 +361,7 @@ class TagViewModelTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class EinstellungenViewModelTest : ViewModelTestBasis() {
-    private fun vm() = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+    private fun vm() = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
 
     @Test
     fun `Werte werden validiert und gespeichert`() {

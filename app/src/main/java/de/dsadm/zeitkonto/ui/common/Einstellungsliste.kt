@@ -3,6 +3,8 @@ package de.dsadm.zeitkonto.ui.common
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,8 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +63,7 @@ fun Zeile(
     weiter: Boolean = false,
     akzent: Boolean = false,
     eingerueckt: Boolean = false,
+    wertFarbe: Color = Color.Unspecified,
     rechts: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -67,7 +72,7 @@ fun Zeile(
         modifier = modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = leitIcon(icon, eingerueckt, if (akzent) farbe else null),
-        supportingContent = wert?.let { { Text(it) } },
+        supportingContent = wert?.let { { Text(it, color = wertFarbe) } },
         trailingContent = rechts ?: if (weiter) {
             { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else null,
@@ -82,14 +87,66 @@ fun Schalter(
     icon: ImageVector? = null,
     eingerueckt: Boolean = false,
     onAendern: (Boolean) -> Unit,
+) = Schalter(titel, hinweis?.let { stringResource(it) }, wert, icon, eingerueckt, onAendern)
+
+/** Schalter mit frei gesetztem Untertitel – meist der aktuelle Zustand („Aus“, „Täglich um 18:00“). */
+@Composable
+fun Schalter(
+    titel: Int,
+    zustand: String?,
+    wert: Boolean,
+    icon: ImageVector? = null,
+    eingerueckt: Boolean = false,
+    onAendern: (Boolean) -> Unit,
 ) {
     ListItem(
         modifier = Modifier.clickable { onAendern(!wert) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = leitIcon(icon, eingerueckt, null),
-        supportingContent = hinweis?.let { { Text(stringResource(it)) } },
+        supportingContent = zustand?.let { { Text(it) } },
         trailingContent = { Switch(wert, onCheckedChange = onAendern) },
     ) { Text(stringResource(titel)) }
+}
+
+/**
+ * Zeile mit zwei Tippzielen: links (Titel, Zustand) öffnet die Details, rechts schaltet
+ * der Schalter – getrennt durch eine senkrechte Linie.
+ */
+@Suppress("ModifierParameter")
+@Composable
+fun SchalterZeile(
+    titel: Int,
+    zustand: String,
+    wert: Boolean,
+    icon: ImageVector? = null,
+    modifier: Modifier = Modifier,
+    onAendern: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        modifier = modifier.clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = leitIcon(icon, false, null),
+        supportingContent = { Text(zustand) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                VerticalDivider(Modifier.height(32.dp).padding(end = 16.dp), color = LocalZusatzFarben.current.flaecheRand)
+                Switch(wert, onCheckedChange = onAendern)
+            }
+        },
+    ) { Text(stringResource(titel)) }
+}
+
+/** Erklärender Text am Ende einer Gruppe, mit Linie darüber. */
+@Composable
+fun Fusszeile(text: String) {
+    HorizontalDivider(Modifier.padding(top = 4.dp), color = LocalZusatzFarben.current.flaecheRand)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+    )
 }
 
 fun leitIcon(icon: ImageVector?, eingerueckt: Boolean, farbe: Color?): (@Composable () -> Unit)? = when {

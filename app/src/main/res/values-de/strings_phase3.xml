@@ -59,7 +59,7 @@
     <string name="einst_modell_neu">Neues Arbeitszeitmodell</string>
     <string name="einst_modell_gueltig_ab">Gültig ab %1$s</string>
     <string name="einst_modell_hinweis">Ein neues Modell gilt ab dem gewählten Datum. Frühere Tage werden weiter mit dem alten Modell berechnet.</string>
-    <string name="einst_pausenautomatik">Pausen automatisch abziehen</string>
+    <string name="einst_pausenautomatik">Automatischer Abzug</string>
     <string name="einst_pausenautomatik_hinweis">Nach ArbZG, wenn zu wenig Pause gestempelt ist</string>
     <string name="einst_pausenstufen">Pausenregel</string>
     <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Default: 6:00 / 30, 9:00 / 45).</string>
@@ -74,7 +74,7 @@
     <string name="einst_augsburg_hinweis">Nur im Stadtgebiet Augsburg</string>
     <string name="einst_fronleichnam">Fronleichnam</string>
     <string name="einst_fronleichnam_hinweis">Nur in einzelnen Gemeinden</string>
-    <string name="einst_obergrenze">Obergrenze Zeitkonto</string>
+    <string name="einst_obergrenze">Obergrenze</string>
     <string name="einst_obergrenze_hinweis">Nur Warnung, keine Kappung. Leer lassen = aus.</string>
     <string name="einst_aus">Aus</string>
     <string name="einst_eintritt">Eintrittsdatum</string>
@@ -88,13 +88,10 @@
     <string name="einst_jahr_anspruch">Anspruch %1$d</string>
     <string name="einst_jahr_uebertrag">Übertrag in %1$d</string>
     <string name="einst_jahr_genommen">Bereits genommen %1$d</string>
-    <string name="einst_erinnerung">„Ausstempeln vergessen?“</string>
-    <string name="einst_erinnerung_hinweis">Abends, wenn du noch eingestempelt bist</string>
+    <string name="einst_erinnerung">Ausstempel-Erinnerung</string>
     <string name="einst_erinnerung_uhrzeit">Uhrzeit der Erinnerung</string>
     <string name="einst_sicherung">Sicherung und Wiederherstellung</string>
-    <string name="einst_sicherung_hinweis">Ordner oder WebDAV, automatisch, verschlüsselt</string>
     <string name="einst_export">Export</string>
-    <string name="einst_export_hinweis">Homeoffice-Tage (CSV/PDF), Arbeitszeiten (CSV)</string>
 
     <!-- Über -->
     <string name="ueber_version">Zeitkonto %1$s</string>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Reminder "No time recorded today" -->
-    <string name="einst_eintrag_erinnerung">Remind me of missing entries</string>
-    <string name="einst_eintrag_erinnerung_hinweis">Workday without an entry, 2 h after your usual end of work</string>
+    <string name="einst_eintrag_erinnerung">Missing entry</string>
+    <string name="einst_eintrag_erinnerung_hinweis">2 h after your usual end of work</string>
     <string name="benachrichtigung_eintrag_titel">No time recorded today</string>
     <string name="benachrichtigung_eintrag_text">Neither working time nor an absence has been entered for today.</string>
 </resources>

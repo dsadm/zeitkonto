@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Erinnerung „Heute noch keine Zeit erfasst“ -->
-    <string name="einst_eintrag_erinnerung">An fehlenden Eintrag erinnern</string>
-    <string name="einst_eintrag_erinnerung_hinweis">Arbeitstag ohne Eintrag, 2 Std. nach üblichem Arbeitsende</string>
+    <string name="einst_eintrag_erinnerung">Fehlender Eintrag</string>
+    <string name="einst_eintrag_erinnerung_hinweis">2 Std. nach üblichem Arbeitsende</string>
     <string name="benachrichtigung_eintrag_titel">Heute noch keine Zeit erfasst</string>
     <string name="benachrichtigung_eintrag_text">Für heute ist weder Arbeitszeit noch eine Abwesenheit eingetragen.</string>
 </resources>

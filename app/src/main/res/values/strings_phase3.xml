@@ -59,7 +59,7 @@
     <string name="einst_modell_neu">New work schedule</string>
     <string name="einst_modell_gueltig_ab">Valid from %1$s</string>
     <string name="einst_modell_hinweis">A new schedule applies from the chosen date. Earlier days are still calculated with the old schedule.</string>
-    <string name="einst_pausenautomatik">Deduct breaks automatically</string>
+    <string name="einst_pausenautomatik">Automatic deduction</string>
     <string name="einst_pausenautomatik_hinweis">According to the German Working Hours Act (ArbZG) if too little break was clocked</string>
     <string name="einst_pausenstufen">Break rule</string>
     <string name="einst_pausenstufen_hinweis">With more than … hours of work at least … minutes of break (default: 6:00 / 30, 9:00 / 45).</string>
@@ -74,7 +74,7 @@
     <string name="einst_augsburg_hinweis">Only within the city of Augsburg</string>
     <string name="einst_fronleichnam">Corpus Christi</string>
     <string name="einst_fronleichnam_hinweis">Only in some municipalities</string>
-    <string name="einst_obergrenze">Time account limit</string>
+    <string name="einst_obergrenze">Limit</string>
     <string name="einst_obergrenze_hinweis">Warning only, no capping. Leave empty = off.</string>
     <string name="einst_aus">Off</string>
     <string name="einst_eintritt">Joining date</string>
@@ -88,13 +88,10 @@
     <string name="einst_jahr_anspruch">Entitlement %1$d</string>
     <string name="einst_jahr_uebertrag">Carry-over into %1$d</string>
     <string name="einst_jahr_genommen">Already taken %1$d</string>
-    <string name="einst_erinnerung">“Forgot to clock out?”</string>
-    <string name="einst_erinnerung_hinweis">In the evening, if you are still clocked in</string>
+    <string name="einst_erinnerung">Clock-out reminder</string>
     <string name="einst_erinnerung_uhrzeit">Reminder time</string>
     <string name="einst_sicherung">Backup and restore</string>
-    <string name="einst_sicherung_hinweis">Folder or WebDAV, automatic, encrypted</string>
     <string name="einst_export">Export</string>
-    <string name="einst_export_hinweis">Home office days (CSV/PDF), working hours (CSV)</string>
 
     <!-- About -->
     <string name="ueber_version">Zeitkonto %1$s</string>

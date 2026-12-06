@@ -83,7 +83,7 @@
     <string name="profil_tippen">Tap a value to change it.</string>
     <string name="profil_neues_modell">New model</string>
     <string name="grundeinrichtung_titel">Basic setup</string>
-    <string name="grundeinrichtung_hinweis">Rarely needed: work schedules, break rule, limit, start date, vacation account, special days</string>
+    <string name="grundeinrichtung_hinweis">Work schedules, break rule, limit, start date, vacation account, special days</string>
     <string name="aufgeklappt">expanded</string>
     <string name="zugeklappt">collapsed</string>
 </resources>

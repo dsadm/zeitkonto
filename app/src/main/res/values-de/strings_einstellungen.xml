@@ -3,7 +3,7 @@
     <!-- Einstellungen: überarbeitete Gliederung -->
     <string name="einst_abschnitt_daten">Daten</string>
     <string name="einst_abschnitt_pausen">Pausen und Höchstarbeitszeit</string>
-    <string name="einst_abschnitt_benachrichtigung">Erinnerung und Schutz</string>
+    <string name="einst_abschnitt_benachrichtigung">Allgemein</string>
 
     <string name="einst_modell_status_aktuell">Aktuell · seit %1$s</string>
     <string name="einst_modell_status_geplant">Geplant · ab %1$s</string>
@@ -17,7 +17,7 @@
 
     <string name="einst_pausenstufe_kurz">über %1$s → %2$d min</string>
     <string name="einst_obergrenze_wert">Warnung ab %1$s Std.</string>
-    <string name="einst_eintritt_leer">Nicht gesetzt – nur bei Eintritt im laufenden Jahr nötig</string>
+    <string name="einst_eintritt_leer">Nicht gesetzt</string>
     <string name="einst_tag_eins">1 Tag</string>
     <string name="einst_tage">%1$s Tage</string>
     <string name="einst_wert_automatisch">%1$s · automatisch</string>
@@ -26,7 +26,13 @@
     <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), hier eintragen.</string>
     <string name="einst_genommen_wert">%1$s vor dem Stichtag</string>
     <string name="einst_erinnerung_um">Täglich um %1$s</string>
-    <string name="einst_app_sperre_kurz">Fingerabdruck oder PIN. Widget und Kachel stempeln weiter.</string>
-    <string name="einst_abschnitt_sprache">Sprache</string>
-    <string name="einst_sprache">Sprache der App</string>
+    <string name="einst_app_sperre_kurz">Fingerabdruck oder PIN</string>
+    <string name="einst_sprache">Sprache</string>
+    <string name="einst_allgemein_fuss">Die Ausstempel-Erinnerung kommt nur, wenn du abends noch eingestempelt bist. Mit App-Sperre stempeln Widget und Kachel weiter.</string>
+    <string name="einst_urlaub_fuss">Das Eintrittsdatum brauchst du nur, wenn du im laufenden Jahr angefangen hast.</string>
+    <string name="einst_sicherung_status">%1$s · zuletzt %2$s</string>
+    <string name="einst_sicherung_status_keine">%1$s · noch keine Sicherung</string>
+    <string name="einst_sicherung_fehler">Letzte Sicherung fehlgeschlagen</string>
+    <string name="einst_ziel_ordner">Ordner</string>
+    <string name="einst_ziel_webdav">WebDAV</string>
 </resources>

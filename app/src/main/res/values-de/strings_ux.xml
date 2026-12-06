@@ -83,7 +83,7 @@
     <string name="profil_tippen">Tippe auf einen Wert, um ihn zu ändern.</string>
     <string name="profil_neues_modell">Neues Modell</string>
     <string name="grundeinrichtung_titel">Grundeinrichtung</string>
-    <string name="grundeinrichtung_hinweis">Selten nötig: Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Urlaubskonto, Sondertage</string>
+    <string name="grundeinrichtung_hinweis">Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Urlaubskonto, Sondertage</string>
     <string name="aufgeklappt">aufgeklappt</string>
     <string name="zugeklappt">zugeklappt</string>
 </resources>

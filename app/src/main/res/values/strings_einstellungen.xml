@@ -3,7 +3,7 @@
     <!-- Settings: revised structure -->
     <string name="einst_abschnitt_daten">Data</string>
     <string name="einst_abschnitt_pausen">Breaks and maximum working time</string>
-    <string name="einst_abschnitt_benachrichtigung">Reminders and protection</string>
+    <string name="einst_abschnitt_benachrichtigung">General</string>
 
     <string name="einst_modell_status_aktuell">Current · since %1$s</string>
     <string name="einst_modell_status_geplant">Planned · from %1$s</string>
@@ -17,7 +17,7 @@
 
     <string name="einst_pausenstufe_kurz">over %1$s → %2$d min</string>
     <string name="einst_obergrenze_wert">Warning from %1$s h</string>
-    <string name="einst_eintritt_leer">Not set – only needed if you joined during the current year</string>
+    <string name="einst_eintritt_leer">Not set</string>
     <string name="einst_tag_eins">1 day</string>
     <string name="einst_tage">%1$s days</string>
     <string name="einst_wert_automatisch">%1$s · automatic</string>
@@ -26,7 +26,13 @@
     <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), enter it here.</string>
     <string name="einst_genommen_wert">%1$s before the start date</string>
     <string name="einst_erinnerung_um">Daily at %1$s</string>
-    <string name="einst_app_sperre_kurz">Fingerprint or PIN. Widget and tile keep clocking.</string>
-    <string name="einst_abschnitt_sprache">Language</string>
-    <string name="einst_sprache">App language</string>
+    <string name="einst_app_sperre_kurz">Fingerprint or PIN</string>
+    <string name="einst_sprache">Language</string>
+    <string name="einst_allgemein_fuss">The clock-out reminder only appears in the evening if you are still clocked in. With the app lock on, the widget and tile keep clocking.</string>
+    <string name="einst_urlaub_fuss">You only need the start date if you joined during the current year.</string>
+    <string name="einst_sicherung_status">%1$s · last %2$s</string>
+    <string name="einst_sicherung_status_keine">%1$s · no backup yet</string>
+    <string name="einst_sicherung_fehler">Last backup failed</string>
+    <string name="einst_ziel_ordner">Folder</string>
+    <string name="einst_ziel_webdav">WebDAV</string>
 </resources>

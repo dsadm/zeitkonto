@@ -80,6 +80,10 @@ import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Gruppe
 import de.dsadm.zeitkonto.ui.common.Schalter
+import de.dsadm.zeitkonto.ui.common.SchalterZeile
+import de.dsadm.zeitkonto.ui.common.Fusszeile
+import de.dsadm.zeitkonto.data.backup.SicherungKonfig
+import de.dsadm.zeitkonto.data.backup.ZielTyp
 import de.dsadm.zeitkonto.ui.common.Trenner
 import de.dsadm.zeitkonto.ui.common.Zeile
 import de.dsadm.zeitkonto.ui.common.Abschnitt
@@ -186,35 +190,40 @@ fun EinstellungenScreen(
         ProfilKarte(e, state, onDialog = { dialog = it }, onNeuesModell = aktionen::neuesModell)
 
         Gruppe(R.string.einst_abschnitt_daten) {
+            val (sicherungStand, sicherungFehler) = sicherungZustand(state.sicherung)
             Zeile(
-                stringResource(R.string.einst_sicherung), stringResource(R.string.einst_sicherung_hinweis), Icons.Outlined.Backup,
-                Modifier.testTag("zur_sicherung"), weiter = true, onClick = onSicherung,
+                stringResource(R.string.einst_sicherung), sicherungStand, Icons.Outlined.Backup,
+                Modifier.testTag("zur_sicherung"), weiter = true,
+                wertFarbe = if (sicherungFehler) MaterialTheme.colorScheme.error else Color.Unspecified,
+                onClick = onSicherung,
             )
             Trenner()
             Zeile(
-                stringResource(R.string.einst_export), stringResource(R.string.einst_export_hinweis), Icons.Outlined.Description,
-                Modifier.testTag("zum_export"), weiter = true, onClick = onExport,
+                stringResource(R.string.einst_export), icon = Icons.Outlined.Description,
+                modifier = Modifier.testTag("zum_export"), weiter = true, onClick = onExport,
             )
         }
 
         Gruppe(R.string.einst_abschnitt_benachrichtigung) {
-            Schalter(R.string.einst_erinnerung, R.string.einst_erinnerung_hinweis, state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive) { an ->
-                if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false)
-            }
-            if (state.app.erinnerungAktiv) {
-                Zeile(
-                    stringResource(R.string.einst_erinnerung_uhrzeit),
-                    stringResource(R.string.einst_erinnerung_um, Formatierung.uhrzeit(state.app.erinnerungUhrzeit)),
-                    eingerueckt = true,
-                ) { dialog = Dialog.ERINNERUNG_UHRZEIT }
-            }
+            val aus = stringResource(R.string.einst_aus)
+            SchalterZeile(
+                R.string.einst_erinnerung,
+                if (state.app.erinnerungAktiv) stringResource(R.string.einst_erinnerung_um, Formatierung.uhrzeit(state.app.erinnerungUhrzeit)) else aus,
+                state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive, Modifier.testTag("erinnerung"),
+                onAendern = { an -> if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false) },
+            ) { dialog = Dialog.ERINNERUNG_UHRZEIT }
             Trenner()
             Schalter(
-                R.string.einst_eintrag_erinnerung, R.string.einst_eintrag_erinnerung_hinweis,
+                R.string.einst_eintrag_erinnerung,
+                if (state.app.eintragErinnerungAktiv) stringResource(R.string.einst_eintrag_erinnerung_hinweis) else aus,
                 state.app.eintragErinnerungAktiv, Icons.Outlined.EventBusy,
             ) { an -> if (an) onEintragErinnerungAn() else aktionen.setzeEintragErinnerungAktiv(false) }
             Trenner()
-            Schalter(R.string.einst_app_sperre, R.string.einst_app_sperre_kurz, state.app.appSperre, Icons.Outlined.Fingerprint, onAendern = onAppSperre)
+            Schalter(
+                R.string.einst_app_sperre,
+                if (state.app.appSperre) stringResource(R.string.einst_app_sperre_kurz) else aus,
+                state.app.appSperre, Icons.Outlined.Fingerprint, onAendern = onAppSperre,
+            )
             if (sperreNichtVerfuegbar && !state.app.appSperre) {
                 Text(
                     stringResource(R.string.einst_app_sperre_fehlt),
@@ -223,12 +232,10 @@ fun EinstellungenScreen(
                     modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
                 )
             }
-        }
-
-        // Eigene App-Sprache gibt es ab Android 13; die Auswahl übernimmt die Systemseite.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val context = LocalContext.current
-            Gruppe(R.string.einst_abschnitt_sprache) {
+            // Eigene App-Sprache gibt es ab Android 13; die Auswahl übernimmt die Systemseite.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val context = LocalContext.current
+                Trenner()
                 Zeile(
                     stringResource(R.string.einst_sprache),
                     Formatierung.locale.let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.titlecase(it) } },
@@ -237,6 +244,7 @@ fun EinstellungenScreen(
                     context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 }
             }
+            Fusszeile(stringResource(R.string.einst_allgemein_fuss))
         }
 
         var grundOffen by rememberSaveable { mutableStateOf(false) }
@@ -298,6 +306,7 @@ fun EinstellungenScreen(
                     pluralStringResource(R.plurals.einst_vorlauf_wert, e.verfallHinweisVorlaufTage, e.verfallHinweisVorlaufTage),
                     Icons.Outlined.Notifications,
                 ) { dialog = Dialog.VORLAUF }
+                Fusszeile(stringResource(R.string.einst_urlaub_fuss))
             }
             JahresWerte(state, aktionen, onBearbeiten = { dialog = it })
 
@@ -334,6 +343,20 @@ fun EinstellungenScreen(
         }
     }
     EinstellungenDialog(dialog, e, state, aktionen) { dialog = null }
+}
+
+/**
+ * Stand der Sicherung als Untertitel: Ziel und letzte Sicherung, ohne Ziel der Hinweis darauf.
+ * Das zweite Feld sagt, ob der Text als Fehler gefärbt wird.
+ */
+@Composable
+private fun sicherungZustand(k: SicherungKonfig): Pair<String, Boolean> {
+    if (!k.zielKonfiguriert) return stringResource(R.string.sich_kein_ziel) to true
+    if (k.letzterFehler != null) return stringResource(R.string.einst_sicherung_fehler) to true
+    val ziel = stringResource(if (k.zielTyp == ZielTyp.ORDNER) R.string.einst_ziel_ordner else R.string.einst_ziel_webdav)
+    val text = k.letzteSicherung?.let { stringResource(R.string.einst_sicherung_status, ziel, Formatierung.zeitpunkt(it)) }
+        ?: stringResource(R.string.einst_sicherung_status_keine, ziel)
+    return text to false
 }
 
 /** Ein Arbeitszeitmodell: Wochenstunden als Titel, Verteilung darunter, Gültigkeit als Zeile darüber. */

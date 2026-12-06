@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,7 +40,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
             DayOfWeek.entries.filter { it <= DayOfWeek.THURSDAY }.associateWith { Duration.ofMinutes(510) } +
                 (DayOfWeek.FRIDAY to Duration.ofHours(4))
         blockierend { konfig.speichereModell(Arbeitszeitmodell("teilzeit", LocalDate.of(2027, 1, 1), stunden)) }
-        val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { it.modelle.size == 2 }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -63,7 +64,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
 
     @Test
     fun `Profilsatz zeigt Werte und oeffnet beim Tippen den passenden Dialog`() {
-        val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -80,7 +81,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
 
     @Test
     fun `Pausenregel nur bei aktiver Automatik, Urlaubswerte mit Einheit`() {
-        val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -89,7 +90,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
         compose.onNodeWithTag("grundeinrichtung").performClick()
         compose.onNodeWithText("30 Tage · automatisch").assertIsDisplayed()
         compose.onNodeWithText("Pausenregel").assertIsDisplayed()
-        compose.onNodeWithText("Pausen automatisch abziehen").performClick()
+        compose.onNodeWithText("Automatischer Abzug").performClick()
         vm.uiState.warteAuf { it.einstellungen?.pausenRegel?.aktiv == false }
         compose.waitForIdle()
         compose.onNodeWithText("Pausenregel").assertDoesNotExist()

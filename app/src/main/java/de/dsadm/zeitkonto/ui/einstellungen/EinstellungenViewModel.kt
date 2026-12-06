@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.einstellungen
 
+import de.dsadm.zeitkonto.data.backup.SicherungKonfig
+import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -60,6 +62,8 @@ data class EinstellungenUiState(
     /** Berechnete Werte des gewählten Jahres (Anzeige „berechnet: …“). */
     val urlaub: UrlaubsKonto? = null,
     val modellFormular: ModellFormular? = null,
+    /** Stand der Sicherung für die Zusammenfassung in der Liste. */
+    val sicherung: SicherungKonfig = SicherungKonfig(),
 )
 
 @HiltViewModel
@@ -67,6 +71,7 @@ class EinstellungenViewModel @Inject constructor(
     kontoRepository: KontoRepository,
     private val konfiguration: KonfigurationRepository,
     private val prefs: AppPreferences,
+    sicherungPrefs: SicherungPreferences,
     private val zeit: Zeitgeber,
     private val ids: IdGenerator,
 ) : ViewModel(), EinstellungenAktionen {
@@ -79,7 +84,8 @@ class EinstellungenViewModel @Inject constructor(
         prefs.einstellungen,
         jahr,
         modellFormular,
-    ) { konto, app, j, formular ->
+        sicherungPrefs.konfig,
+    ) { konto, app, j, formular, sicherung ->
         val heute = zeit.heute()
         val daten = konto.daten
         val aktuell = konto.sollRechner.modellAm(heute)
@@ -92,6 +98,7 @@ class EinstellungenViewModel @Inject constructor(
             jahreskonfig = daten.jahreskonfigs.firstOrNull { it.jahr == j },
             urlaub = konto.urlaub(j, heute),
             modellFormular = formular,
+            sicherung = sicherung,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EinstellungenUiState())
 

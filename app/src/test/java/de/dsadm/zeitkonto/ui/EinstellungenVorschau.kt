@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +34,7 @@ class EinstellungenVorschau : ViewModelTestBasis() {
 
     private fun bild(name: String, dunkel: Boolean) {
         assumeTrue(ziel != null)
-        val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         val state = vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
             ZeitkontoTheme(dunkel = dunkel) {
