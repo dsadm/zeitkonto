@@ -70,4 +70,20 @@
     <string name="sperre_displaysperre_einrichten">Set up screen lock</string>
     <string name="sperre_ausschalten">Turn off app lock</string>
     <string name="meldung_rueckgaengig_nicht_moeglich">Undo is no longer possible – the times have changed in the meantime or the entry is too old. Please correct them in the day view.</string>
+    <!-- Settings: work profile as a sentence + basic setup -->
+    <string name="profil_titel">Your work profile</string>
+    <string name="profil_arbeit">You work %1$s a week, %2$s, in %3$s.</string>
+    <string name="profil_arbeit_ohne_modell">You work in %1$s.</string>
+    <string name="profil_pausen_an">I deduct missing breaks %1$s. From %2$s a day I warn you.</string>
+    <string name="profil_pausen_an_wert">per the Working Hours Act</string>
+    <string name="profil_pausen_aus">I don\'t deduct missing breaks. From %1$s a day I warn you.</string>
+    <string name="profil_urlaub">You have %1$s of vacation a year. Leftover vacation expires on %2$s.</string>
+    <string name="profil_konto">Your time account counts from %1$s with a starting balance of %2$s.</string>
+    <string name="profil_stunden">%1$s h</string>
+    <string name="profil_tippen">Tap a value to change it.</string>
+    <string name="profil_neues_modell">New model</string>
+    <string name="grundeinrichtung_titel">Basic setup</string>
+    <string name="grundeinrichtung_hinweis">Rarely needed: work schedules, break rule, limit, start date, vacation account, special days</string>
+    <string name="aufgeklappt">expanded</string>
+    <string name="zugeklappt">collapsed</string>
 </resources>

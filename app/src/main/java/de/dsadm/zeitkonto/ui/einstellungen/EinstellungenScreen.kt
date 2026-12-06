@@ -24,25 +24,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.BeachAccess
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,7 +100,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
-private enum class Dialog {
+internal enum class Dialog {
     BUNDESLAND, SONDERTAG, PAUSENSTUFEN, MAX_ARBEITSZEIT, STICHTAG, STARTSALDO, OBERGRENZE,
     URLAUBSANSPRUCH, EINTRITT, VERFALL, VORLAUF, JAHR_ANSPRUCH, JAHR_UEBERTRAG, JAHR_GENOMMEN, ERINNERUNG_UHRZEIT,
 }
@@ -145,8 +140,9 @@ fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, 
 }
 
 /**
- * Einstellungen als gruppierte Flächen: oben das, was man öfter braucht (Sicherung, Export),
- * danach die einmalig eingerichteten Regeln in fachlicher Reihenfolge.
+ * Einstellungen auf einer Seite: oben das Arbeitsprofil als Satz (Werte antippbar), dann was man
+ * öfter braucht (Daten, Erinnerung und Schutz, Sprache). Selten Geändertes liegt zugeklappt in der
+ * Grundeinrichtung.
  */
 @Composable
 fun EinstellungenScreen(
@@ -170,6 +166,8 @@ fun EinstellungenScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        ProfilKarte(e, state, onDialog = { dialog = it }, onNeuesModell = aktionen::neuesModell)
+
         Gruppe(R.string.einst_abschnitt_daten) {
             Zeile(
                 stringResource(R.string.einst_sicherung), stringResource(R.string.einst_sicherung_hinweis), Icons.Outlined.Backup,
@@ -180,102 +178,6 @@ fun EinstellungenScreen(
                 stringResource(R.string.einst_export), stringResource(R.string.einst_export_hinweis), Icons.Outlined.Description,
                 Modifier.testTag("zum_export"), weiter = true, onClick = onExport,
             )
-        }
-
-        Gruppe(R.string.einst_abschnitt_arbeitszeit) {
-            state.modelle.forEachIndexed { i, zeile ->
-                ModellZeileAnzeige(
-                    zeile = zeile,
-                    neuere = state.modelle.getOrNull(i - 1),
-                    aktuellAb = state.modelle.firstOrNull { it.aktuell }?.modell?.gueltigAb,
-                    loeschbar = state.modelle.size > 1,
-                    onLoeschen = { loeschenId = zeile.modell.id },
-                )
-                Trenner()
-            }
-            Zeile(
-                stringResource(R.string.einst_modell_neu), icon = Icons.Outlined.Add, akzent = true,
-                modifier = Modifier.testTag("neues_modell"), onClick = aktionen::neuesModell,
-            )
-        }
-
-        Gruppe(R.string.einst_abschnitt_pausen) {
-            Schalter(R.string.einst_pausenautomatik, R.string.einst_pausenautomatik_hinweis, e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = aktionen::setzePausenautomatik)
-            if (e.pausenRegel.aktiv) {
-                Zeile(
-                    stringResource(R.string.einst_pausenstufen),
-                    e.pausenRegel.stufen.sortedBy { it.abMehrAls }.map {
-                        stringResource(R.string.einst_pausenstufe_kurz, Formatierung.dauer(it.abMehrAls), it.mindestpause.toMinutes())
-                    }.joinToString(" · "),
-                    eingerueckt = true,
-                ) { dialog = Dialog.PAUSENSTUFEN }
-            }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einst_max_arbeitszeit),
-                stringResource(R.string.einst_max_wert, Formatierung.dauer(e.maxTagesarbeitszeit)), Icons.Outlined.Timer,
-            ) { dialog = Dialog.MAX_ARBEITSZEIT }
-        }
-
-        Gruppe(R.string.einst_abschnitt_zeitkonto) {
-            Zeile(
-                stringResource(R.string.einst_stichtag), stringResource(R.string.einst_stichtag_wert, Formatierung.datum(e.stichtag)),
-                Icons.Outlined.Event,
-            ) { dialog = Dialog.STICHTAG }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einr_startsaldo), Formatierung.dauer(e.startsaldo, vorzeichen = true), Icons.Outlined.AccountBalance,
-            ) { dialog = Dialog.STARTSALDO }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einst_obergrenze),
-                e.saldoObergrenze?.let { stringResource(R.string.einst_obergrenze_wert, Formatierung.dauer(it)) } ?: stringResource(R.string.einst_aus),
-                Icons.Outlined.Speed,
-            ) { dialog = Dialog.OBERGRENZE }
-        }
-
-        Gruppe(R.string.einst_abschnitt_urlaub) {
-            Zeile(
-                stringResource(R.string.einr_urlaubsanspruch).substringBefore(" pro"),
-                stringResource(R.string.einst_anspruch_wert, tageText(e.urlaubsanspruchJahr)), Icons.Outlined.BeachAccess,
-            ) { dialog = Dialog.URLAUBSANSPRUCH }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einst_eintritt),
-                e.eintrittsdatum?.let(Formatierung::datum) ?: stringResource(R.string.einst_eintritt_leer),
-                Icons.Outlined.PersonAdd,
-                rechts = if (e.eintrittsdatum != null) {
-                    {
-                        IconButton(onClick = { aktionen.setzeEintritt(null) }) {
-                            Icon(Icons.Outlined.Clear, contentDescription = stringResource(R.string.einst_eintritt_entfernen))
-                        }
-                    }
-                } else null,
-            ) { dialog = Dialog.EINTRITT }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einst_verfall),
-                stringResource(R.string.einst_verfall_wert, Formatierung.datumKurz(e.verfallResturlaub.atYear(2000))),
-                Icons.Outlined.EventBusy,
-            ) { dialog = Dialog.VERFALL }
-            Trenner()
-            Zeile(
-                stringResource(R.string.einst_vorlauf),
-                pluralStringResource(R.plurals.einst_vorlauf_wert, e.verfallHinweisVorlaufTage, e.verfallHinweisVorlaufTage),
-                Icons.Outlined.Notifications,
-            ) { dialog = Dialog.VORLAUF }
-        }
-        JahresWerte(state, aktionen, onBearbeiten = { dialog = it })
-
-        Gruppe(R.string.einst_abschnitt_feiertage) {
-            Zeile(stringResource(R.string.einst_bundesland), stringResource(e.bundesland.bezeichnung), Icons.Outlined.Map) {
-                dialog = Dialog.BUNDESLAND
-            }
-            RegionaleFeiertageSchalter(e.bundesland, e.regionaleFeiertage, eingerueckt = true, onAendern = aktionen::setzeRegional)
-            Trenner()
-            Zeile(stringResource(R.string.einst_sondertag), stringResource(e.sondertagregel.bezeichnung), Icons.Outlined.Celebration) {
-                dialog = Dialog.SONDERTAG
-            }
         }
 
         Gruppe(R.string.einst_abschnitt_benachrichtigung) {
@@ -317,6 +219,76 @@ fun EinstellungenScreen(
                 ) {
                     context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 }
+            }
+        }
+
+        var grundOffen by rememberSaveable { mutableStateOf(false) }
+        Grundeinrichtung(grundOffen, onUmschalten = { grundOffen = !grundOffen }) {
+            Gruppe(R.string.einst_abschnitt_arbeitszeit) {
+                state.modelle.forEachIndexed { i, zeile ->
+                    ModellZeileAnzeige(
+                        zeile = zeile,
+                        neuere = state.modelle.getOrNull(i - 1),
+                        aktuellAb = state.modelle.firstOrNull { it.aktuell }?.modell?.gueltigAb,
+                        loeschbar = state.modelle.size > 1,
+                        onLoeschen = { loeschenId = zeile.modell.id },
+                    )
+                    Trenner()
+                }
+                Zeile(
+                    stringResource(R.string.einst_modell_neu), icon = Icons.Outlined.Add, akzent = true,
+                    modifier = Modifier.testTag("neues_modell"), onClick = aktionen::neuesModell,
+                )
+            }
+
+            Gruppe(R.string.einst_abschnitt_pausen) {
+                Schalter(R.string.einst_pausenautomatik, R.string.einst_pausenautomatik_hinweis, e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = aktionen::setzePausenautomatik)
+                if (e.pausenRegel.aktiv) {
+                    Zeile(
+                        stringResource(R.string.einst_pausenstufen),
+                        e.pausenRegel.stufen.sortedBy { it.abMehrAls }.map {
+                            stringResource(R.string.einst_pausenstufe_kurz, Formatierung.dauer(it.abMehrAls), it.mindestpause.toMinutes())
+                        }.joinToString(" · "),
+                        eingerueckt = true,
+                    ) { dialog = Dialog.PAUSENSTUFEN }
+                }
+            }
+
+            Gruppe(R.string.einst_abschnitt_zeitkonto) {
+                Zeile(
+                    stringResource(R.string.einst_obergrenze),
+                    e.saldoObergrenze?.let { stringResource(R.string.einst_obergrenze_wert, Formatierung.dauer(it)) } ?: stringResource(R.string.einst_aus),
+                    Icons.Outlined.Speed,
+                ) { dialog = Dialog.OBERGRENZE }
+            }
+
+            Gruppe(R.string.einst_abschnitt_urlaub) {
+                Zeile(
+                    stringResource(R.string.einst_eintritt),
+                    e.eintrittsdatum?.let(Formatierung::datum) ?: stringResource(R.string.einst_eintritt_leer),
+                    Icons.Outlined.PersonAdd,
+                    rechts = if (e.eintrittsdatum != null) {
+                        {
+                            IconButton(onClick = { aktionen.setzeEintritt(null) }) {
+                                Icon(Icons.Outlined.Clear, contentDescription = stringResource(R.string.einst_eintritt_entfernen))
+                            }
+                        }
+                    } else null,
+                ) { dialog = Dialog.EINTRITT }
+                Trenner()
+                Zeile(
+                    stringResource(R.string.einst_vorlauf),
+                    pluralStringResource(R.plurals.einst_vorlauf_wert, e.verfallHinweisVorlaufTage, e.verfallHinweisVorlaufTage),
+                    Icons.Outlined.Notifications,
+                ) { dialog = Dialog.VORLAUF }
+            }
+            JahresWerte(state, aktionen, onBearbeiten = { dialog = it })
+
+            Gruppe(R.string.einst_abschnitt_feiertage) {
+                Zeile(stringResource(R.string.einst_sondertag), stringResource(e.sondertagregel.bezeichnung), Icons.Outlined.Celebration) {
+                    dialog = Dialog.SONDERTAG
+                }
+                RegionaleFeiertageSchalter(e.bundesland, e.regionaleFeiertage, eingerueckt = true, onAendern = aktionen::setzeRegional)
             }
         }
 
@@ -380,7 +352,7 @@ private fun ModellZeileAnzeige(zeile: ModellZeile, neuere: ModellZeile?, aktuell
  * zusammengefasst, aufeinanderfolgende Tage als Spanne geschrieben.
  */
 @Composable
-private fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
+internal fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
     val tage = DayOfWeek.entries.filter { (stunden[it] ?: Duration.ZERO) > Duration.ZERO }
     if (tage.isEmpty()) return stringResource(R.string.einst_modell_frei)
     val gruppen = tage.groupBy { stunden.getValue(it) }
@@ -403,7 +375,7 @@ private fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
 
 /** „1 Tag“, „0,5 Tage“, „30 Tage“. */
 @Composable
-private fun tageText(wert: Double): String =
+internal fun tageText(wert: Double): String =
     if (wert == 1.0) stringResource(R.string.einst_tag_eins) else stringResource(R.string.einst_tage, Formatierung.tage(wert))
 
 @Composable

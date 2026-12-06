@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.ui.einstellungen.EinstellungenScreen
@@ -43,6 +45,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
             val state by vm.uiState.collectAsStateWithLifecycle()
             ZeitkontoTheme { Surface { EinstellungenScreen(state, vm, onErinnerungAn = {}) } }
         }
+        compose.onNodeWithTag("grundeinrichtung").performClick()
 
         compose.onNodeWithText("Mo–Fr je 8:00").assertIsDisplayed()
         compose.onNodeWithText("Mo–Do je 8:30 · Fr 4:00").assertIsDisplayed()
@@ -59,6 +62,23 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Profilsatz zeigt Werte und oeffnet beim Tippen den passenden Dialog`() {
+        val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
+        vm.uiState.warteAuf { !it.laden && it.urlaub != null }
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            ZeitkontoTheme { Surface { EinstellungenScreen(state, vm, onErinnerungAn = {}) } }
+        }
+        // Grundeinrichtung ist zugeklappt: Modelle und Pausenregel noch nicht sichtbar
+        compose.onNodeWithText("Pausenregel").assertDoesNotExist()
+        compose.onNodeWithText("Urlaub im Jahr", substring = true).assertIsDisplayed()
+        // Der Link ohne Ziffern im ersten Satz ist das Bundesland → Auswahldialog
+        compose.onNodeWithText("pro Woche", substring = true)
+            .performFirstLinkClick { r -> (r.item as? LinkAnnotation.Clickable)?.tag?.none(Char::isDigit) == true }
+        compose.onNode(hasText("Bundesland")).assertIsDisplayed()
+    }
+
+    @Test
     fun `Pausenregel nur bei aktiver Automatik, Urlaubswerte mit Einheit`() {
         val vm = EinstellungenViewModel(konto, konfig, prefs, zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
@@ -66,7 +86,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
             val state by vm.uiState.collectAsStateWithLifecycle()
             ZeitkontoTheme { Surface { EinstellungenScreen(state, vm, onErinnerungAn = {}) } }
         }
-        compose.onNodeWithText("30 Tage pro Jahr").assertIsDisplayed()
+        compose.onNodeWithTag("grundeinrichtung").performClick()
         compose.onNodeWithText("30 Tage · automatisch").assertIsDisplayed()
         compose.onNodeWithText("Pausenregel").assertIsDisplayed()
         compose.onNodeWithText("Pausen automatisch abziehen").performClick()

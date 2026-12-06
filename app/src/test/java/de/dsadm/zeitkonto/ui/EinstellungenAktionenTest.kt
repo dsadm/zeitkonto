@@ -84,6 +84,7 @@ class EinstellungenAktionenTest {
         val aktionen = AufzeichnendeEinstellungen()
         compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
 
+        compose.onNodeWithTag("grundeinrichtung").performClick()
         compose.onNodeWithText("Pausen automatisch abziehen").performClick()
         compose.onNodeWithTag("neues_modell").performClick()
         compose.runOnIdle {

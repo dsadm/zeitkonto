@@ -70,4 +70,20 @@
     <string name="sperre_displaysperre_einrichten">Displaysperre einrichten</string>
     <string name="sperre_ausschalten">App-Sperre ausschalten</string>
     <string name="meldung_rueckgaengig_nicht_moeglich">Rückgängig ist nicht mehr möglich – die Zeiten haben sich inzwischen geändert oder der Stempel ist zu alt. Bitte in der Tagesansicht korrigieren.</string>
+    <!-- Einstellungen: Arbeitsprofil als Satz + Grundeinrichtung -->
+    <string name="profil_titel">Dein Arbeitsprofil</string>
+    <string name="profil_arbeit">Du arbeitest %1$s pro Woche, %2$s, in %3$s.</string>
+    <string name="profil_arbeit_ohne_modell">Du arbeitest in %1$s.</string>
+    <string name="profil_pausen_an">Fehlende Pausen ziehe ich %1$s ab. Ab %2$s am Tag warne ich dich.</string>
+    <string name="profil_pausen_an_wert">nach ArbZG</string>
+    <string name="profil_pausen_aus">Fehlende Pausen ziehe ich nicht ab. Ab %1$s am Tag warne ich dich.</string>
+    <string name="profil_urlaub">Du hast %1$s Urlaub im Jahr. Resturlaub verfällt am %2$s.</string>
+    <string name="profil_konto">Dein Zeitkonto zählt ab %1$s mit %2$s Startsaldo.</string>
+    <string name="profil_stunden">%1$s Std.</string>
+    <string name="profil_tippen">Tippe auf einen Wert, um ihn zu ändern.</string>
+    <string name="profil_neues_modell">Neues Modell</string>
+    <string name="grundeinrichtung_titel">Grundeinrichtung</string>
+    <string name="grundeinrichtung_hinweis">Selten nötig: Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Urlaubskonto, Sondertage</string>
+    <string name="aufgeklappt">aufgeklappt</string>
+    <string name="zugeklappt">zugeklappt</string>
 </resources>

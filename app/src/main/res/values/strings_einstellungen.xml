@@ -16,10 +16,7 @@
     <string name="einst_modell_loeschen_text">The schedule from %1$s will be removed. The affected days will then be calculated with the adjacent schedule.</string>
 
     <string name="einst_pausenstufe_kurz">over %1$s → %2$d min</string>
-    <string name="einst_max_wert">%1$s h per day</string>
-    <string name="einst_stichtag_wert">%1$s · the time account counts from here</string>
     <string name="einst_obergrenze_wert">Warning from %1$s h</string>
-    <string name="einst_anspruch_wert">%1$s per year</string>
     <string name="einst_eintritt_leer">Not set – only needed if you joined during the current year</string>
     <string name="einst_tag_eins">1 day</string>
     <string name="einst_tage">%1$s days</string>
@@ -29,7 +26,7 @@
     <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), enter it here.</string>
     <string name="einst_genommen_wert">%1$s before the start date</string>
     <string name="einst_erinnerung_um">Daily at %1$s</string>
-    <string name="einst_app_sperre_kurz">Fingerprint or PIN when opening and after 1 min in the background. Widget and tile keep clocking.</string>
+    <string name="einst_app_sperre_kurz">Fingerprint or PIN. Widget and tile keep clocking.</string>
     <string name="einst_abschnitt_sprache">Language</string>
     <string name="einst_sprache">App language</string>
 </resources>

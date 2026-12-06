@@ -74,14 +74,11 @@
     <string name="einst_augsburg_hinweis">Nur im Stadtgebiet Augsburg</string>
     <string name="einst_fronleichnam">Fronleichnam</string>
     <string name="einst_fronleichnam_hinweis">Nur in einzelnen Gemeinden</string>
-    <string name="einst_stichtag">Stichtag</string>
     <string name="einst_obergrenze">Obergrenze Zeitkonto</string>
     <string name="einst_obergrenze_hinweis">Nur Warnung, keine Kappung. Leer lassen = aus.</string>
     <string name="einst_aus">Aus</string>
     <string name="einst_eintritt">Eintrittsdatum</string>
     <string name="einst_eintritt_entfernen">Eintrittsdatum entfernen</string>
-    <string name="einst_verfall">Resturlaub verfällt am</string>
-    <string name="einst_verfall_wert">%1$s des Folgejahres</string>
     <string name="einst_vorlauf">Hinweis vor dem Verfall</string>
     <plurals name="einst_vorlauf_wert">
         <item quantity="one">%d Tag vorher</item>
@@ -92,7 +89,7 @@
     <string name="einst_jahr_uebertrag">Übertrag in %1$d</string>
     <string name="einst_jahr_genommen">Bereits genommen %1$d</string>
     <string name="einst_erinnerung">„Ausstempeln vergessen?“</string>
-    <string name="einst_erinnerung_hinweis">Benachrichtigung, wenn abends noch eingestempelt ist</string>
+    <string name="einst_erinnerung_hinweis">Abends, wenn du noch eingestempelt bist</string>
     <string name="einst_erinnerung_uhrzeit">Uhrzeit der Erinnerung</string>
     <string name="einst_sicherung">Sicherung und Wiederherstellung</string>
     <string name="einst_sicherung_hinweis">Ordner oder WebDAV, automatisch, verschlüsselt</string>

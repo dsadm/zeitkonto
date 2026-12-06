@@ -74,14 +74,11 @@
     <string name="einst_augsburg_hinweis">Only within the city of Augsburg</string>
     <string name="einst_fronleichnam">Corpus Christi</string>
     <string name="einst_fronleichnam_hinweis">Only in some municipalities</string>
-    <string name="einst_stichtag">Start date</string>
     <string name="einst_obergrenze">Time account limit</string>
     <string name="einst_obergrenze_hinweis">Warning only, no capping. Leave empty = off.</string>
     <string name="einst_aus">Off</string>
     <string name="einst_eintritt">Joining date</string>
     <string name="einst_eintritt_entfernen">Remove joining date</string>
-    <string name="einst_verfall">Remaining vacation expires on</string>
-    <string name="einst_verfall_wert">%1$s of the following year</string>
     <string name="einst_vorlauf">Notice before expiry</string>
     <plurals name="einst_vorlauf_wert">
         <item quantity="one">%d day before</item>
@@ -92,7 +89,7 @@
     <string name="einst_jahr_uebertrag">Carry-over into %1$d</string>
     <string name="einst_jahr_genommen">Already taken %1$d</string>
     <string name="einst_erinnerung">“Forgot to clock out?”</string>
-    <string name="einst_erinnerung_hinweis">Notification if you are still clocked in late in the day</string>
+    <string name="einst_erinnerung_hinweis">In the evening, if you are still clocked in</string>
     <string name="einst_erinnerung_uhrzeit">Reminder time</string>
     <string name="einst_sicherung">Backup and restore</string>
     <string name="einst_sicherung_hinweis">Folder or WebDAV, automatic, encrypted</string>
