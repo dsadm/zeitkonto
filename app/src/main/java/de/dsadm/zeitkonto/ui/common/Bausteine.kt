@@ -89,7 +89,7 @@ fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: 
     }
 }
 
-/** App-Logo wie im Launcher: Vordergrund des Adaptive Icons (108 dp, sichtbar 72 dp) auf Graphit. */
+/** App-Logo wie im Launcher: Vordergrund des Adaptive Icons (108 dp, sichtbar 72 dp) auf Dunkelblau. */
 @Composable
 fun AppLogo(groesse: Dp = 72.dp) {
     Box(

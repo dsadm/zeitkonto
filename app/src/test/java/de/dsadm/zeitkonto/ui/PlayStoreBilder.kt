@@ -62,8 +62,8 @@ class PlayStoreGrafik {
     val compose = createComposeRule()
 
     private val ziel: File? = System.getenv("ZK_VORSCHAU")?.let(::File)
-    private val graphit = Color(0xFF1E1F23)
-    private val orange = Color(0xFFF28A3C)
+    private val grund = Color(0xFF0F3B66)
+    private val akzent = Color(0xFF7CC4FF)
 
     private fun bild(name: String, inhalt: @Composable () -> Unit) {
         assumeTrue(ziel != null)
@@ -77,7 +77,7 @@ class PlayStoreGrafik {
     /** Wie der Launcher: Vordergrund des Adaptive Icons 1,5-fach, mittig beschnitten; Play rundet selbst ab. */
     @Composable
     private fun Logo(groesse: Int) {
-        Box(Modifier.size(groesse.dp).background(graphit), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(groesse.dp).background(grund), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize((groesse * 1.5f).dp))
         }
     }
@@ -89,7 +89,7 @@ class PlayStoreGrafik {
     @Composable
     private fun Feature(unterzeile: String) {
         Row(
-            Modifier.fillMaxSize().background(graphit).padding(horizontal = 72.dp),
+            Modifier.fillMaxSize().background(grund).padding(horizontal = 72.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(48.dp),
         ) {
@@ -97,9 +97,9 @@ class PlayStoreGrafik {
             Column {
                 Text("Zeitkonto", color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.width(96.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(orange))
+                Box(Modifier.width(96.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(akzent))
                 Spacer(Modifier.height(20.dp))
-                Text(unterzeile, color = Color(0xFFD6D6DA), fontSize = 30.sp, lineHeight = 38.sp)
+                Text(unterzeile, color = Color(0xFFD6E4F2), fontSize = 30.sp, lineHeight = 38.sp)
             }
         }
     }

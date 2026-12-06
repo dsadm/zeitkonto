@@ -8,7 +8,7 @@ Fachliches: [FUNKTIONEN.md](FUNKTIONEN.md).
 
 ## Technik
 
-- Kotlin, Jetpack Compose, Material 3 mit fester Palette „Graphit + Orange“ (hell/dunkel), Navigation Compose
+- Kotlin, Jetpack Compose, Material 3 mit fester Palette „Hellblau“ (hell/dunkel), Navigation Compose
 - MVVM mit Repository-Pattern, Hilt, Coroutines/Flow
 - Room (Buchungen, Abwesenheiten, Konfiguration) mit exportierten Schemas und versionierten
   Migrationen – niemals destruktiver Fallback

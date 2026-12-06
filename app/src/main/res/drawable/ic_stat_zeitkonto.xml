@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Benachrichtigungs-, Kachel- und Widget-Symbol (einfarbig, wird vom System eingefärbt):
-     Logo-Motiv auf 24 dp, Skala halbtransparent, Füllstand und Zeiger deckend. -->
+     Haken-Uhr auf 24 dp, Ring halbtransparent, Füllstand und Haken deckend. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -10,19 +10,19 @@
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
         android:strokeAlpha="0.45"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="round"
-        android:pathData="M6.34,18.66 A8,8 0 1,1 17.66,18.66" />
+        android:strokeWidth="2.4"
+        android:pathData="M12,4 A8,8 0 1,1 12,20 A8,8 0 1,1 12,4" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.6"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
-        android:pathData="M6.34,18.66 A8,8 0 1,1 18.55,8.41" />
+        android:pathData="M12,4 A8,8 0 1,1 4,12" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.1"
         android:strokeLineCap="round"
-        android:pathData="M12,13 L15.69,10.42" />
+        android:strokeLineJoin="round"
+        android:pathData="M8.65,12.33 L10.98,14.69 L15.68,9.31" />
 </vector>

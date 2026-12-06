@@ -19,23 +19,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * Farbwelt „Graphit + Orange“: fast monochrom, ein warmer Akzent für Stempeln und Status.
+ * Farbwelt „Hellblau“: kühles Blau als einziger Akzent auf hellem, leicht bläulichem Grund.
  * Feste Palette (kein Dynamic Color), damit App, Widget und Logo zusammenpassen.
  * Kontraste: Text auf Flächen ≥ 7:1, Akzent mit Beschriftung ≥ 4.5:1 (WCAG AA).
+ * Plus/Minus bleiben grün/rot (ZusatzFarben), Tertiär (grün) für Gleittage.
  */
 
-private val OrangeHell = Color(0xFFC2560F)
-private val OrangeDunkel = Color(0xFFFFA266)
+private val BlauHell = Color(0xFF1E6FBF)
+private val BlauDunkel = Color(0xFF8CC4FF)
 
 val HellesSchema: ColorScheme = lightColorScheme(
-    primary = OrangeHell,
+    primary = BlauHell,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFE2D1),
-    onPrimaryContainer = Color(0xFF3A1600),
-    secondary = Color(0xFF55575D),
+    primaryContainer = Color(0xFFD9ECFB),
+    onPrimaryContainer = Color(0xFF0B2A4A),
+    secondary = Color(0xFF4F6073),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE3E3E6),
-    onSecondaryContainer = Color(0xFF1B1C1F),
+    secondaryContainer = Color(0xFFDDE5EE),
+    onSecondaryContainer = Color(0xFF142233),
     tertiary = Color(0xFF3F6B5A),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFD5EADF),
@@ -44,37 +45,37 @@ val HellesSchema: ColorScheme = lightColorScheme(
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFF9DEDC),
     onErrorContainer = Color(0xFF410E0B),
-    background = Color(0xFFF7F7F6),
-    onBackground = Color(0xFF1B1B1D),
-    surface = Color(0xFFF7F7F6),
-    onSurface = Color(0xFF1B1B1D),
-    surfaceVariant = Color(0xFFE6E6E8),
-    onSurfaceVariant = Color(0xFF5C5D62),
-    surfaceTint = Color(0xFF55575D),
-    surfaceBright = Color(0xFFF7F7F6),
-    surfaceDim = Color(0xFFDCDCDB),
+    background = Color(0xFFF4F8FC),
+    onBackground = Color(0xFF12263F),
+    surface = Color(0xFFF4F8FC),
+    onSurface = Color(0xFF12263F),
+    surfaceVariant = Color(0xFFDFE6EE),
+    onSurfaceVariant = Color(0xFF4E5D6E),
+    surfaceTint = Color(0xFF4F6073),
+    surfaceBright = Color(0xFFF4F8FC),
+    surfaceDim = Color(0xFFD6DDE6),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF1F1F0),
-    surfaceContainer = Color(0xFFEBEBEA),
-    surfaceContainerHigh = Color(0xFFE5E5E4),
-    surfaceContainerHighest = Color(0xFFDFDFDE),
-    outline = Color(0xFF8C8D92),
-    outlineVariant = Color(0xFFD3D3D6),
-    inverseSurface = Color(0xFF2F3033),
-    inverseOnSurface = Color(0xFFF1F1F2),
-    inversePrimary = OrangeDunkel,
+    surfaceContainerLow = Color(0xFFEEF3F9),
+    surfaceContainer = Color(0xFFE8EEF5),
+    surfaceContainerHigh = Color(0xFFE2E9F1),
+    surfaceContainerHighest = Color(0xFFDCE4ED),
+    outline = Color(0xFF7D8A99),
+    outlineVariant = Color(0xFFCDD6E1),
+    inverseSurface = Color(0xFF27313D),
+    inverseOnSurface = Color(0xFFEEF3F9),
+    inversePrimary = BlauDunkel,
     scrim = Color(0xFF000000),
 )
 
 val DunklesSchema: ColorScheme = darkColorScheme(
-    primary = OrangeDunkel,
-    onPrimary = Color(0xFF3A1700),
-    primaryContainer = Color(0xFF5C2A08),
-    onPrimaryContainer = Color(0xFFFFDCC7),
-    secondary = Color(0xFFC3C4C9),
-    onSecondary = Color(0xFF2C2D31),
-    secondaryContainer = Color(0xFF3A3B40),
-    onSecondaryContainer = Color(0xFFE3E3E7),
+    primary = BlauDunkel,
+    onPrimary = Color(0xFF00315C),
+    primaryContainer = Color(0xFF0F4A80),
+    onPrimaryContainer = Color(0xFFD6E9FF),
+    secondary = Color(0xFFB8C6D6),
+    onSecondary = Color(0xFF22313F),
+    secondaryContainer = Color(0xFF34404E),
+    onSecondaryContainer = Color(0xFFD9E3EE),
     tertiary = Color(0xFF9DD1BA),
     onTertiary = Color(0xFF0E3326),
     tertiaryContainer = Color(0xFF26493B),
@@ -83,25 +84,25 @@ val DunklesSchema: ColorScheme = darkColorScheme(
     onError = Color(0xFF601410),
     errorContainer = Color(0xFF8C1D18),
     onErrorContainer = Color(0xFFF9DEDC),
-    background = Color(0xFF121214),
-    onBackground = Color(0xFFE5E5E7),
-    surface = Color(0xFF121214),
-    onSurface = Color(0xFFE5E5E7),
-    surfaceVariant = Color(0xFF2E2F33),
-    onSurfaceVariant = Color(0xFFB5B6BB),
-    surfaceTint = Color(0xFFC3C4C9),
-    surfaceBright = Color(0xFF38393D),
-    surfaceDim = Color(0xFF121214),
-    surfaceContainerLowest = Color(0xFF0C0C0E),
-    surfaceContainerLow = Color(0xFF1A1A1D),
-    surfaceContainer = Color(0xFF1E1E21),
-    surfaceContainerHigh = Color(0xFF28292C),
-    surfaceContainerHighest = Color(0xFF333437),
-    outline = Color(0xFF8A8B90),
-    outlineVariant = Color(0xFF414246),
-    inverseSurface = Color(0xFFE5E5E7),
-    inverseOnSurface = Color(0xFF2F3033),
-    inversePrimary = OrangeHell,
+    background = Color(0xFF0F141A),
+    onBackground = Color(0xFFE2E8EF),
+    surface = Color(0xFF0F141A),
+    onSurface = Color(0xFFE2E8EF),
+    surfaceVariant = Color(0xFF2A333E),
+    onSurfaceVariant = Color(0xFFB3BEC9),
+    surfaceTint = Color(0xFFB8C6D6),
+    surfaceBright = Color(0xFF353D47),
+    surfaceDim = Color(0xFF0F141A),
+    surfaceContainerLowest = Color(0xFF0A0E13),
+    surfaceContainerLow = Color(0xFF161C23),
+    surfaceContainer = Color(0xFF1A2028),
+    surfaceContainerHigh = Color(0xFF242B33),
+    surfaceContainerHighest = Color(0xFF2E353E),
+    outline = Color(0xFF86919D),
+    outlineVariant = Color(0xFF3C4651),
+    inverseSurface = Color(0xFFE2E8EF),
+    inverseOnSurface = Color(0xFF27313D),
+    inversePrimary = BlauHell,
     scrim = Color(0xFF000000),
 )
 
@@ -116,13 +117,13 @@ private val ZusatzHell = ZusatzFarben(
     positiv = Color(0xFF2F6B4F),
     negativ = Color(0xFFA8322A),
     flaeche = Color(0xFFFFFFFF),
-    flaecheRand = Color(0xFFE6E6E8),
+    flaecheRand = Color(0xFFDFE6EE),
 )
 private val ZusatzDunkel = ZusatzFarben(
     positiv = Color(0xFF8FCFAE),
     negativ = Color(0xFFF0A49C),
-    flaeche = Color(0xFF1C1C1F),
-    flaecheRand = Color(0xFF2C2D31),
+    flaeche = Color(0xFF18202A),
+    flaecheRand = Color(0xFF28323D),
 )
 
 val LocalZusatzFarben = staticCompositionLocalOf { ZusatzHell }
@@ -161,7 +162,7 @@ val ZeitkontoFormen = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Material 3 mit fester Palette „Graphit + Orange“, hell und dunkel. */
+/** Material 3 mit fester Palette „Hellblau“, hell und dunkel. */
 @Composable
 fun ZeitkontoTheme(
     dunkel: Boolean = isSystemInDarkTheme(),

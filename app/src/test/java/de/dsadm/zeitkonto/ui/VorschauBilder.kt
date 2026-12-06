@@ -146,21 +146,21 @@ class VorschauBilder {
     @Test
     @Config(qualifiers = "+w720dp-h400dp-xxhdpi")
     fun logo() = bild("logo") {
-        Row(Modifier.background(Color(0xFFF7F7F6)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.background(Color(0xFFF4F8FC)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             listOf(CircleShape, RoundedCornerShape(28.dp)).forEach { form ->
                 // Launcher zeigen 72 von 108 dp des Adaptive Icons -> Vordergrund 1,5-fach, mittig beschnitten
-                Box(Modifier.size(192.dp).clip(form).background(Color(0xFF1E1F23)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(192.dp).clip(form).background(Color(0xFF0F3B66)), contentAlignment = Alignment.Center) {
                     Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(288.dp))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(90.dp).clip(CircleShape).background(Color(0xFFFFE2D1))) {
+                Box(Modifier.size(90.dp).clip(CircleShape).background(Color(0xFFD9ECFB))) {
                     Image(
                         painterResource(R.drawable.ic_launcher_monochrome), null, Modifier.fillMaxSize(),
-                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF5C2A08)),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF0F4A80)),
                     )
                 }
-                Box(Modifier.size(90.dp).background(Color(0xFF1E1F23)).padding(25.dp)) {
+                Box(Modifier.size(90.dp).background(Color(0xFF0F3B66)).padding(25.dp)) {
                     Image(painterResource(R.drawable.ic_stat_zeitkonto), null, Modifier.fillMaxSize())
                 }
             }

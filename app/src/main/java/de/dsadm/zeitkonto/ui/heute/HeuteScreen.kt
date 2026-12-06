@@ -316,7 +316,7 @@ private fun ZeitKarte(state: HeuteUiState, onHomeoffice: (Boolean) -> Unit) {
     }
 }
 
-/** Punkt + Text: orange, solange gearbeitet wird; grau in Pause und abwesend. */
+/** Punkt + Text: in der Akzentfarbe, solange gearbeitet wird; grau in Pause und abwesend. */
 @Composable
 private fun StatusZeile(status: StempelStatus, seit: String?) {
     val farbe = when (status) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Startbildschirm (Android 12+): Logo auf Graphit-Kreis, Hintergrund wie die App -->
+    <!-- Startbildschirm (Android 12+): Logo auf dunkelblauem Kreis, Hintergrund wie die App -->
     <style name="Theme.Zeitkonto" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fenster_hintergrund</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
