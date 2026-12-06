@@ -67,6 +67,7 @@ import de.dsadm.zeitkonto.ui.VergessenDialog
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungRoute
+import de.dsadm.zeitkonto.ui.anleitung.AnleitungScreen
 import de.dsadm.zeitkonto.ui.einstellungen.EinstellungenRoute
 import de.dsadm.zeitkonto.ui.export.ExportRoute
 import de.dsadm.zeitkonto.ui.sicherung.SicherungRoute
@@ -89,6 +90,7 @@ enum class Tab(val route: String, @param:StringRes val titel: Int, val icon: Ima
 private const val ROUTE_EINSTELLUNGEN = "einstellungen"
 private const val ROUTE_SICHERUNG = "sicherung"
 private const val ROUTE_EXPORT = "export"
+private const val ROUTE_ANLEITUNG = "anleitung"
 private const val ROUTE_TAG = "tag/{${TagViewModel.ARG_DATUM}}"
 
 private fun NavHostController.zumTag(datum: LocalDate) = navigate("tag/$datum") { launchSingleTop = true }
@@ -126,6 +128,7 @@ private fun HauptNavigation() {
             ?.let { Formatierung.datum(LocalDate.parse(it)) }.orEmpty()
         ziel?.route == ROUTE_SICHERUNG -> stringResource(R.string.einst_sicherung)
         ziel?.route == ROUTE_EXPORT -> stringResource(R.string.einst_export)
+        ziel?.route == ROUTE_ANLEITUNG -> stringResource(R.string.menue_anleitung)
         else -> stringResource(R.string.menue_einstellungen)
     }
 
@@ -151,6 +154,14 @@ private fun HauptNavigation() {
                                 onClick = {
                                     menueOffen = false
                                     nav.navigate(ROUTE_EINSTELLUNGEN) { launchSingleTop = true }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menue_anleitung)) },
+                                modifier = Modifier.testTag("menue_anleitung"),
+                                onClick = {
+                                    menueOffen = false
+                                    nav.navigate(ROUTE_ANLEITUNG) { launchSingleTop = true }
                                 },
                             )
                         }
@@ -201,10 +212,12 @@ private fun HauptNavigation() {
                 EinstellungenRoute(
                     onSicherung = { nav.navigate(ROUTE_SICHERUNG) { launchSingleTop = true } },
                     onExport = { nav.navigate(ROUTE_EXPORT) { launchSingleTop = true } },
+                    onAnleitung = { nav.navigate(ROUTE_ANLEITUNG) { launchSingleTop = true } },
                 )
             }
             seite(ROUTE_SICHERUNG) { SicherungRoute() }
             seite(ROUTE_EXPORT) { ExportRoute() }
+            seite(ROUTE_ANLEITUNG) { AnleitungScreen() }
         }
     }
 }

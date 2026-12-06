@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Über Zeitkonto -->
+    <string name="ueber_titel">Über Zeitkonto</string>
+    <string name="ueber_spruch">Wer hat an der Uhr gedreht? Ist es wirklich schon so spät?</string>
+    <string name="ueber_entwickler">Entwickelt von dsadm</string>
+    <string name="ueber_quellcode">Quellcode auf GitHub</string>
+
+    <!-- Anleitung -->
+    <string name="menue_anleitung">Anleitung</string>
+    <string name="anleitung_titel">So funktioniert Zeitkonto</string>
+    <string name="anleitung_einleitung">Zeitkonto erfasst deine Arbeitszeit und rechnet daraus Saldo, Gleittage und Resturlaub. Hier steht kurz, wie das geht.</string>
+
+    <string name="anleitung_stempeln_titel">Stempeln</string>
+    <string name="anleitung_stempeln_text">Tippe auf „Heute“ auf „Kommen“, wenn du anfängst, und auf „Gehen“, wenn du aufhörst. „Pause“ beginnt und beendet eine Pause. Jeder Stempel lässt sich einige Sekunden lang rückgängig machen.\n\nOhne die App zu öffnen geht es mit dem Widget auf dem Startbildschirm oder mit der Kachel „Arbeitszeit“ in den Schnelleinstellungen. Die Kachel stempelt Kommen und Gehen.</string>
+
+    <string name="anleitung_pausen_titel">Pausen</string>
+    <string name="anleitung_pausen_text">Hast du keine oder zu kurze Pausen gestempelt, zieht Zeitkonto die gesetzliche Mindestpause ab: bei mehr als 6 Stunden Arbeit 30 Minuten, bei mehr als 9 Stunden 45 Minuten. Abgezogen wird nur so viel, dass du nicht unter die Schwelle fällst.\n\nStempelst du zwischendurch aus und später wieder ein, zählt die Lücke als Pause. Die Automatik schaltest du in den Einstellungen unter „Grundeinrichtung“ ab.</string>
+
+    <string name="anleitung_konto_titel">Zeitkonto und Gleittage</string>
+    <string name="anleitung_konto_text">Der Saldo ist dein Startsaldo plus jeder Tag seit dem Stichtag: gearbeitete Zeit minus Soll. Er wird nie gekappt und läuft über den Jahreswechsel weiter. Eine Obergrenze warnt dich nur.\n\nMit „Gleittag planen“ nimmst du einen Tag frei, der aus dem Saldo bezahlt wird. Zeitkonto zeigt dir, was danach übrig bleibt.</string>
+
+    <string name="anleitung_urlaub_titel">Urlaub und Abwesenheiten</string>
+    <string name="anleitung_urlaub_text">Im Tab „Urlaub“ trägst du Urlaub, Gleittage, Krankheit, Dienstreisen und andere Abwesenheiten für einen Zeitraum ein. Wochenenden und Feiertage werden dabei ausgelassen. Krank an einem Urlaubstag kostet keinen Urlaub.\n\nDer Übertrag aus dem Vorjahr wird zuerst verbraucht. Was bis zum Verfallsdatum (meist 31.03.) nicht genommen ist, verfällt; Zeitkonto erinnert dich vorher.</string>
+
+    <string name="anleitung_korrigieren_titel">Korrigieren</string>
+    <string name="anleitung_korrigieren_text">Tippe im Kalender oder in der Wochenübersicht auf einen Tag. In der Tagesansicht trägst du Buchungen nach, änderst oder löschst sie, trägst Abwesenheiten ein und schaltest Homeoffice um.\n\nHast du vergessen auszustempeln, erinnert dich Zeitkonto abends und fragt beim nächsten Öffnen, wann du gegangen bist.</string>
+
+    <string name="anleitung_sicherung_titel">Sicherung und Export</string>
+    <string name="anleitung_sicherung_text">Unter Einstellungen → Sicherung und Wiederherstellung wählst du einen Ordner oder einen WebDAV-Server. Zeitkonto sichert dann automatisch, auf Wunsch verschlüsselt. Ohne Sicherung sind deine Daten bei einem Gerätewechsel weg.\n\nUnter Einstellungen → Export erstellst du Homeoffice-Nachweise, Arbeitszeitlisten, die Steuerübersicht und den Monatsabschluss als CSV oder PDF.</string>
+
+    <string name="anleitung_daten_titel">Deine Daten</string>
+    <string name="anleitung_daten_text">Alles bleibt auf deinem Gerät: keine Werbung, keine Tracker, kein Server. Zeitkonto ist eine private Aufzeichnung und ersetzt nicht die offizielle Zeiterfassung deines Arbeitgebers.</string>
+</resources>

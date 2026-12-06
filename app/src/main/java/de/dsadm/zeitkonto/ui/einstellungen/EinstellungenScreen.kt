@@ -98,6 +98,17 @@ import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Duration
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 internal enum class Dialog {
@@ -106,7 +117,11 @@ internal enum class Dialog {
 }
 
 @Composable
-fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, viewModel: EinstellungenViewModel = hiltViewModel()) {
+fun EinstellungenRoute(
+    onSicherung: () -> Unit = {},
+    onExport: () -> Unit = {},
+    onAnleitung: () -> Unit = {},
+    viewModel: EinstellungenViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val context = LocalContext.current
@@ -136,6 +151,7 @@ fun EinstellungenRoute(onSicherung: () -> Unit = {}, onExport: () -> Unit = {}, 
         },
         onSicherung = onSicherung,
         onExport = onExport,
+        onAnleitung = onAnleitung,
     )
 }
 
@@ -152,6 +168,7 @@ fun EinstellungenScreen(
     onEintragErinnerungAn: () -> Unit = { aktionen.setzeEintragErinnerungAktiv(true) },
     onSicherung: () -> Unit = {},
     onExport: () -> Unit = {},
+    onAnleitung: () -> Unit = {},
     onAppSperre: (Boolean) -> Unit = aktionen::setzeAppSperre,
     sperreNichtVerfuegbar: Boolean = false,
 ) {
@@ -292,7 +309,7 @@ fun EinstellungenScreen(
             }
         }
 
-        Ueber()
+        Ueber(onAnleitung)
     }
 
     state.modellFormular?.let { f ->
@@ -378,14 +395,51 @@ internal fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
 internal fun tageText(wert: Double): String =
     if (wert == 1.0) stringResource(R.string.einst_tag_eins) else stringResource(R.string.einst_tage, Formatierung.tage(wert))
 
+/**
+ * „Über Zeitkonto“: Logo, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
+ * Darunter die Hinweise zu Datenschutz und Zweck.
+ */
 @Composable
-private fun Ueber() {
+private fun Ueber(onAnleitung: () -> Unit) {
+    val uri = LocalUriHandler.current
+    Gruppe(R.string.ueber_titel) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(colorResource(R.color.ic_launcher_background)),
+            ) {
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.ueber_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.ueber_spruch),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("ueber_spruch"),
+                )
+            }
+        }
+        Trenner()
+        Zeile(
+            stringResource(R.string.menue_anleitung), stringResource(R.string.anleitung_titel), Icons.AutoMirrored.Outlined.MenuBook,
+            Modifier.testTag("zur_anleitung"), weiter = true, onClick = onAnleitung,
+        )
+        Trenner()
+        Zeile(
+            stringResource(R.string.ueber_entwickler), stringResource(R.string.ueber_quellcode), Icons.Outlined.Code,
+            Modifier.testTag("zum_repo"),
+            rechts = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        ) { uri.openUri(REPO_URL) }
+    }
     Column(
-        Modifier.fillMaxWidth().padding(top = 24.dp, start = 16.dp, end = 16.dp),
+        Modifier.fillMaxWidth().padding(top = 16.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.ueber_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleSmall)
         Text(
             stringResource(R.string.ueber_hinweis_privat),
             style = MaterialTheme.typography.bodySmall,
@@ -401,6 +455,8 @@ private fun Ueber() {
         )
     }
 }
+
+private const val REPO_URL = "https://github.com/dsadm/zeitkonto"
 
 /** Jahresbezogene Urlaubswerte als eigene Fläche mit Jahreswechsler im Kopf. */
 @Composable

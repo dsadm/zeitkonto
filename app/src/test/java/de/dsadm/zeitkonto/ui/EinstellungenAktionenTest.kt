@@ -4,7 +4,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import de.dsadm.zeitkonto.ui.anleitung.AnleitungScreen
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Bundesland
@@ -90,5 +93,24 @@ class EinstellungenAktionenTest {
         compose.runOnIdle {
             assertThat(aktionen.aufrufe).containsExactly("pausenautomatik false", "neuesModell").inOrder()
         }
+    }
+
+    @Test
+    fun `Ueber zeigt Spruch und Entwickler, Anleitung oeffnet sich`() {
+        var anleitung = 0
+        compose.setContent {
+            ZeitkontoTheme { Surface { EinstellungenScreen(state, AufzeichnendeEinstellungen(), onErinnerungAn = {}, onAnleitung = { anleitung++ }) } }
+        }
+        compose.onNodeWithText("Wer hat an der Uhr gedreht?", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Entwickelt von dsadm").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("zur_anleitung").performScrollTo().performClick()
+        compose.runOnIdle { assertThat(anleitung).isEqualTo(1) }
+    }
+
+    @Test
+    fun `Anleitung zeigt alle Kapitel`() {
+        compose.setContent { ZeitkontoTheme { Surface { AnleitungScreen() } } }
+        listOf("Stempeln", "Pausen", "Zeitkonto und Gleittage", "Urlaub und Abwesenheiten", "Korrigieren", "Sicherung und Export", "Deine Daten")
+            .forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }
 }

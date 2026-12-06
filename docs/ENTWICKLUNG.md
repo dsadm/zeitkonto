@@ -1,5 +1,8 @@
 # Zeitkonto – Entwicklung
 
+> *Wer hat an der Uhr gedreht? Ist es wirklich schon so spät?*
+> — dsadm
+
 Technik, Projektaufbau, Build und Tests. Überblick: [README](../README.md),
 Fachliches: [FUNKTIONEN.md](FUNKTIONEN.md).
 
