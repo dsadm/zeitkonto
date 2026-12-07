@@ -41,6 +41,10 @@ Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-
    gemischt verwenden. Der Workflow braucht das Repository-Secret `PLAY_SERVICE_ACCOUNT_JSON`
    (Inhalt der Schlüsseldatei des Service-Accounts).
 
+   Der **automatische Schutz** von Play (App-Integrität) muss aus sein. Sonst baut Play eine
+   Lizenzprüfung (PairIP) in die APK ein, die jede nicht aus Play installierte App in den Store
+   umleitet. Der Workflow bricht in diesem Fall ab.
+
 ---
 
 ## Deutsch (de-DE)

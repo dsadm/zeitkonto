@@ -56,6 +56,11 @@ jobs:
           # --max-sdk-version 36: Der Hybrid-Signaturblock ab SDK 37 (ML-DSA) lässt sich mit dem JDK des Runners nicht prüfen
           "$BT/apksigner" verify --print-certs --max-sdk-version 36 "$APK" | tee signatur.txt | grep -E "certificate (DN|SHA-256)"
           grep -q "SHA-256 digest: $PLAY_ZERTIFIKAT_SHA256" signatur.txt || { echo "APK ist nicht mit dem Play-Schlüssel signiert"; exit 1; }
+          # Play-„Automatischer Schutz“ (PairIP-Lizenzprüfung) schickt jede nicht aus Play installierte App in den
+          # Store – so eine APK taugt nicht für Obtainium. Abschalten: Play Console → App-Integrität → Automatischer Schutz.
+          if "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -q "com.pairip"; then
+            echo "APK enthält die Play-Lizenzprüfung (PairIP) – automatischen Schutz in der Play Console abschalten und neu hochladen"; exit 1
+          fi
 
       - name: GitHub Release veröffentlichen
         env:
