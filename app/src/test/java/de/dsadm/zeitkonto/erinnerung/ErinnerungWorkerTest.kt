@@ -36,20 +36,22 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
 
     @Before
     fun setUp() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(
-            context,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
-        )
-        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         planer = ErinnerungPlaner(context, zeit)
         benachrichtigungen = Benachrichtigungen(context)
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            context,
+            Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fabrik).build(),
+        )
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private val fabrik = object : WorkerFactory() {
+        override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
+            ErinnerungWorker(appContext, workerParameters, buchungen, prefs, planer, benachrichtigungen)
     }
 
     private fun worker(): ErinnerungWorker = TestListenableWorkerBuilder<ErinnerungWorker>(context)
-        .setWorkerFactory(object : WorkerFactory() {
-            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-                ErinnerungWorker(appContext, workerParameters, buchungen, prefs, planer, benachrichtigungen)
-        })
+        .setWorkerFactory(fabrik)
         .build()
 
     private fun benachrichtigungen() =
@@ -100,5 +102,50 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
             .isEqualTo(Duration.ofMinutes(23 * 60 + 30).toMillis())
         planer.planen(LocalTime.of(20, 0), aktiv = false)
         assertThat(geplant().none { it.state == WorkInfo.State.ENQUEUED }).isTrue()
+    }
+
+    @Test
+    fun `App-Start nach der faelligen Uhrzeit ersetzt den Auftrag nicht`() {
+        zeit.aktuell = um(25, 17)
+        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        val auftrag = geplant().single().id
+
+        // Der fällige Auftrag startet die App (oder Doze verzögert ihn) – der Start plant erneut
+        zeit.aktuell = um(25, 20, 1)
+        planer.planen(LocalTime.of(20, 0), aktiv = true)
+
+        assertThat(geplant().filter { it.state == WorkInfo.State.ENQUEUED }.map { it.id }).containsExactly(auftrag)
+    }
+
+    @Test
+    fun `Geaenderte Uhrzeit vor der Faelligkeit ersetzt den Auftrag`() {
+        zeit.aktuell = um(25, 17)
+        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        zeit.aktuell = um(25, 18)
+        planer.planen(LocalTime.of(21, 0), aktiv = true)
+
+        assertThat(geplant().filter { it.state == WorkInfo.State.ENQUEUED }.single().initialDelayMillis)
+            .isEqualTo(Duration.ofHours(3).toMillis())
+    }
+
+    @Test
+    fun `Laufender Auftrag zeigt die Erinnerung und plant den naechsten Tag`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 17)
+        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        val auftrag = geplant().single().id
+
+        zeit.aktuell = um(25, 20)
+        WorkManagerTestInitHelper.getTestDriver(context)!!.setInitialDelayMet(auftrag)
+        // CoroutineWorker läuft auf Dispatchers.Default weiter – auf das Ende des Laufs warten
+        val bis = System.currentTimeMillis() + 5_000
+        while (WorkManager.getInstance(context).getWorkInfoById(auftrag).get()?.state?.isFinished != true &&
+            System.currentTimeMillis() < bis
+        ) Thread.sleep(20)
+
+        assertThat(benachrichtigungen()).hasSize(1)
+        val naechster = geplant().single { it.state == WorkInfo.State.ENQUEUED }
+        assertThat(naechster.id).isNotEqualTo(auftrag)
+        assertThat(naechster.initialDelayMillis).isEqualTo(Duration.ofHours(24).toMillis())
     }
 }

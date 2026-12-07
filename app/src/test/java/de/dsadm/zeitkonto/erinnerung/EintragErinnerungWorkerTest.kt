@@ -116,4 +116,27 @@ class EintragErinnerungWorkerTest : ViewModelTestBasis() {
     }
 
     private fun blockierendDaten() = runBlocking { konto.aktuell() }
+
+    @Test
+    fun `App-Start nach dem heutigen Termin ersetzt den faelligen Auftrag nicht`() {
+        zeit.aktuell = um(25, 17)
+        planer.planen(um(25, 19).atZone(BERLIN))
+        val auftrag = geplant().single().id
+
+        // Start nach 19 Uhr: nach aktuellem Stand wäre der nächste Termin morgen
+        zeit.aktuell = um(25, 19, 5)
+        planer.planen(um(26, 19).atZone(BERLIN))
+
+        assertThat(geplant().map { it.id }).containsExactly(auftrag)
+    }
+
+    @Test
+    fun `Vor dem Termin wandert der Auftrag mit der neuen Uhrzeit`() {
+        zeit.aktuell = um(25, 17)
+        planer.planen(um(25, 19).atZone(BERLIN))
+        zeit.aktuell = um(25, 18)
+        planer.planen(um(25, 19, 30).atZone(BERLIN))
+
+        assertThat(geplant().single().initialDelayMillis).isEqualTo(Duration.ofMinutes(90).toMillis())
+    }
 }

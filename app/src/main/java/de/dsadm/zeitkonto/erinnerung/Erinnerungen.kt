@@ -15,6 +15,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -45,18 +46,25 @@ class ErinnerungPlaner @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val zeit: Zeitgeber,
 ) {
-    fun planen(uhrzeit: LocalTime, aktiv: Boolean) {
+    /**
+     * Plant die nächste Erinnerung. Ein heute fälliger oder gerade laufender Auftrag bleibt stehen
+     * (er plant nach seinem Lauf selbst neu) – sonst würde ein App-Start kurz nach der Uhrzeit die
+     * heutige Erinnerung auf morgen verschieben. [nachLauf] setzt der Auftrag selbst.
+     */
+    fun planen(uhrzeit: LocalTime, aktiv: Boolean, nachLauf: Boolean = false) {
         val workManager = WorkManager.getInstance(context)
         if (!aktiv) {
             workManager.cancelUniqueWork(ARBEIT_NAME)
             return
         }
         val jetzt = zeit.jetzt().atZone(zeit.zone())
+        if (!nachLauf && workManager.faelligOderLaufend(ARBEIT_NAME, jetzt)) return
         val ziel = Erinnerung.naechsterZeitpunkt(jetzt, uhrzeit)
         val verzoegerung = Duration.between(jetzt, ziel)
         val anfrage = OneTimeWorkRequestBuilder<ErinnerungWorker>()
             .setInitialDelay(verzoegerung.toMillis(), TimeUnit.MILLISECONDS)
             .addTag(ARBEIT_NAME)
+            .addTag(zielTag(ziel))
             .build()
         workManager.enqueueUniqueWork(ARBEIT_NAME, ExistingWorkPolicy.REPLACE, anfrage)
     }
@@ -81,7 +89,7 @@ class ErinnerungWorker @AssistedInject constructor(
         if (einstellungen.erinnerungAktiv && Erinnerung.erinnernNoetig(buchungen.offene.first())) {
             benachrichtigungen.ausstempelnVergessen()
         }
-        planer.planen(einstellungen.erinnerungUhrzeit, einstellungen.erinnerungAktiv)
+        planer.planen(einstellungen.erinnerungUhrzeit, einstellungen.erinnerungAktiv, nachLauf = true)
         return Result.success()
     }
 }
@@ -99,17 +107,20 @@ class EintragErinnerungPlaner @Inject constructor(
     fun ziel(daten: KontoDaten?, aktiv: Boolean): ZonedDateTime? =
         if (!aktiv || daten == null) null else EintragErinnerung.naechsterZeitpunkt(zeit.jetzt().atZone(zeit.zone()), daten)
 
-    fun planen(ziel: ZonedDateTime?) {
+    /** Wie [ErinnerungPlaner.planen]: ein heute fälliger oder laufender Auftrag bleibt stehen. */
+    fun planen(ziel: ZonedDateTime?, nachLauf: Boolean = false) {
         val workManager = WorkManager.getInstance(context)
         if (ziel == null) {
             workManager.cancelUniqueWork(ARBEIT_NAME)
             return
         }
+        if (!nachLauf && workManager.faelligOderLaufend(ARBEIT_NAME, zeit.jetzt().atZone(zeit.zone()))) return
         val verzoegerung = Duration.between(zeit.jetzt(), ziel.toInstant()).toMillis().coerceAtLeast(0)
         val anfrage = OneTimeWorkRequestBuilder<EintragErinnerungWorker>()
             .setInitialDelay(verzoegerung, TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(DATUM to ziel.toLocalDate().toString()))
             .addTag(ARBEIT_NAME)
+            .addTag(zielTag(ziel))
             .build()
         workManager.enqueueUniqueWork(ARBEIT_NAME, ExistingWorkPolicy.REPLACE, anfrage)
     }
@@ -142,10 +153,33 @@ class EintragErinnerungWorker @AssistedInject constructor(
         if (aktiv && daten != null && geplant == heute && EintragErinnerung.erinnernNoetig(heute, daten)) {
             benachrichtigungen.eintragFehlt()
         }
-        planer.planen(planer.ziel(daten, aktiv))
+        planer.planen(planer.ziel(daten, aktiv), nachLauf = true)
         return Result.success()
     }
 }
+
+private const val ZIEL_PRAEFIX = "ziel:"
+
+/** Merkt sich den Zielzeitpunkt am Auftrag (die Verzögerung allein verrät ihn nicht). */
+private fun zielTag(ziel: ZonedDateTime) = ZIEL_PRAEFIX + ziel.toInstant().toEpochMilli()
+
+/**
+ * `true`, wenn der eindeutige Auftrag [name] gerade läuft oder heute schon fällig ist, aber noch
+ * wartet (Doze, App-Start durch den Auftrag selbst). Ältere Aufträge zählen nicht – sie wären ohnehin
+ * wirkungslos und würden sonst ein Neuplanen dauerhaft blockieren.
+ */
+private fun WorkManager.faelligOderLaufend(name: String, jetzt: ZonedDateTime): Boolean =
+    getWorkInfosForUniqueWork(name).get().any { info ->
+        when (info.state) {
+            WorkInfo.State.RUNNING -> true
+            WorkInfo.State.ENQUEUED -> {
+                val ziel = info.tags.firstOrNull { it.startsWith(ZIEL_PRAEFIX) }?.removePrefix(ZIEL_PRAEFIX)?.toLongOrNull()
+                    ?.let { java.time.Instant.ofEpochMilli(it).atZone(jetzt.zone) }
+                ziel != null && !ziel.isAfter(jetzt) && ziel.toLocalDate() == jetzt.toLocalDate()
+            }
+            else -> false
+        }
+    }
 
 @Singleton
 class Benachrichtigungen @Inject constructor(
