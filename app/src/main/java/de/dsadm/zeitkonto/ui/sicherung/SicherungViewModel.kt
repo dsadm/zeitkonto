@@ -97,7 +97,7 @@ class SicherungViewModel @Inject constructor(
     private val ordner: OrdnerZugriff,
     private val autoBackup: AutoBackupEinstellung,
     private val fremd: WorkingHoursImport,
-) : ViewModel() {
+) : ViewModel(), SicherungAktionen {
 
     private val lokal = MutableStateFlow(SicherungUiState())
     /** Passwort nur im Speicher, solange die Wiederherstellung läuft. */
@@ -119,7 +119,7 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun meldungGelesen() = lokal.update { it.copy(meldung = null) }
+    override fun meldungGelesen() = lokal.update { it.copy(meldung = null) }
 
     // --- Ziel ---
 
@@ -131,18 +131,18 @@ class SicherungViewModel @Inject constructor(
         null
     }
 
-    fun webDavOeffnen() {
+    override fun webDavOeffnen() {
         val k = uiState.value.konfig
         lokal.update { it.copy(webdav = WebDavFormular(url = k.webdavUrl.orEmpty(), benutzer = k.webdavBenutzer.orEmpty())) }
     }
 
-    fun webDavAendern(aenderung: (WebDavFormular) -> WebDavFormular) =
+    override fun webDavAendern(aenderung: (WebDavFormular) -> WebDavFormular) =
         lokal.update { s -> s.copy(webdav = s.webdav?.let(aenderung)?.copy(fehler = null, urlUngueltig = false)) }
 
-    fun webDavSchliessen() = lokal.update { it.copy(webdav = null) }
+    override fun webDavSchliessen() = lokal.update { it.copy(webdav = null) }
 
     /** Prüft die Verbindung und speichert erst bei Erfolg (Passwort Keystore-verschlüsselt). */
-    fun webDavSpeichern(passwort: String) {
+    override fun webDavSpeichern(passwort: String) {
         val f = lokal.value.webdav ?: return
         val url = f.url.trim()
         if (!url.startsWith("https://", true)) {
@@ -161,7 +161,7 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun zielEntfernen() = arbeiten {
+    override fun zielEntfernen() = arbeiten {
         prefs.konfig.first().ordnerUri?.let { ordner.freigeben(it.toUri()) }
         prefs.zielEntfernen()
         null
@@ -169,25 +169,25 @@ class SicherungViewModel @Inject constructor(
 
     // --- Automatik ---
 
-    fun setzeAutomatisch(an: Boolean) {
+    override fun setzeAutomatisch(an: Boolean) {
         viewModelScope.launch { prefs.setzeAutomatisch(an) }
     }
 
-    fun setzeVersionen(text: String): Boolean {
+    override fun setzeVersionen(text: String): Boolean {
         val n = text.trim().toIntOrNull()?.takeIf { it in 1..999 } ?: return false
         viewModelScope.launch { prefs.setzeVersionen(n) }
         return true
     }
 
-    fun setzeAndroidAutoBackup(an: Boolean) {
+    override fun setzeAndroidAutoBackup(an: Boolean) {
         viewModelScope.launch { autoBackup.setzen(an) }
     }
 
     // --- Verschlüsselung ---
 
-    fun verschluesselungDialog(offen: Boolean) = lokal.update { it.copy(passwortDialog = offen, passwortFehler = null) }
+    override fun verschluesselungDialog(offen: Boolean) = lokal.update { it.copy(passwortDialog = offen, passwortFehler = null) }
 
-    fun verschluesselungEinrichten(passwort: String, wiederholung: String) {
+    override fun verschluesselungEinrichten(passwort: String, wiederholung: String) {
         val fehler = when {
             passwort.length < MIN_PASSWORT -> PasswortFehler.ZU_KURZ
             passwort != wiederholung -> PasswortFehler.UNGLEICH
@@ -209,13 +209,13 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun verschluesselungEntfernen() {
+    override fun verschluesselungEntfernen() {
         viewModelScope.launch { dienst.verschluesselungEntfernen() }
     }
 
     // --- Sichern ---
 
-    fun jetztSichern() = arbeiten {
+    override fun jetztSichern() = arbeiten {
         when (val e = dienst.sichern(SicherungsAnlass.MANUELL)) {
             is SicherungsErgebnis.Gesichert -> SicherungMeldung.Gesichert(e.name)
             SicherungsErgebnis.Unveraendert -> SicherungMeldung.Unveraendert
@@ -226,7 +226,7 @@ class SicherungViewModel @Inject constructor(
 
     // --- Wiederherstellen ---
 
-    fun wiederherstellungOeffnen() {
+    override fun wiederherstellungOeffnen() {
         lokal.update { it.copy(wiederherstellung = Wiederherstellung(laedt = true)) }
         viewModelScope.launch {
             val w = try {
@@ -238,20 +238,20 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun wiederherstellungSchliessen() {
+    override fun wiederherstellungSchliessen() {
         wiederherstellungsPasswort?.fill('\u0000')
         wiederherstellungsPasswort = null
         lokal.update { it.copy(wiederherstellung = null) }
     }
 
-    fun auswaehlen(e: BackupEintrag) = vorschauLaden(e, null)
+    override fun auswaehlen(e: BackupEintrag) = vorschauLaden(e, null)
 
-    fun passwortEingeben(passwort: String) {
+    override fun passwortEingeben(passwort: String) {
         val e = lokal.value.wiederherstellung?.auswahl ?: return
         vorschauLaden(e, passwort.toCharArray())
     }
 
-    fun auswahlZurueck() = lokal.update { s ->
+    override fun auswahlZurueck() = lokal.update { s ->
         s.copy(wiederherstellung = s.wiederherstellung?.copy(auswahl = null, vorschau = null, passwortNoetig = false, fehler = null))
     }
 
@@ -276,7 +276,7 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun wiederherstellen() {
+    override fun wiederherstellen() {
         val e = lokal.value.wiederherstellung?.vorschau?.eintrag ?: return
         val pw = wiederherstellungsPasswort
         lokal.update { it.copy(wiederherstellung = null) }
@@ -308,12 +308,12 @@ class SicherungViewModel @Inject constructor(
         }
     }
 
-    fun fremdImportSchliessen() {
+    override fun fremdImportSchliessen() {
         fremdInhalt = null
         lokal.update { it.copy(fremdImport = null) }
     }
 
-    fun fremdImportBestaetigen() {
+    override fun fremdImportBestaetigen() {
         val inhalt = fremdInhalt ?: return
         fremdImportSchliessen()
         arbeiten { SicherungMeldung.Importiert(withContext(Dispatchers.Default) { fremd.importieren(inhalt) }) }

@@ -114,7 +114,7 @@ fun fehlerText(info: FehlerInfo): String {
 private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN }
 
 @Composable
-fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
+fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
     val k = state.konfig
     var dialog by rememberSaveable { mutableStateOf<SDialog?>(null) }
     Column(
@@ -122,10 +122,10 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.arbeitet) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.meldung?.let { Meldung(it, vm::meldungGelesen) }
+        state.meldung?.let { Meldung(it, aktionen::meldungGelesen) }
 
         // Das Wichtigste zuerst: Stand der Sicherung und die beiden Hauptaktionen
-        StatusKarte(state, onSichern = vm::jetztSichern, onWiederherstellen = vm::wiederherstellungOeffnen)
+        StatusKarte(state, onSichern = aktionen::jetztSichern, onWiederherstellen = aktionen::wiederherstellungOeffnen)
 
         Gruppe(R.string.sich_abschnitt_ziel) {
             Zeile(
@@ -145,7 +145,7 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
                 Icons.Outlined.CloudUpload,
                 Modifier.testTag("webdav"),
                 rechts = { if (k.zielTyp == ZielTyp.WEBDAV && k.zielKonfiguriert) AktivHaken() },
-                onClick = vm::webDavOeffnen,
+                onClick = aktionen::webDavOeffnen,
             )
             if (k.zielKonfiguriert) {
                 Trenner()
@@ -154,7 +154,7 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
         }
 
         Gruppe(R.string.sich_abschnitt_automatisch) {
-            Schalter(R.string.sich_automatisch, R.string.sich_automatisch_hinweis, k.automatisch, Icons.Outlined.Schedule, onAendern = vm::setzeAutomatisch)
+            Schalter(R.string.sich_automatisch, R.string.sich_automatisch_hinweis, k.automatisch, Icons.Outlined.Schedule, onAendern = aktionen::setzeAutomatisch)
             Trenner()
             Zeile(
                 stringResource(R.string.sich_versionen),
@@ -164,7 +164,7 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
             )
             Trenner()
             Schalter(R.string.sich_verschluesseln, R.string.sich_verschluesseln_hinweis, k.verschluesselt, Icons.Outlined.Lock) { an ->
-                if (an) vm.verschluesselungDialog(true) else vm.verschluesselungEntfernen()
+                if (an) aktionen.verschluesselungDialog(true) else aktionen.verschluesselungEntfernen()
             }
         }
 
@@ -180,7 +180,7 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
         }
 
         Gruppe(R.string.sich_abschnitt_android) {
-            Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, Icons.Outlined.PhoneAndroid, onAendern = vm::setzeAndroidAutoBackup)
+            Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, Icons.Outlined.PhoneAndroid, onAendern = aktionen::setzeAndroidAutoBackup)
         }
     }
 
@@ -190,22 +190,22 @@ fun SicherungScreen(state: SicherungUiState, vm: SicherungViewModel, onOrdnerWae
             wert = k.versionen.toString(),
             fehlertext = stringResource(R.string.sich_fehler_versionen),
             tastatur = KeyboardType.Number,
-            onSpeichern = vm::setzeVersionen,
+            onSpeichern = aktionen::setzeVersionen,
             onSchliessen = { dialog = null },
         )
         SDialog.ZIEL_ENTFERNEN -> AlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.sich_ziel_entfernen)) },
             text = { Text(stringResource(R.string.sich_ziel_entfernen_text)) },
-            confirmButton = { TextButton(onClick = { vm.zielEntfernen(); dialog = null }) { Text(stringResource(R.string.ok)) } },
+            confirmButton = { TextButton(onClick = { aktionen.zielEntfernen(); dialog = null }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.abbrechen)) } },
         )
         null -> Unit
     }
-    state.webdav?.let { WebDavDialog(it, vm) }
-    if (state.passwortDialog) VerschluesselungDialog(state.passwortFehler, vm)
-    state.wiederherstellung?.let { WiederherstellungDialog(it, vm) }
-    state.fremdImport?.let { FremdImportDialog(it, vm) }
+    state.webdav?.let { WebDavDialog(it, aktionen) }
+    if (state.passwortDialog) VerschluesselungDialog(state.passwortFehler, aktionen)
+    state.wiederherstellung?.let { WiederherstellungDialog(it, aktionen) }
+    state.fremdImport?.let { FremdImportDialog(it, aktionen) }
 }
 
 @Composable
@@ -237,21 +237,21 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
 }
 
 @Composable
-private fun WebDavDialog(f: WebDavFormular, vm: SicherungViewModel) {
+private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
     val passwort = rememberTextFieldState()
     AlertDialog(
-        onDismissRequest = vm::webDavSchliessen,
+        onDismissRequest = aktionen::webDavSchliessen,
         title = { Text(stringResource(R.string.sich_webdav)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = f.url, onValueChange = { t -> vm.webDavAendern { it.copy(url = t) } },
+                    value = f.url, onValueChange = { t -> aktionen.webDavAendern { it.copy(url = t) } },
                     label = { Text(stringResource(R.string.sich_webdav_url)) }, singleLine = true, isError = f.urlUngueltig,
                     supportingText = { Text(stringResource(if (f.urlUngueltig) R.string.sich_fehler_url else R.string.sich_webdav_url_hinweis)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().testTag("webdav_url"),
                 )
                 OutlinedTextField(
-                    value = f.benutzer, onValueChange = { t -> vm.webDavAendern { it.copy(benutzer = t) } },
+                    value = f.benutzer, onValueChange = { t -> aktionen.webDavAendern { it.copy(benutzer = t) } },
                     label = { Text(stringResource(R.string.sich_webdav_benutzer)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 PasswortFeld(passwort, R.string.sich_webdav_passwort)
@@ -264,18 +264,18 @@ private fun WebDavDialog(f: WebDavFormular, vm: SicherungViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { vm.webDavSpeichern(passwort.text.toString()) }, enabled = !f.testet) { Text(stringResource(R.string.sich_webdav_speichern)) }
+            TextButton(onClick = { aktionen.webDavSpeichern(passwort.text.toString()) }, enabled = !f.testet) { Text(stringResource(R.string.sich_webdav_speichern)) }
         },
-        dismissButton = { TextButton(onClick = vm::webDavSchliessen) { Text(stringResource(R.string.abbrechen)) } },
+        dismissButton = { TextButton(onClick = aktionen::webDavSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
 }
 
 @Composable
-private fun VerschluesselungDialog(fehler: PasswortFehler?, vm: SicherungViewModel) {
+private fun VerschluesselungDialog(fehler: PasswortFehler?, aktionen: SicherungAktionen) {
     val pw = rememberTextFieldState()
     val pw2 = rememberTextFieldState()
     AlertDialog(
-        onDismissRequest = { vm.verschluesselungDialog(false) },
+        onDismissRequest = { aktionen.verschluesselungDialog(false) },
         title = { Text(stringResource(R.string.sich_verschluesseln)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,8 +290,8 @@ private fun VerschluesselungDialog(fehler: PasswortFehler?, vm: SicherungViewMod
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { vm.verschluesselungEinrichten(pw.text.toString(), pw2.text.toString()) }) { Text(stringResource(R.string.speichern)) } },
-        dismissButton = { TextButton(onClick = { vm.verschluesselungDialog(false) }) { Text(stringResource(R.string.abbrechen)) } },
+        confirmButton = { TextButton(onClick = { aktionen.verschluesselungEinrichten(pw.text.toString(), pw2.text.toString()) }) { Text(stringResource(R.string.speichern)) } },
+        dismissButton = { TextButton(onClick = { aktionen.verschluesselungDialog(false) }) { Text(stringResource(R.string.abbrechen)) } },
     )
 }
 
@@ -301,11 +301,11 @@ private fun PasswortFeld(state: TextFieldState, label: Int) {
 }
 
 @Composable
-private fun WiederherstellungDialog(w: Wiederherstellung, vm: SicherungViewModel) {
+private fun WiederherstellungDialog(w: Wiederherstellung, aktionen: SicherungAktionen) {
     val passwort = rememberTextFieldState()
     val vorschau = w.vorschau
     AlertDialog(
-        onDismissRequest = vm::wiederherstellungSchliessen,
+        onDismissRequest = aktionen::wiederherstellungSchliessen,
         title = { Text(stringResource(if (vorschau != null) R.string.sich_vorschau_titel else R.string.sich_wiederherstellen)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -344,7 +344,7 @@ private fun WiederherstellungDialog(w: Wiederherstellung, vm: SicherungViewModel
                         LazyColumn(Modifier.heightIn(max = 380.dp)) {
                             items(liste, key = { "${it.quelle}/${it.name}" }) { e ->
                                 ListItem(
-                                    modifier = Modifier.clickable { vm.auswaehlen(e) }.testTag("backup_${e.name}"),
+                                    modifier = Modifier.clickable { aktionen.auswaehlen(e) }.testTag("backup_${e.name}"),
                                     leadingContent = {
                                         Icon(if (e.quelle == BackupQuelle.LOKAL) Icons.Outlined.PhoneAndroid else Icons.Outlined.Restore, contentDescription = null)
                                     },
@@ -365,15 +365,15 @@ private fun WiederherstellungDialog(w: Wiederherstellung, vm: SicherungViewModel
         },
         confirmButton = {
             when {
-                vorschau != null -> TextButton(onClick = vm::wiederherstellen, modifier = Modifier.testTag("bestaetigen")) {
+                vorschau != null -> TextButton(onClick = aktionen::wiederherstellen, modifier = Modifier.testTag("bestaetigen")) {
                     Text(stringResource(R.string.sich_wiederherstellen))
                 }
-                w.passwortNoetig -> TextButton(onClick = { vm.passwortEingeben(passwort.text.toString()) }) { Text(stringResource(R.string.ok)) }
+                w.passwortNoetig -> TextButton(onClick = { aktionen.passwortEingeben(passwort.text.toString()) }) { Text(stringResource(R.string.ok)) }
                 else -> Unit
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (w.auswahl != null) vm.auswahlZurueck() else vm.wiederherstellungSchliessen() }) {
+            TextButton(onClick = { if (w.auswahl != null) aktionen.auswahlZurueck() else aktionen.wiederherstellungSchliessen() }) {
                 Text(stringResource(if (w.auswahl != null) R.string.zurueck else R.string.abbrechen))
             }
         },
@@ -381,10 +381,10 @@ private fun WiederherstellungDialog(w: Wiederherstellung, vm: SicherungViewModel
 }
 
 @Composable
-private fun FremdImportDialog(z: FremdImportZustand, vm: SicherungViewModel) {
+private fun FremdImportDialog(z: FremdImportZustand, aktionen: SicherungAktionen) {
     val plan = z.plan
     AlertDialog(
-        onDismissRequest = vm::fremdImportSchliessen,
+        onDismissRequest = aktionen::fremdImportSchliessen,
         title = { Text(stringResource(R.string.imp_workinghours)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -429,12 +429,12 @@ private fun FremdImportDialog(z: FremdImportZustand, vm: SicherungViewModel) {
         },
         confirmButton = {
             if (plan != null && plan.neu.isNotEmpty()) {
-                TextButton(onClick = vm::fremdImportBestaetigen, modifier = Modifier.testTag("import_bestaetigen")) {
+                TextButton(onClick = aktionen::fremdImportBestaetigen, modifier = Modifier.testTag("import_bestaetigen")) {
                     Text(stringResource(R.string.imp_importieren))
                 }
             }
         },
-        dismissButton = { TextButton(onClick = vm::fremdImportSchliessen) { Text(stringResource(R.string.abbrechen)) } },
+        dismissButton = { TextButton(onClick = aktionen::fremdImportSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
 }
 

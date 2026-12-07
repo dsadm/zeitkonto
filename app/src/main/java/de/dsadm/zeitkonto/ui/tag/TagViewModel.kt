@@ -113,7 +113,7 @@ class TagViewModel @Inject constructor(
     private val konfiguration: KonfigurationRepository,
     private val zeit: Zeitgeber,
     private val ids: IdGenerator,
-) : ViewModel() {
+) : ViewModel(), TagAktionen {
 
     val datum: LocalDate = LocalDate.parse(checkNotNull(savedStateHandle.get<String>(ARG_DATUM)))
 
@@ -172,7 +172,7 @@ class TagViewModel @Inject constructor(
     }
 
     // Buchungen
-    fun buchungNeu(typ: BuchungsTyp) {
+    override fun buchungNeu(typ: BuchungsTyp) {
         val letzteEnde = uiState.value.buchungen.mapNotNull { it.ende }.maxOrNull()
         val beginn = when (typ) {
             BuchungsTyp.ARBEIT -> letzteEnde ?: LocalTime.of(8, 0)
@@ -185,7 +185,7 @@ class TagViewModel @Inject constructor(
         editor.value = BuchungEditor(null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute())
     }
 
-    fun buchungBearbeiten(id: String) {
+    override fun buchungBearbeiten(id: String) {
         val k = konto.value ?: return
         val b = k.daten.buchungen.firstOrNull { it.id == id } ?: return
         // Vergessene (offene) Buchung eines vergangenen Tages: Ende vorschlagen
@@ -205,13 +205,13 @@ class TagViewModel @Inject constructor(
         )
     }
 
-    fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.update { e -> e?.let(aenderung)?.copy(fehler = null) }
+    override fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.update { e -> e?.let(aenderung)?.copy(fehler = null) }
 
-    fun editorSchliessen() {
+    override fun editorSchliessen() {
         editor.value = null
     }
 
-    fun editorSpeichern() {
+    override fun editorSpeichern() {
         val e = editor.value ?: return
         if (e.speichert) return
         val fehler = when {
@@ -236,30 +236,30 @@ class TagViewModel @Inject constructor(
         }
     }
 
-    fun buchungLoeschenAnfragen(id: String) {
+    override fun buchungLoeschenAnfragen(id: String) {
         loeschen.value = Loeschanfrage.Buchung(id)
     }
 
     // Abwesenheiten
-    fun abwesenheitNeu() {
+    override fun abwesenheitNeu() {
         formular.oeffnen(AbwesenheitFormular(typ = AbwesenheitsTyp.URLAUB, von = datum, bis = datum))
     }
 
-    fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) = formular.aendern(aenderung)
+    override fun formularAendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) = formular.aendern(aenderung)
 
-    fun formularSchliessen() = formular.schliessen()
+    override fun formularSchliessen() = formular.schliessen()
 
-    fun formularSpeichern() = formular.speichern()
+    override fun formularSpeichern() = formular.speichern()
 
-    fun abwesenheitLoeschenAnfragen(a: Abwesenheit) {
+    override fun abwesenheitLoeschenAnfragen(a: Abwesenheit) {
         loeschen.value = Loeschanfrage.Eintrag(a)
     }
 
-    fun loeschenAbbrechen() {
+    override fun loeschenAbbrechen() {
         loeschen.value = null
     }
 
-    fun loeschenBestaetigen() {
+    override fun loeschenBestaetigen() {
         val anfrage = loeschen.value ?: return
         viewModelScope.launch {
             when (anfrage) {
@@ -270,7 +270,7 @@ class TagViewModel @Inject constructor(
         }
     }
 
-    fun setzeHomeoffice(an: Boolean) {
+    override fun setzeHomeoffice(an: Boolean) {
         viewModelScope.launch { konfiguration.setzeHomeoffice(datum, an) }
     }
 

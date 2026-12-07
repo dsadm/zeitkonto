@@ -66,7 +66,7 @@ fun TagRoute(viewModel: TagViewModel = hiltViewModel()) {
 }
 
 @Composable
-fun TagScreen(state: TagUiState, vm: TagViewModel) {
+fun TagScreen(state: TagUiState, aktionen: TagAktionen) {
     if (state.laden) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
@@ -76,7 +76,7 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { TagesKarte(state, vm::setzeHomeoffice) }
+        item { TagesKarte(state, aktionen::setzeHomeoffice) }
         if (TagesWarnung.HOECHSTARBEITSZEIT_UEBERSCHRITTEN in state.warnungen) {
             item { HinweisKarte(stringResource(R.string.tag_warnung_hoechst)) }
         }
@@ -87,11 +87,11 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
         // Buchungen: wie auf „Heute“ eine Fläche mit Trennlinien; Tippen öffnet den Editor (dort auch Löschen)
         item {
             AbschnittMitAktionen(stringResource(R.string.tag_buchungen)) {
-                TextButton(onClick = { vm.buchungNeu(BuchungsTyp.ARBEIT) }, modifier = Modifier.testTag("neu_arbeit")) {
+                TextButton(onClick = { aktionen.buchungNeu(BuchungsTyp.ARBEIT) }, modifier = Modifier.testTag("neu_arbeit")) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.buchung_arbeit), modifier = Modifier.padding(start = 4.dp))
                 }
-                TextButton(onClick = { vm.buchungNeu(BuchungsTyp.PAUSE) }, modifier = Modifier.testTag("neu_pause")) {
+                TextButton(onClick = { aktionen.buchungNeu(BuchungsTyp.PAUSE) }, modifier = Modifier.testTag("neu_pause")) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.buchung_pause), modifier = Modifier.padding(start = 4.dp))
                 }
@@ -104,14 +104,14 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
                 }
                 state.buchungen.forEachIndexed { i, b ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    BuchungsZeile(b) { vm.buchungBearbeiten(b.id) }
+                    BuchungsZeile(b) { aktionen.buchungBearbeiten(b.id) }
                 }
             }
         }
 
         item {
             AbschnittMitAktionen(stringResource(R.string.url_abwesenheiten)) {
-                TextButton(onClick = vm::abwesenheitNeu, modifier = Modifier.testTag("neu_abwesenheit")) {
+                TextButton(onClick = aktionen::abwesenheitNeu, modifier = Modifier.testTag("neu_abwesenheit")) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.tag_abwesenheit_neu), modifier = Modifier.padding(start = 4.dp))
                 }
@@ -124,21 +124,21 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
                 }
                 state.abwesenheiten.forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    AbwesenheitsZeile(a) { vm.abwesenheitLoeschenAnfragen(a.abwesenheit) }
+                    AbwesenheitsZeile(a) { aktionen.abwesenheitLoeschenAnfragen(a.abwesenheit) }
                 }
             }
         }
     }
 
-    state.editor?.let { BuchungEditorDialog(it, vm) }
-    state.formular?.let { AbwesenheitDialog(it, vm::formularAendern, vm::formularSpeichern, vm::formularSchliessen) }
+    state.editor?.let { BuchungEditorDialog(it, aktionen) }
+    state.formular?.let { AbwesenheitDialog(it, aktionen::formularAendern, aktionen::formularSpeichern, aktionen::formularSchliessen) }
     state.loeschen?.let {
         AlertDialog(
-            onDismissRequest = vm::loeschenAbbrechen,
+            onDismissRequest = aktionen::loeschenAbbrechen,
             title = { Text(stringResource(R.string.tag_loeschen_titel)) },
             text = { Text(stringResource(R.string.tag_loeschen_text)) },
-            confirmButton = { TextButton(onClick = vm::loeschenBestaetigen, modifier = Modifier.testTag("loeschen_ok")) { Text(stringResource(R.string.loeschen)) } },
-            dismissButton = { TextButton(onClick = vm::loeschenAbbrechen) { Text(stringResource(R.string.abbrechen)) } },
+            confirmButton = { TextButton(onClick = aktionen::loeschenBestaetigen, modifier = Modifier.testTag("loeschen_ok")) { Text(stringResource(R.string.loeschen)) } },
+            dismissButton = { TextButton(onClick = aktionen::loeschenAbbrechen) { Text(stringResource(R.string.abbrechen)) } },
         )
     }
 }
@@ -146,10 +146,10 @@ fun TagScreen(state: TagUiState, vm: TagViewModel) {
 private enum class ZeitFeld { BEGINN, ENDE }
 
 @Composable
-private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
+private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
     var zeitWahl by rememberSaveable { mutableStateOf<ZeitFeld?>(null) }
     AlertDialog(
-        onDismissRequest = vm::editorSchliessen,
+        onDismissRequest = aktionen::editorSchliessen,
         title = {
             Text(
                 stringResource(
@@ -172,11 +172,11 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
                     Text(stringResource(R.string.tag_ende, text))
                 }
                 if (e.offenErlaubt && e.ende != null) {
-                    TextButton(onClick = { vm.editorAendern { it.copy(ende = null) } }) { Text(stringResource(R.string.tag_offen_lassen)) }
+                    TextButton(onClick = { aktionen.editorAendern { it.copy(ende = null) } }) { Text(stringResource(R.string.tag_offen_lassen)) }
                 }
                 OutlinedTextField(
                     value = e.notiz,
-                    onValueChange = { t -> vm.editorAendern { it.copy(notiz = t) } },
+                    onValueChange = { t -> aktionen.editorAendern { it.copy(notiz = t) } },
                     label = { Text(stringResource(R.string.abw_notiz)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -199,8 +199,8 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
                 e.id?.let { id ->
                     TextButton(
                         onClick = {
-                            vm.editorSchliessen()
-                            vm.buchungLoeschenAnfragen(id)
+                            aktionen.editorSchliessen()
+                            aktionen.buchungLoeschenAnfragen(id)
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.testTag("editor_loeschen"),
@@ -211,16 +211,16 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = vm::editorSpeichern, enabled = !e.speichert, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
-        dismissButton = { TextButton(onClick = vm::editorSchliessen) { Text(stringResource(R.string.abbrechen)) } },
+        confirmButton = { TextButton(onClick = aktionen::editorSpeichern, enabled = !e.speichert, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
+        dismissButton = { TextButton(onClick = aktionen::editorSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
     when (zeitWahl) {
         ZeitFeld.BEGINN -> UhrzeitDialog(stringResource(R.string.tag_beginn_titel), e.beginn, { t ->
-            vm.editorAendern { it.copy(beginn = t) }
+            aktionen.editorAendern { it.copy(beginn = t) }
             zeitWahl = null
         }, { zeitWahl = null })
         ZeitFeld.ENDE -> UhrzeitDialog(stringResource(R.string.tag_ende_titel), e.ende ?: e.beginn, { t ->
-            vm.editorAendern { it.copy(ende = t) }
+            aktionen.editorAendern { it.copy(ende = t) }
             zeitWahl = null
         }, { zeitWahl = null })
         null -> Unit
