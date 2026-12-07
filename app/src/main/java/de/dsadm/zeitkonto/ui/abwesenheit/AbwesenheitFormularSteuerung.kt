@@ -27,6 +27,7 @@ internal data class AbwesenheitEntwurf(
     val ersetztSchluessel: String?,
     val ersetztIstBlock: Boolean,
     val geaendert: Boolean = false,
+    val fehlerZeigen: Boolean = false,
 ) {
     fun formular() = AbwesenheitFormular(
         typ = AbwesenheitsTyp.valueOf(typ),
@@ -38,12 +39,13 @@ internal data class AbwesenheitEntwurf(
         typWaehlbar = typWaehlbar,
         ersetzt = ersetztSchluessel?.let { Ersetzung(it, ersetztIstBlock) },
         geaendert = geaendert,
+        fehlerZeigen = fehlerZeigen,
     )
 
     companion object {
         fun aus(f: AbwesenheitFormular) = AbwesenheitEntwurf(
             f.typ.name, f.von?.toString(), f.bis?.toString(), f.umfang.name, f.stundenText, f.notiz, f.typWaehlbar,
-            f.ersetzt?.schluessel, f.ersetzt?.istBlock ?: false, f.geaendert,
+            f.ersetzt?.schluessel, f.ersetzt?.istBlock ?: false, f.geaendert, f.fehlerZeigen,
         )
     }
 }
@@ -90,7 +92,8 @@ class AbwesenheitFormularSteuerung(
             if (AbwesenheitFormularLogik.speichereAktuell(eingabe, kontoRepository, repository)) {
                 roh.wert = null
             } else {
-                roh.aendern { f -> f?.copy(speichert = false) }
+                // Ungültig: ab jetzt zeigt das Formular, was fehlt
+                roh.aendern { f -> f?.copy(speichert = false, fehlerZeigen = true) }
             }
         }
     }

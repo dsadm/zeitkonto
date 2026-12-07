@@ -1,11 +1,14 @@
 package de.dsadm.zeitkonto.ui.abwesenheit
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
@@ -30,6 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.dsadm.zeitkonto.R
@@ -63,18 +71,35 @@ fun AbwesenheitDialog(
         onSpeichern = onSpeichern,
         geaendert = formular.geaendert,
         speichernTag = "speichern",
-        speichernAktiv = formular.speicherbar && !formular.speichert,
+        // Speichern bleibt tippbar: ein Versuch mit Lücken zeigt, was fehlt
+        speichernAktiv = !formular.speichert,
     ) {
         if (formular.typWaehlbar) {
             TypAuswahl(formular.typ) { typ -> onAendern { it.copy(typ = typ) } }
         }
         Text(stringResource(R.string.abw_zeitraum), style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(onClick = { zeitraumOffen = true }, modifier = Modifier.fillMaxWidth().testTag("zeitraum")) {
+        val zeitraumFehler = formular.zeitraumFehler?.let { stringResource(it.text) }
+        OutlinedButton(
+            onClick = { zeitraumOffen = true },
+            border = if (zeitraumFehler != null) BorderStroke(1.dp, MaterialTheme.colorScheme.error) else ButtonDefaults.outlinedButtonBorder(enabled = true),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("zeitraum")
+                .semantics { if (zeitraumFehler != null) error(zeitraumFehler) },
+        ) {
             Icon(Icons.Outlined.DateRange, contentDescription = null)
             val von = formular.von
             Text(
                 if (von == null) stringResource(R.string.abw_zeitraum_waehlen) else Formatierung.zeitraum(von, formular.bis ?: von),
                 modifier = Modifier.weight(1f),
+            )
+        }
+        if (zeitraumFehler != null) {
+            Text(
+                zeitraumFehler,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         Text(stringResource(R.string.abw_umfang), style = MaterialTheme.typography.labelLarge)
@@ -93,8 +118,14 @@ fun AbwesenheitDialog(
                 onValueChange = { text -> onAendern { it.copy(stundenText = text) } },
                 label = { Text(stringResource(R.string.abw_stunden)) },
                 singleLine = true,
-                isError = formular.fehler == FormularFehler.STUNDEN_UNGUELTIG,
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = formular.stundenFehler,
+                supportingText = if (formular.stundenFehler) {
+                    { Text(stringResource(R.string.fehler_stunden)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth().testTag("stunden"),
             )
         }
         OutlinedTextField(
@@ -140,20 +171,6 @@ private fun TypAuswahl(typ: AbwesenheitsTyp, onAuswahl: (AbwesenheitsTyp) -> Uni
 
 @Composable
 private fun Vorschau(formular: AbwesenheitFormular) {
-    val fehler = formular.fehler
-    if (fehler != null) {
-        Text(
-            stringResource(
-                when (fehler) {
-                    FormularFehler.KEIN_ZEITRAUM -> R.string.fehler_kein_zeitraum
-                    FormularFehler.ENDE_VOR_BEGINN -> R.string.fehler_ende_vor_beginn
-                    FormularFehler.KEINE_ARBEITSTAGE -> R.string.fehler_keine_arbeitstage
-                    FormularFehler.STUNDEN_UNGUELTIG -> R.string.fehler_stunden
-                },
-            ),
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
     val v = formular.vorschau ?: return
     if (v.arbeitstage > 0) {
         Text(pluralStringResource(R.plurals.abw_vorschau_tage, v.arbeitstage, v.arbeitstage), style = MaterialTheme.typography.titleSmall)
@@ -199,6 +216,14 @@ private fun ZeitraumDialog(
         DateRangePicker(state = state, modifier = Modifier.height(520.dp))
     }
 }
+
+private val FormularFehler.text: Int
+    get() = when (this) {
+        FormularFehler.KEIN_ZEITRAUM -> R.string.fehler_kein_zeitraum
+        FormularFehler.ENDE_VOR_BEGINN -> R.string.fehler_ende_vor_beginn
+        FormularFehler.KEINE_ARBEITSTAGE -> R.string.fehler_keine_arbeitstage
+        FormularFehler.STUNDEN_UNGUELTIG -> R.string.fehler_stunden
+    }
 
 /** Material-DatePicker arbeiten mit UTC-Mitternacht. */
 private fun LocalDate.alsUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

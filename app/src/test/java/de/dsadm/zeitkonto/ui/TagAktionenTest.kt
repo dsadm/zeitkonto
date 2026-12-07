@@ -1,7 +1,14 @@
 package de.dsadm.zeitkonto.ui
 
 import androidx.activity.ComponentDialog
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,7 +22,9 @@ import de.dsadm.zeitkonto.data.BERLIN
 import de.dsadm.zeitkonto.domain.model.Abwesenheit
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
+import de.dsadm.zeitkonto.ui.abwesenheit.FormularFehler
 import de.dsadm.zeitkonto.ui.tag.BuchungEditor
 import de.dsadm.zeitkonto.ui.tag.TagAktionen
 import de.dsadm.zeitkonto.ui.tag.TagBuchung
@@ -154,5 +163,40 @@ class TagAktionenTest {
         assertThat(mit.aufrufe).isEmpty()
         compose.onNodeWithTag("verwerfen").performClick()
         assertThat(mit.aufrufe).containsExactly("formularSchliessen")
+    }
+
+    private fun text(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
+    private fun mitFehler(tag: String) = hasTestTag(tag) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+
+    @Test
+    fun `Abwesenheit zeigt Fehler erst nach dem Speicherversuch, am Zeitraum`() {
+        val leer = AbwesenheitFormular(typ = AbwesenheitsTyp.URLAUB, fehler = FormularFehler.KEIN_ZEITRAUM)
+        var formular by mutableStateOf(leer)
+        val aktionen = AufzeichnenderTag()
+        compose.setContent { ZeitkontoTheme { TagScreen(state.copy(formular = formular), aktionen) } }
+
+        // Beim Öffnen: kein Fehler, Speichern trotzdem tippbar
+        compose.onNodeWithText(text(R.string.fehler_kein_zeitraum)).assertDoesNotExist()
+        compose.onNode(mitFehler("zeitraum")).assertDoesNotExist()
+        compose.onNodeWithTag("speichern").assertIsEnabled().performClick()
+        assertThat(aktionen.aufrufe).containsExactly("formularSpeichern")
+
+        // Nach dem Versuch: Fehler am Zeitraum, auch für TalkBack
+        formular = leer.copy(fehlerZeigen = true)
+        compose.onNodeWithText(text(R.string.fehler_kein_zeitraum)).assertIsDisplayed()
+        compose.onNode(mitFehler("zeitraum")).assertExists()
+    }
+
+    @Test
+    fun `Ungueltige Stunden - Fehler als Hinweis am Stunden-Feld`() {
+        val tag = LocalDate.of(2026, 11, 25)
+        val f = AbwesenheitFormular(
+            typ = AbwesenheitsTyp.DIENSTREISE, von = tag, bis = tag, stundenText = "x",
+            fehler = FormularFehler.STUNDEN_UNGUELTIG, fehlerZeigen = true,
+        )
+        zeigen(state.copy(formular = f))
+        compose.onNode(mitFehler("stunden")).assertExists()
+        compose.onNode(hasTestTag("stunden") and hasAnyDescendant(hasText(text(R.string.fehler_stunden))), useUnmergedTree = true).assertExists()
+        compose.onNode(mitFehler("zeitraum")).assertDoesNotExist()
     }
 }

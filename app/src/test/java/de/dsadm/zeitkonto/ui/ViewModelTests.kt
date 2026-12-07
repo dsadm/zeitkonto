@@ -9,6 +9,7 @@ import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.export.ExportDienst
+import de.dsadm.zeitkonto.ui.abwesenheit.FormularFehler
 import de.dsadm.zeitkonto.ui.export.ExportArt
 import de.dsadm.zeitkonto.ui.export.ExportStatus
 import de.dsadm.zeitkonto.ui.export.ExportViewModel
@@ -450,6 +451,22 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
         vm.loeschenBestaetigen()
         val nachher = vm.uiState.warteAuf { it.bloecke.isEmpty() && it.loeschenBestaetigen == null }
         assertThat(nachher.konto?.rest).isEqualTo(30.0)
+    }
+
+    @Test
+    fun `Fehler im Formular erst nach dem Speicherversuch`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.abwesenheitEintragen()
+        val offen = vm.uiState.warteAuf { it.formular != null }.formular!!
+        assertThat(offen.fehler).isEqualTo(FormularFehler.KEIN_ZEITRAUM)
+        assertThat(offen.zeitraumFehler).isNull()
+
+        vm.formularSpeichern()
+        val nachVersuch = vm.uiState.warteAuf { it.formular?.fehlerZeigen == true }.formular!!
+        assertThat(nachVersuch.zeitraumFehler).isEqualTo(FormularFehler.KEIN_ZEITRAUM)
+        assertThat(nachVersuch.speichert).isFalse()
+        assertThat(vm.uiState.value.bloecke).isEmpty()
     }
 
     @Test

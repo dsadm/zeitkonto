@@ -40,9 +40,15 @@ data class AbwesenheitFormular(
     val speichert: Boolean = false,
     /** Etwas wurde geändert: Schließen fragt erst nach. */
     val geaendert: Boolean = false,
+    /** Speichern wurde versucht: erst dann zeigt das Formular [fehler] an (nicht schon beim Öffnen). */
+    val fehlerZeigen: Boolean = false,
 ) {
     val stundenErfassbar: Boolean get() = typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT
     val speicherbar: Boolean get() = fehler == null && vorschau != null && vorschau.arbeitstage > 0
+
+    /** Fehler am Zeitraum bzw. an den Stunden – nur nach einem Speicherversuch. */
+    val zeitraumFehler: FormularFehler? get() = fehler?.takeIf { fehlerZeigen && it != FormularFehler.STUNDEN_UNGUELTIG }
+    val stundenFehler: Boolean get() = fehlerZeigen && fehler == FormularFehler.STUNDEN_UNGUELTIG
 }
 
 /** Reine Logik des Formulars: Validierung, Vorschau und Speichern. */
