@@ -11,13 +11,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -136,7 +142,10 @@ fun KalenderScreen(
             label = "monat",
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).blaetternWischen(onVor, onNaechster).testTag("monatsraster"),
         ) { s ->
-            Column {
+            // Zellen sind mindestens 4:5 hoch, wachsen bei großer Schrift aber mit; eine Woche bleibt gleich hoch
+            BoxWithConstraints {
+                val mindestHoehe = maxWidth / 7 / 0.8f
+                Column {
                 Row(Modifier.fillMaxWidth()) {
                     DayOfWeek.entries.forEach {
                         Text(
@@ -149,13 +158,17 @@ fun KalenderScreen(
                     }
                 }
                 s.wochen.forEach { woche ->
-                    Row(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                         woche.forEach { tag ->
-                            TagZelle(tag, gewaehlt = tag.imMonat && tag.datum == auswahl?.datum, Modifier.weight(1f)) { tippen(tag) }
+                            TagZelle(
+                                tag,
+                                gewaehlt = tag.imMonat && tag.datum == auswahl?.datum,
+                                Modifier.weight(1f).heightIn(min = mindestHoehe).fillMaxHeight(),
+                            ) { tippen(tag) }
                         }
                     }
                 }
-            }
+            } }
         }
         auswahl?.let { TagDetail(it) { onTag(it.datum) } }
         Legende(state)
@@ -230,7 +243,6 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
     val klickLabel = stringResource(if (gewaehlt || !tag.imMonat) R.string.kal_tag_oeffnen else R.string.kal_auswaehlen)
     Box(
         modifier
-            .aspectRatio(0.8f)
             .padding(2.dp)
             .then(if (gewaehlt) Modifier.border(2.dp, farben.onSurface, form) else Modifier)
             .background(zelle?.first ?: Color.Transparent, form)
@@ -250,10 +262,10 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
             !tag.arbeitstag -> farben.onSurfaceVariant
             else -> farben.onSurface
         }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Heute: Tageszahl im blauen Kreis – unabhängig von Auswahl und Zellfarbe erkennbar
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Heute: Tageszahl im blauen Kreis – unabhängig von Auswahl und Zellfarbe erkennbar; wächst mit der Schrift
             Box(
-                Modifier.size(24.dp).then(if (tag.heute) Modifier.background(farben.primary, CircleShape) else Modifier),
+                Modifier.defaultMinSize(24.dp, 24.dp).then(if (tag.heute) Modifier.background(farben.primary, CircleShape) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -261,6 +273,9 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (tag.heute) FontWeight.Bold else FontWeight.Normal,
                     color = if (tag.heute) farben.onPrimary else textFarbe,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 2.dp),
                 )
             }
             // Kürzel bleibt neben der Farbe stehen, damit Arten auch ohne Farbsehen unterscheidbar sind
@@ -280,7 +295,8 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
                     if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, tint = textFarbe, modifier = Modifier.size(12.dp))
                 }
             }
-            saldo?.let {
+            // Bei sehr großer Schrift passt der Saldo nicht mehr in die Zelle – er bleibt in Beschreibung und Detailzeile
+            saldo?.takeIf { LocalDensity.current.fontScale < SALDO_AUSBLENDEN_AB }?.let {
                 Text(
                     Formatierung.dauer(it, vorzeichen = true),
                     style = MaterialTheme.typography.labelSmall,
@@ -397,12 +413,22 @@ private fun LegendenEintrag(text: String, zeichen: @Composable () -> Unit) {
 
 @Composable
 private fun Farbfeld(grund: Color, schrift: Color, kuerzel: String) {
-    Box(Modifier.size(width = 26.dp, height = 20.dp).background(grund, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.defaultMinSize(26.dp, 20.dp).background(grund, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
         if (kuerzel.isNotEmpty()) {
-            Text(kuerzel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = schrift, maxLines = 1)
+            Text(
+                kuerzel,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = schrift,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 }
+
+/** Ab dieser Schriftskalierung (Android-Stufe „sehr groß“) zeigen Kalenderzellen keinen Saldo mehr. */
+internal const val SALDO_AUSBLENDEN_AB = 1.5f
 
 private fun kuerzel(typ: AbwesenheitsTyp): Int = when (typ) {
     AbwesenheitsTyp.URLAUB -> R.string.abw_kurz_urlaub

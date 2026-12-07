@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -205,7 +207,7 @@ fun HeuteScreen(
                         TextButton(
                             onClick = { onKorrigieren(state.datum) },
                             contentPadding = PaddingValues(horizontal = 12.dp),
-                            modifier = Modifier.padding(top = 8.dp).height(36.dp).testTag("bearbeiten"),
+                            modifier = Modifier.padding(top = 8.dp).heightIn(min = 36.dp).testTag("bearbeiten"),
                         ) {
                             Text(stringResource(R.string.heute_bearbeiten))
                         }
@@ -527,6 +529,7 @@ private fun StempelKnoepfe(
     onKorrigieren: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Mindesthöhe statt fester Höhe: bei großer Schrift wächst der Knopf und der Text bricht um
     val hoehe = 64.dp
     val form = RoundedCornerShape(20.dp)
     // Vergessene Buchung eines Vortags: Stempeln erst nach der Korrektur (wie Widget und Kachel)
@@ -535,7 +538,7 @@ private fun StempelKnoepfe(
         OutlinedButton(
             onClick = { onKorrigieren(vergessen) },
             shape = form,
-            modifier = modifier.fillMaxWidth().height(hoehe).testTag("erst_korrigieren"),
+            modifier = modifier.fillMaxWidth().heightIn(min = hoehe).testTag("erst_korrigieren"),
         ) { KnopfInhalt(Icons.Outlined.EditCalendar, stringResource(R.string.heute_erst_korrigieren, Formatierung.datum(vergessen))) }
         return
     }
@@ -543,21 +546,21 @@ private fun StempelKnoepfe(
         StempelStatus.NICHT_ANWESEND -> Button(
             onClick = onKommen,
             shape = form,
-            modifier = modifier.fillMaxWidth().height(hoehe).testTag("kommen"),
+            modifier = modifier.fillMaxWidth().heightIn(min = hoehe).testTag("kommen"),
         ) { KnopfInhalt(Icons.AutoMirrored.Outlined.Login, stringResource(R.string.heute_kommen)) }
         StempelStatus.ARBEITET -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilledTonalButton(onClick = onPause, shape = form, modifier = Modifier.weight(2f).height(hoehe).testTag("pause")) {
+            FilledTonalButton(onClick = onPause, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("pause")) {
                 KnopfInhalt(Icons.Outlined.Coffee, stringResource(R.string.heute_pause))
             }
-            Button(onClick = onGehen, shape = form, modifier = Modifier.weight(3f).height(hoehe).testTag("gehen")) {
+            Button(onClick = onGehen, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("gehen")) {
                 KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
             }
         }
         StempelStatus.IN_PAUSE -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onPause, shape = form, modifier = Modifier.weight(3f).height(hoehe).testTag("pause")) {
+            Button(onClick = onPause, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("pause")) {
                 KnopfInhalt(Icons.Outlined.PlayArrow, stringResource(R.string.heute_pause_beenden))
             }
-            OutlinedButton(onClick = onGehen, shape = form, modifier = Modifier.weight(2f).height(hoehe).testTag("gehen")) {
+            OutlinedButton(onClick = onGehen, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("gehen")) {
                 KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
             }
         }
@@ -569,7 +572,7 @@ private fun KnopfInhalt(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
