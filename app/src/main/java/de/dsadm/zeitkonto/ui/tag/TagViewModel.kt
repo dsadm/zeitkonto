@@ -68,6 +68,8 @@ data class BuchungEditor(
     /** Offen lassen ist nur für heute erlaubt. */
     val offenErlaubt: Boolean,
     val fehler: EditorFehler? = null,
+    /** Speichern läuft: weitere Tipps auf „Speichern“ werden ignoriert (sonst entstünde die Buchung doppelt). */
+    val speichert: Boolean = false,
 ) {
     /** Ende vor Beginn bedeutet: Ende am Folgetag. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
     val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
@@ -211,6 +213,7 @@ class TagViewModel @Inject constructor(
 
     fun editorSpeichern() {
         val e = editor.value ?: return
+        if (e.speichert) return
         val fehler = when {
             e.ende == null && !e.offenErlaubt -> EditorFehler.ENDE_FEHLT
             e.endeGleichBeginn -> EditorFehler.ENDE_GLEICH_BEGINN
@@ -222,11 +225,13 @@ class TagViewModel @Inject constructor(
         }
         val beginn = datum.atTime(e.beginn).atZone(e.zone).toInstant()
         val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) datum.plusDays(1) else datum).atTime(t).atZone(e.zone).toInstant() }
+        // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon
+        editor.value = e.copy(speichert = true)
         viewModelScope.launch {
             val buchung = Zeitbuchung(e.id ?: ids.neu(), beginn, ende, e.zone, e.typ, e.notiz.trim().ifEmpty { null })
             when (buchungen.korrigieren(buchung)) {
                 Korrektur.OK -> editor.value = null
-                Korrektur.BEREITS_OFFEN -> editor.update { it?.copy(fehler = EditorFehler.BEREITS_OFFEN) }
+                Korrektur.BEREITS_OFFEN -> editor.update { it?.copy(fehler = EditorFehler.BEREITS_OFFEN, speichert = false) }
             }
         }
     }

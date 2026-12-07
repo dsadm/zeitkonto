@@ -211,7 +211,7 @@ private fun BuchungEditorDialog(e: BuchungEditor, vm: TagViewModel) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = vm::editorSpeichern, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
+        confirmButton = { TextButton(onClick = vm::editorSpeichern, enabled = !e.speichert, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
         dismissButton = { TextButton(onClick = vm::editorSchliessen) { Text(stringResource(R.string.abbrechen)) } },
     )
     when (zeitWahl) {

@@ -36,6 +36,8 @@ data class AbwesenheitFormular(
     val fehler: FormularFehler? = null,
     /** Gesetzt beim Ändern: Diese Abwesenheit wird nach dem Speichern entfernt. */
     val ersetzt: Ersetzung? = null,
+    /** Speichern läuft: weitere Tipps werden ignoriert (sonst entstünde die Abwesenheit doppelt). */
+    val speichert: Boolean = false,
 ) {
     val stundenErfassbar: Boolean get() = typ.wirkung == AbwesenheitsTyp.Wirkung.ARBEITSZEIT
     val speicherbar: Boolean get() = fehler == null && vorschau != null && vorschau.arbeitstage > 0

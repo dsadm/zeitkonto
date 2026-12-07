@@ -112,7 +112,7 @@ fun AbwesenheitDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSpeichern, enabled = formular.speicherbar, modifier = Modifier.testTag("speichern")) {
+            TextButton(onClick = onSpeichern, enabled = formular.speicherbar && !formular.speichert, modifier = Modifier.testTag("speichern")) {
                 Text(stringResource(R.string.speichern))
             }
         },

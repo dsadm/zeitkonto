@@ -358,6 +358,31 @@ class TagViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Doppeltipp auf Speichern legt eine neue Buchung nur einmal an`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        val vm = vm("2026-11-24")
+        vm.uiState.warteAuf { !it.laden }
+        vm.buchungNeu(BuchungsTyp.ARBEIT)
+        vm.uiState.warteAuf { it.editor != null }
+        vm.editorSpeichern()
+        vm.editorSpeichern()
+        vm.uiState.warteAuf { it.editor == null && it.buchungen.isNotEmpty() }
+        assertThat(runBlocking { buchungen.alle.first() }).hasSize(1)
+    }
+
+    @Test
+    fun `Doppeltipp auf Speichern legt eine neue Abwesenheit nur einmal an`() {
+        val vm = vm("2026-11-26")
+        vm.uiState.warteAuf { !it.laden }
+        vm.abwesenheitNeu()
+        vm.uiState.warteAuf { it.formular?.speicherbar == true }
+        vm.formularSpeichern()
+        vm.formularSpeichern()
+        vm.uiState.warteAuf { it.formular == null && it.abwesenheiten.isNotEmpty() }
+        assertThat(runBlocking { abwesenheiten.alle.first() }).hasSize(1)
+    }
+
+    @Test
     fun `Abwesenheit fuer den Tag eintragen und Homeoffice setzen`() {
         val vm = vm("2026-11-26")
         vm.uiState.warteAuf { !it.laden }

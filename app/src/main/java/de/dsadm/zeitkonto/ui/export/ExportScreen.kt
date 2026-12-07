@@ -136,6 +136,8 @@ class ExportViewModel @Inject constructor(
      */
     fun exportieren(art: ExportArt, ziel: Uri) {
         val s = zustand.value
+        // Ein Export nach dem anderen
+        if (s.status == ExportStatus.LAEUFT) return
         val vorschau = uiState.value
         zustand.update { it.copy(status = ExportStatus.LAEUFT) }
         viewModelScope.launch {
@@ -188,7 +190,9 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (state.status == ExportStatus.LAEUFT) LinearProgressIndicator(Modifier.fillMaxWidth())
+        // Während eines Exports sind alle Export-Knöpfe gesperrt
+        val aktiv = state.status != ExportStatus.LAEUFT
+        if (!aktiv) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.status?.takeIf { it != ExportStatus.LAEUFT }?.let { ExportMeldung(it == ExportStatus.FERTIG) }
 
         // Jahresberichte
@@ -199,6 +203,7 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
             pdf = ExportArt.STEUER_PDF to "steuer_pdf",
             csv = ExportArt.STEUER_CSV to "steuer_csv",
             onExport = onExport,
+            aktiv = aktiv,
         ) { state.steuer?.let { SteuerVorschau(it) } }
         Bericht(
             stringResource(R.string.exp_homeoffice_titel),
@@ -206,12 +211,14 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
             pdf = ExportArt.HOMEOFFICE_PDF to "ho_pdf",
             csv = ExportArt.HOMEOFFICE_CSV to "ho_csv",
             onExport = onExport,
+            aktiv = aktiv,
         )
         Bericht(
             stringResource(R.string.exp_arbeitszeit_titel),
             stringResource(R.string.exp_arbeitszeit_jahr_hinweis, state.jahr),
             csv = ExportArt.ARBEITSZEIT_JAHR_CSV to "jahr_csv",
             onExport = onExport,
+            aktiv = aktiv,
         )
 
         // Monatsberichte
@@ -228,12 +235,14 @@ fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) ->
             null,
             pdf = ExportArt.MONATSABSCHLUSS_PDF to "monat_pdf",
             onExport = onExport,
+            aktiv = aktiv,
         ) { state.abschluss?.let { AbschlussVorschau(it) } }
         Bericht(
             stringResource(R.string.exp_arbeitszeit_titel),
             stringResource(R.string.exp_arbeitszeit_monat_hinweis),
             csv = ExportArt.ARBEITSZEIT_MONAT_CSV to "monat_csv",
             onExport = onExport,
+            aktiv = aktiv,
         )
         Text(
             stringResource(R.string.exp_zeitraum_hinweis),
@@ -252,6 +261,7 @@ private fun Bericht(
     pdf: Pair<ExportArt, String>? = null,
     csv: Pair<ExportArt, String>? = null,
     onExport: (ExportArt) -> Unit,
+    aktiv: Boolean = true,
     vorschau: @Composable () -> Unit = {},
 ) {
     Flaeche(Modifier.fillMaxWidth()) {
@@ -261,13 +271,13 @@ private fun Bericht(
             vorschau()
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pdf?.let { (art, tag) ->
-                    FilledTonalButton(onClick = { onExport(art) }, modifier = Modifier.weight(1f).testTag(tag)) {
+                    FilledTonalButton(onClick = { onExport(art) }, enabled = aktiv, modifier = Modifier.weight(1f).testTag(tag)) {
                         Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.exp_pdf), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
                 csv?.let { (art, tag) ->
-                    OutlinedButton(onClick = { onExport(art) }, modifier = Modifier.weight(1f).testTag(tag)) {
+                    OutlinedButton(onClick = { onExport(art) }, enabled = aktiv, modifier = Modifier.weight(1f).testTag(tag)) {
                         Icon(Icons.Outlined.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.exp_csv), modifier = Modifier.padding(start = 8.dp))
                     }

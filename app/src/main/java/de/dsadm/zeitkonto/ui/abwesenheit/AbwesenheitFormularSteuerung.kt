@@ -42,8 +42,15 @@ class AbwesenheitFormularSteuerung(
 
     fun speichern() {
         val eingabe = roh.value ?: return
+        if (eingabe.speichert) return
+        // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon
+        roh.value = eingabe.copy(speichert = true)
         scope.launch {
-            if (AbwesenheitFormularLogik.speichereAktuell(eingabe, kontoRepository, repository)) roh.value = null
+            if (AbwesenheitFormularLogik.speichereAktuell(eingabe, kontoRepository, repository)) {
+                roh.value = null
+            } else {
+                roh.update { f -> f?.copy(speichert = false) }
+            }
         }
     }
 }
