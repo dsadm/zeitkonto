@@ -33,9 +33,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -44,6 +41,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -97,6 +95,7 @@ data class ExportUiState(
 
 @HiltViewModel
 class ExportViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val dienst: ExportDienst,
     kontoRepository: KontoRepository,
     private val zeit: Zeitgeber,
@@ -115,6 +114,28 @@ class ExportViewModel @Inject constructor(
 
     fun jahr(delta: Int) = zustand.update { it.copy(jahr = it.jahr + delta, status = null) }
     fun monat(delta: Long) = zustand.update { it.copy(monat = it.monat.plusMonths(delta), status = null) }
+
+    /**
+     * Der Bericht, für den gerade die Dateiauswahl offen ist. Im SavedStateHandle, weil die App währenddessen
+     * neu aufgebaut oder beendet werden kann – sonst landete z. B. CSV in einer als PDF benannten Datei.
+     */
+    val gewaehlt: ExportArt?
+        get() = savedStateHandle.get<String>(GEWAEHLT)?.let { name -> ExportArt.entries.firstOrNull { it.name == name } }
+
+    fun waehlen(art: ExportArt) {
+        savedStateHandle[GEWAEHLT] = art.name
+    }
+
+    /** Ergebnis der Dateiauswahl: exportiert den zuvor gewählten Bericht; ohne Ziel (abgebrochen) nur die Wahl vergessen. */
+    fun dateiGewaehlt(ziel: Uri?) {
+        val art = gewaehlt
+        savedStateHandle.remove<String>(GEWAEHLT)
+        if (art != null && ziel != null) exportieren(art, ziel)
+    }
+
+    private companion object {
+        const val GEWAEHLT = "export_gewaehlt"
+    }
 
     /** Vorgeschlagener Dateiname für die Dateiauswahl; [text] liefert den übersetzten Namensanfang. */
     fun dateiname(art: ExportArt, text: (Int) -> String): String {
@@ -170,15 +191,11 @@ class ExportViewModel @Inject constructor(
 fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resources = LocalResources.current
-    var art by remember { mutableStateOf(ExportArt.HOMEOFFICE_CSV) }
-    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { viewModel.exportieren(art, it) }
-    }
-    val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        uri?.let { viewModel.exportieren(art, it) }
-    }
+    // Die Wahl liegt im ViewModel (SavedStateHandle) und übersteht so Neuaufbau und Prozessende
+    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv"), viewModel::dateiGewaehlt)
+    val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf"), viewModel::dateiGewaehlt)
     ExportScreen(state, onJahr = viewModel::jahr, onMonat = viewModel::monat) { gewaehlt ->
-        art = gewaehlt
+        viewModel.waehlen(gewaehlt)
         val name = viewModel.dateiname(gewaehlt, resources::getString)
         if (gewaehlt.mime == "application/pdf") pdf.launch(name) else csv.launch(name)
     }

@@ -9,7 +9,10 @@ import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.export.Arbeitsort
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.export.ExportDienst
+import de.dsadm.zeitkonto.ui.export.ExportArt
+import de.dsadm.zeitkonto.ui.export.ExportStatus
 import de.dsadm.zeitkonto.ui.export.ExportViewModel
+import androidx.lifecycle.SavedStateHandle
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.ui.heute.Gestempelt
 import de.dsadm.zeitkonto.ui.heute.HeuteMeldung
@@ -340,9 +343,38 @@ class ZeitkontoViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class ExportViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = ExportViewModel(
-        ExportDienst(androidx.test.core.app.ApplicationProvider.getApplicationContext(), konto, zeit), konto, zeit,
-    ).verwaltet()
+    private fun dienst() = ExportDienst(androidx.test.core.app.ApplicationProvider.getApplicationContext(), konto, zeit)
+
+    private fun vm(handle: SavedStateHandle = SavedStateHandle()) = ExportViewModel(handle, dienst(), konto, zeit).verwaltet()
+
+    @Test
+    fun `Gewaehlter Bericht uebersteht den Neuaufbau bis zur Dateiauswahl`() {
+        modellAb(LocalDate.of(2026, 10, 1))
+        val handle = SavedStateHandle()
+        vm(handle).waehlen(ExportArt.STEUER_CSV)
+
+        // Neues ViewModel mit dem gesicherten Zustand – wie nach Drehen oder Prozessende
+        val neu = vm(handle)
+        assertThat(neu.gewaehlt).isEqualTo(ExportArt.STEUER_CSV)
+        val datei = java.io.File.createTempFile("steuer", ".csv")
+        neu.dateiGewaehlt(android.net.Uri.fromFile(datei))
+        assertThat(neu.uiState.warteAuf { it.status == ExportStatus.FERTIG || it.status == ExportStatus.FEHLER }.status)
+            .isEqualTo(ExportStatus.FERTIG)
+        // Wirklich der gewählte Bericht, nicht der Standard (Homeoffice-CSV)
+        val erwartet = runBlocking { dienst().let { it.steuerCsv(it.steuerUebersicht(2026)) } }
+        assertThat(datei.readBytes()).isEqualTo(erwartet)
+        assertThat(neu.gewaehlt).isNull()
+    }
+
+    @Test
+    fun `Abgebrochene Dateiauswahl exportiert nichts und vergisst die Wahl`() {
+        val handle = SavedStateHandle()
+        val vm = vm(handle)
+        vm.waehlen(ExportArt.HOMEOFFICE_CSV)
+        vm.dateiGewaehlt(null)
+        assertThat(vm.gewaehlt).isNull()
+        assertThat(vm.uiState.value.status).isNull()
+    }
 
     @Test
     fun `Vorschau von Steuer und Monatsabschluss folgt der Auswahl`() {
