@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -552,10 +553,17 @@ private fun PausenstufenDialog(e: Einstellungen, aktionen: EinstellungenAktionen
     var ab2 by rememberSaveable { mutableStateOf(Formatierung.dauerEingabe(stufen[1].abMehrAls)) }
     var p2 by rememberSaveable { mutableStateOf(stufen[1].mindestpause.toMinutes().toString()) }
     var fehler by rememberSaveable { mutableStateOf(false) }
+    val anfang = remember(stufen) {
+        listOf(
+            Formatierung.dauerEingabe(stufen[0].abMehrAls), stufen[0].mindestpause.toMinutes().toString(),
+            Formatierung.dauerEingabe(stufen[1].abMehrAls), stufen[1].mindestpause.toMinutes().toString(),
+        )
+    }
     VollbildDialog(
         titel = stringResource(R.string.einst_pausenstufen),
         onSchliessen = schliessen,
         onSpeichern = { if (aktionen.setzePausenstufen(ab1, p1, ab2, p2)) schliessen() else fehler = true },
+        geaendert = listOf(ab1, p1, ab2, p2) != anfang,
         speichernTag = "pausenstufen_speichern",
     ) {
         Text(
@@ -582,6 +590,7 @@ private fun ModellDialog(f: ModellFormular, aktionen: EinstellungenAktionen) {
         titel = stringResource(R.string.einst_modell_neu),
         onSchliessen = aktionen::modellFormularSchliessen,
         onSpeichern = aktionen::modellSpeichern,
+        geaendert = f.geaendert,
         speichernTag = "modell_speichern",
     ) {
         OutlinedButton(onClick = { datumWahl = true }, modifier = Modifier.fillMaxWidth()) {

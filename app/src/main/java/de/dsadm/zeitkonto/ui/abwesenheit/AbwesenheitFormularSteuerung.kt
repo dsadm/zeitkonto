@@ -26,6 +26,7 @@ internal data class AbwesenheitEntwurf(
     val typWaehlbar: Boolean,
     val ersetztSchluessel: String?,
     val ersetztIstBlock: Boolean,
+    val geaendert: Boolean = false,
 ) {
     fun formular() = AbwesenheitFormular(
         typ = AbwesenheitsTyp.valueOf(typ),
@@ -36,12 +37,13 @@ internal data class AbwesenheitEntwurf(
         notiz = notiz,
         typWaehlbar = typWaehlbar,
         ersetzt = ersetztSchluessel?.let { Ersetzung(it, ersetztIstBlock) },
+        geaendert = geaendert,
     )
 
     companion object {
         fun aus(f: AbwesenheitFormular) = AbwesenheitEntwurf(
             f.typ.name, f.von?.toString(), f.bis?.toString(), f.umfang.name, f.stundenText, f.notiz, f.typWaehlbar,
-            f.ersetzt?.schluessel, f.ersetzt?.istBlock ?: false,
+            f.ersetzt?.schluessel, f.ersetzt?.istBlock ?: false, f.geaendert,
         )
     }
 }
@@ -72,7 +74,7 @@ class AbwesenheitFormularSteuerung(
     }
 
     fun aendern(aenderung: (AbwesenheitFormular) -> AbwesenheitFormular) {
-        roh.aendern { f -> f?.let(aenderung) }
+        roh.aendern { f -> f?.let(aenderung)?.copy(geaendert = true) }
     }
 
     fun schliessen() {

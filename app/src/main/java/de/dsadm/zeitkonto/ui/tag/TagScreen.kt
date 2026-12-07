@@ -56,6 +56,7 @@ import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitDialog
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
+import de.dsadm.zeitkonto.ui.common.VollbildDialog
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
 import de.dsadm.zeitkonto.ui.common.Flaeche
 
@@ -148,72 +149,67 @@ private enum class ZeitFeld { BEGINN, ENDE }
 @Composable
 private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
     var zeitWahl by rememberSaveable { mutableStateOf<ZeitFeld?>(null) }
-    AlertDialog(
-        onDismissRequest = aktionen::editorSchliessen,
-        title = {
+    VollbildDialog(
+        titel = stringResource(
+            when {
+                e.id == null && e.typ == BuchungsTyp.ARBEIT -> R.string.tag_neue_arbeit
+                e.id == null -> R.string.tag_neue_pause
+                else -> R.string.tag_buchung_bearbeiten
+            },
+        ),
+        onSchliessen = aktionen::editorSchliessen,
+        onSpeichern = aktionen::editorSpeichern,
+        geaendert = e.geaendert,
+        speichernTag = "editor_speichern",
+        speichernAktiv = !e.speichert,
+    ) {
+        OutlinedButton(onClick = { zeitWahl = ZeitFeld.BEGINN }, modifier = Modifier.fillMaxWidth().testTag("beginn")) {
+            Text(stringResource(R.string.tag_beginn, Formatierung.uhrzeit(e.beginn)))
+        }
+        OutlinedButton(onClick = { zeitWahl = ZeitFeld.ENDE }, modifier = Modifier.fillMaxWidth().testTag("ende")) {
+            val text = e.ende?.let { Formatierung.uhrzeit(it) + if (e.endeFolgetag) " " + stringResource(R.string.tag_folgetag) else "" }
+                ?: stringResource(R.string.tag_offen)
+            Text(stringResource(R.string.tag_ende, text))
+        }
+        if (e.offenErlaubt && e.ende != null) {
+            TextButton(onClick = { aktionen.editorAendern { it.copy(ende = null) } }) { Text(stringResource(R.string.tag_offen_lassen)) }
+        }
+        OutlinedTextField(
+            value = e.notiz,
+            onValueChange = { t -> aktionen.editorAendern { it.copy(notiz = t) } },
+            label = { Text(stringResource(R.string.abw_notiz)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        e.fehler?.let {
             Text(
                 stringResource(
-                    when {
-                        e.id == null && e.typ == BuchungsTyp.ARBEIT -> R.string.tag_neue_arbeit
-                        e.id == null -> R.string.tag_neue_pause
-                        else -> R.string.tag_buchung_bearbeiten
+                    when (it) {
+                        EditorFehler.ENDE_FEHLT -> R.string.fehler_ende_fehlt
+                        EditorFehler.ENDE_GLEICH_BEGINN -> R.string.fehler_ende_gleich
+                        EditorFehler.BEREITS_OFFEN -> R.string.fehler_bereits_offen
                     },
                 ),
+                color = MaterialTheme.colorScheme.error,
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { zeitWahl = ZeitFeld.BEGINN }, modifier = Modifier.fillMaxWidth().testTag("beginn")) {
-                    Text(stringResource(R.string.tag_beginn, Formatierung.uhrzeit(e.beginn)))
-                }
-                OutlinedButton(onClick = { zeitWahl = ZeitFeld.ENDE }, modifier = Modifier.fillMaxWidth().testTag("ende")) {
-                    val text = e.ende?.let { Formatierung.uhrzeit(it) + if (e.endeFolgetag) " " + stringResource(R.string.tag_folgetag) else "" }
-                        ?: stringResource(R.string.tag_offen)
-                    Text(stringResource(R.string.tag_ende, text))
-                }
-                if (e.offenErlaubt && e.ende != null) {
-                    TextButton(onClick = { aktionen.editorAendern { it.copy(ende = null) } }) { Text(stringResource(R.string.tag_offen_lassen)) }
-                }
-                OutlinedTextField(
-                    value = e.notiz,
-                    onValueChange = { t -> aktionen.editorAendern { it.copy(notiz = t) } },
-                    label = { Text(stringResource(R.string.abw_notiz)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                e.fehler?.let {
-                    Text(
-                        stringResource(
-                            when (it) {
-                                EditorFehler.ENDE_FEHLT -> R.string.fehler_ende_fehlt
-                                EditorFehler.ENDE_GLEICH_BEGINN -> R.string.fehler_ende_gleich
-                                EditorFehler.BEREITS_OFFEN -> R.string.fehler_bereits_offen
-                            },
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                if (e.endeFolgetag) {
-                    Text(stringResource(R.string.tag_hinweis_mitternacht), style = MaterialTheme.typography.bodySmall)
-                }
-                // Löschen sitzt hier statt als Papierkorb an jeder Zeile – mit Rückfrage
-                e.id?.let { id ->
-                    TextButton(
-                        onClick = {
-                            aktionen.editorSchliessen()
-                            aktionen.buchungLoeschenAnfragen(id)
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.testTag("editor_loeschen"),
-                    ) {
-                        Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.tag_buchung_loeschen), modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
+        }
+        if (e.endeFolgetag) {
+            Text(stringResource(R.string.tag_hinweis_mitternacht), style = MaterialTheme.typography.bodySmall)
+        }
+        // Löschen sitzt hier statt als Papierkorb an jeder Zeile – mit Rückfrage
+        e.id?.let { id ->
+            TextButton(
+                onClick = {
+                    aktionen.editorSchliessen()
+                    aktionen.buchungLoeschenAnfragen(id)
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.testTag("editor_loeschen"),
+            ) {
+                Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.tag_buchung_loeschen), modifier = Modifier.padding(start = 6.dp))
             }
-        },
-        confirmButton = { TextButton(onClick = aktionen::editorSpeichern, enabled = !e.speichert, modifier = Modifier.testTag("editor_speichern")) { Text(stringResource(R.string.speichern)) } },
-        dismissButton = { TextButton(onClick = aktionen::editorSchliessen) { Text(stringResource(R.string.abbrechen)) } },
-    )
+        }
+    }
     when (zeitWahl) {
         ZeitFeld.BEGINN -> UhrzeitDialog(stringResource(R.string.tag_beginn_titel), e.beginn, { t ->
             aktionen.editorAendern { it.copy(beginn = t) }

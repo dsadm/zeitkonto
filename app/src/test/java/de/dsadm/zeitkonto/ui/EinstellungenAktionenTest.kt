@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import de.dsadm.zeitkonto.ui.anleitung.AnleitungScreen
 import de.dsadm.zeitkonto.ui.common.ModellEingabe
@@ -150,6 +152,27 @@ class EinstellungenAktionenTest {
         compose.onNodeWithTag("pausenstufen_speichern").performClick()
         compose.onNodeWithTag("vollbild_dialog").assertDoesNotExist()
         compose.runOnIdle { assertThat(aktionen.aufrufe).contains("pausenstufen") }
+    }
+
+    @Test
+    fun `Pausenregel - ohne Aenderung sofort zu, nach Aenderung erst nach Rueckfrage`() {
+        val aktionen = AufzeichnendeEinstellungen()
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
+        compose.onNodeWithTag("grundeinrichtung").performClick()
+        compose.onNodeWithText("Pausenregel").performClick()
+        compose.onNodeWithTag("vollbild_schliessen").performClick()
+        compose.onNodeWithTag("vollbild_dialog").assertDoesNotExist()
+
+        compose.onNodeWithText("Pausenregel").performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performTextReplacement("45")
+        compose.onNodeWithTag("vollbild_schliessen").performClick()
+        compose.onNodeWithTag("verwerfen").assertIsDisplayed()
+        compose.onNodeWithTag("weiter_bearbeiten").performClick()
+        compose.onNodeWithTag("vollbild_dialog").assertIsDisplayed()
+        compose.onNodeWithTag("vollbild_schliessen").performClick()
+        compose.onNodeWithTag("verwerfen").performClick()
+        compose.onNodeWithTag("vollbild_dialog").assertDoesNotExist()
+        compose.runOnIdle { assertThat(aktionen.aufrufe).doesNotContain("pausenstufen") }
     }
 
     @Test

@@ -436,6 +436,7 @@ class TagViewModelTest : ViewModelTestBasis() {
         val vorher = vm("2026-11-24", handle)
         vorher.uiState.warteAuf { !it.laden }
         vorher.buchungNeu(BuchungsTyp.PAUSE)
+        assertThat(vorher.uiState.warteAuf { it.editor != null }.editor!!.geaendert).isFalse()
         vorher.editorAendern { it.copy(beginn = LocalTime.of(12, 15), notiz = "Arzt") }
         vorher.abwesenheitNeu()
         vorher.formularAendern { it.copy(typ = AbwesenheitsTyp.KRANK, notiz = "Grippe") }
@@ -449,10 +450,12 @@ class TagViewModelTest : ViewModelTestBasis() {
         assertThat(e.beginn).isEqualTo(LocalTime.of(12, 15))
         assertThat(e.ende).isEqualTo(LocalTime.of(12, 30))
         assertThat(e.notiz).isEqualTo("Arzt")
+        assertThat(e.geaendert).isTrue()
         val f = s.formular!!
         assertThat(f.typ).isEqualTo(AbwesenheitsTyp.KRANK)
         assertThat(f.von).isEqualTo(LocalDate.of(2026, 11, 24))
         assertThat(f.notiz).isEqualTo("Grippe")
+        assertThat(f.geaendert).isTrue()
         assertThat(f.vorschau).isNotNull()
 
         // Aus dem wiederhergestellten Formular speichern; danach ist nichts mehr gesichert
@@ -565,6 +568,7 @@ class EinstellungenViewModelTest : ViewModelTestBasis() {
         val f = nachher.uiState.warteAuf { !it.laden && it.modellFormular != null }.modellFormular!!
         assertThat(f.gueltigAb).isEqualTo(LocalDate.of(2027, 1, 1))
         assertThat(f.eingabe.wochenstundenText).isEqualTo("32")
+        assertThat(f.geaendert).isTrue()
         assertThat(f.eingabe.arbeitstage).containsExactly(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY)
         nachher.modellFormularSchliessen()
         assertThat(handle.keys()).isEmpty()

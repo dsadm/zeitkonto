@@ -1,16 +1,11 @@
 package de.dsadm.zeitkonto.ui.abwesenheit
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
@@ -42,11 +37,12 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.VollbildDialog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Dialog zum Eintragen einer Abwesenheit; sämtliche Logik liegt in [AbwesenheitFormularLogik]. */
+/** Vollbild-Formular zum Eintragen einer Abwesenheit; sämtliche Logik liegt in [AbwesenheitFormularLogik]. */
 @Composable
 fun AbwesenheitDialog(
     formular: AbwesenheitFormular,
@@ -55,69 +51,60 @@ fun AbwesenheitDialog(
     onSchliessen: () -> Unit,
 ) {
     var zeitraumOffen by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onSchliessen,
-        title = {
+    VollbildDialog(
+        titel = stringResource(
+            when {
+                formular.ersetzt != null -> R.string.abw_titel_aendern
+                formular.typWaehlbar -> R.string.abw_titel_eintragen
+                else -> R.string.abw_titel_gleittag
+            },
+        ),
+        onSchliessen = onSchliessen,
+        onSpeichern = onSpeichern,
+        geaendert = formular.geaendert,
+        speichernTag = "speichern",
+        speichernAktiv = formular.speicherbar && !formular.speichert,
+    ) {
+        if (formular.typWaehlbar) {
+            TypAuswahl(formular.typ) { typ -> onAendern { it.copy(typ = typ) } }
+        }
+        Text(stringResource(R.string.abw_zeitraum), style = MaterialTheme.typography.labelLarge)
+        OutlinedButton(onClick = { zeitraumOffen = true }, modifier = Modifier.fillMaxWidth().testTag("zeitraum")) {
+            Icon(Icons.Outlined.DateRange, contentDescription = null)
+            val von = formular.von
             Text(
-                stringResource(
-                    when {
-                        formular.ersetzt != null -> R.string.abw_titel_aendern
-                        formular.typWaehlbar -> R.string.abw_titel_eintragen
-                        else -> R.string.abw_titel_gleittag
-                    },
-                ),
+                if (von == null) stringResource(R.string.abw_zeitraum_waehlen) else Formatierung.zeitraum(von, formular.bis ?: von),
+                modifier = Modifier.weight(1f),
             )
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (formular.typWaehlbar) {
-                    TypAuswahl(formular.typ) { typ -> onAendern { it.copy(typ = typ) } }
-                }
-                Text(stringResource(R.string.abw_zeitraum), style = MaterialTheme.typography.labelLarge)
-                OutlinedButton(onClick = { zeitraumOffen = true }, modifier = Modifier.fillMaxWidth().testTag("zeitraum")) {
-                    Icon(Icons.Outlined.DateRange, contentDescription = null)
-                    val von = formular.von
-                    Text(
-                        if (von == null) stringResource(R.string.abw_zeitraum_waehlen) else Formatierung.zeitraum(von, formular.bis ?: von),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Text(stringResource(R.string.abw_umfang), style = MaterialTheme.typography.labelLarge)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    Umfang.entries.forEachIndexed { index, umfang ->
-                        SegmentedButton(
-                            selected = formular.umfang == umfang,
-                            onClick = { onAendern { it.copy(umfang = umfang) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, Umfang.entries.size),
-                        ) { Text(stringResource(umfang.bezeichnung)) }
-                    }
-                }
-                if (formular.stundenErfassbar) {
-                    OutlinedTextField(
-                        value = formular.stundenText,
-                        onValueChange = { text -> onAendern { it.copy(stundenText = text) } },
-                        label = { Text(stringResource(R.string.abw_stunden)) },
-                        singleLine = true,
-                        isError = formular.fehler == FormularFehler.STUNDEN_UNGUELTIG,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                OutlinedTextField(
-                    value = formular.notiz,
-                    onValueChange = { text -> onAendern { it.copy(notiz = text) } },
-                    label = { Text(stringResource(R.string.abw_notiz)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Vorschau(formular)
+        }
+        Text(stringResource(R.string.abw_umfang), style = MaterialTheme.typography.labelLarge)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            Umfang.entries.forEachIndexed { index, umfang ->
+                SegmentedButton(
+                    selected = formular.umfang == umfang,
+                    onClick = { onAendern { it.copy(umfang = umfang) } },
+                    shape = SegmentedButtonDefaults.itemShape(index, Umfang.entries.size),
+                ) { Text(stringResource(umfang.bezeichnung)) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onSpeichern, enabled = formular.speicherbar && !formular.speichert, modifier = Modifier.testTag("speichern")) {
-                Text(stringResource(R.string.speichern))
-            }
-        },
-        dismissButton = { TextButton(onClick = onSchliessen) { Text(stringResource(R.string.abbrechen)) } },
-    )
+        }
+        if (formular.stundenErfassbar) {
+            OutlinedTextField(
+                value = formular.stundenText,
+                onValueChange = { text -> onAendern { it.copy(stundenText = text) } },
+                label = { Text(stringResource(R.string.abw_stunden)) },
+                singleLine = true,
+                isError = formular.fehler == FormularFehler.STUNDEN_UNGUELTIG,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        OutlinedTextField(
+            value = formular.notiz,
+            onValueChange = { text -> onAendern { it.copy(notiz = text) } },
+            label = { Text(stringResource(R.string.abw_notiz)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Vorschau(formular)
+    }
     if (zeitraumOffen) {
         ZeitraumDialog(
             von = formular.von,

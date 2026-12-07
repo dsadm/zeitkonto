@@ -72,6 +72,8 @@ data class BuchungEditor(
     val fehler: EditorFehler? = null,
     /** Speichern läuft: weitere Tipps auf „Speichern“ werden ignoriert (sonst entstünde die Buchung doppelt). */
     val speichert: Boolean = false,
+    /** Etwas wurde geändert: Schließen fragt erst nach. */
+    val geaendert: Boolean = false,
 ) {
     /** Ende vor Beginn bedeutet: Ende am Folgetag. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
     val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
@@ -90,14 +92,16 @@ internal data class BuchungEditorEntwurf(
     val notiz: String,
     val zone: String,
     val offenErlaubt: Boolean,
+    val geaendert: Boolean = false,
 ) {
     fun editor() = BuchungEditor(
         id, BuchungsTyp.valueOf(typ), LocalTime.parse(beginn), ende?.let(LocalTime::parse), notiz, ZoneId.of(zone), offenErlaubt,
+        geaendert = geaendert,
     )
 
     companion object {
         fun aus(e: BuchungEditor) = BuchungEditorEntwurf(
-            e.id, e.typ.name, e.beginn.toString(), e.ende?.toString(), e.notiz, e.zone.id, e.offenErlaubt,
+            e.id, e.typ.name, e.beginn.toString(), e.ende?.toString(), e.notiz, e.zone.id, e.offenErlaubt, e.geaendert,
         )
     }
 }
@@ -230,7 +234,7 @@ class TagViewModel @Inject constructor(
         )
     }
 
-    override fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.aendern { e -> e?.let(aenderung)?.copy(fehler = null) }
+    override fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.aendern { e -> e?.let(aenderung)?.copy(fehler = null, geaendert = true) }
 
     override fun editorSchliessen() {
         editor.wert = null

@@ -102,4 +102,7 @@
     <string name="grundeinrichtung_hinweis">Work schedules, break rule, limit, start date, special days</string>
     <string name="aufgeklappt">expanded</string>
     <string name="zugeklappt">collapsed</string>
+    <string name="verwerfen_frage">Discard changes?</string>
+    <string name="verwerfen">Discard</string>
+    <string name="weiter_bearbeiten">Keep editing</string>
 </resources>

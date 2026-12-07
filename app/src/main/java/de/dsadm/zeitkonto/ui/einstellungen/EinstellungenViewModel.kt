@@ -53,6 +53,8 @@ data class ModellFormular(
     val eingabe: ModellEingabe,
     val fehler: Boolean = false,
     val datumBelegt: Boolean = false,
+    /** Etwas wurde geändert: Schließen fragt erst nach. */
+    val geaendert: Boolean = false,
 )
 
 /** Eingaben des Formulars „Neues Arbeitszeitmodell“ für den SavedStateHandle. */
@@ -63,6 +65,7 @@ internal data class ModellFormularEntwurf(
     val arbeitstage: List<String>,
     val individuell: Boolean,
     val tagesstundenText: Map<String, String>,
+    val geaendert: Boolean = false,
 ) {
     fun formular() = ModellFormular(
         gueltigAb = LocalDate.parse(gueltigAb),
@@ -72,6 +75,7 @@ internal data class ModellFormularEntwurf(
             individuell = individuell,
             tagesstundenText = tagesstundenText.mapKeys { DayOfWeek.valueOf(it.key) },
         ),
+        geaendert = geaendert,
     )
 
     companion object {
@@ -81,6 +85,7 @@ internal data class ModellFormularEntwurf(
             arbeitstage = f.eingabe.arbeitstage.map { it.name },
             individuell = f.eingabe.individuell,
             tagesstundenText = f.eingabe.tagesstundenText.mapKeys { it.key.name },
+            geaendert = f.geaendert,
         )
     }
 }
@@ -218,7 +223,7 @@ class EinstellungenViewModel @Inject constructor(
     }
 
     override fun modellFormularAendern(aenderung: (ModellFormular) -> ModellFormular) {
-        modellFormular.aendern { f -> f?.let(aenderung)?.copy(fehler = false, datumBelegt = false) }
+        modellFormular.aendern { f -> f?.let(aenderung)?.copy(fehler = false, datumBelegt = false, geaendert = true) }
     }
 
     override fun modellFormularSchliessen() {

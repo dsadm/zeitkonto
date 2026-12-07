@@ -102,4 +102,7 @@
     <string name="grundeinrichtung_hinweis">Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Sondertage</string>
     <string name="aufgeklappt">aufgeklappt</string>
     <string name="zugeklappt">zugeklappt</string>
+    <string name="verwerfen_frage">Änderungen verwerfen?</string>
+    <string name="verwerfen">Verwerfen</string>
+    <string name="weiter_bearbeiten">Weiter bearbeiten</string>
 </resources>
