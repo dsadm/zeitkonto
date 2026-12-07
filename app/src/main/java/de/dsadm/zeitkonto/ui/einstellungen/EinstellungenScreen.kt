@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import de.dsadm.zeitkonto.erinnerung.benachrichtigungenBlockiert
+import de.dsadm.zeitkonto.erinnerung.benachrichtigungsEinstellungen
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -128,8 +131,16 @@ fun EinstellungenRoute(
     onAnleitung: () -> Unit = {},
     viewModel: EinstellungenViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val context = LocalContext.current
+    // Ob Erinnerungen ankommen: geprüft beim Öffnen, nach der Berechtigungsabfrage und bei jeder Rückkehr
+    var blockiert by remember { mutableStateOf(benachrichtigungenBlockiert(context)) }
+    LifecycleResumeEffect(Unit) {
+        blockiert = benachrichtigungenBlockiert(context)
+        onPauseOrDispose {}
+    }
+    val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        blockiert = benachrichtigungenBlockiert(context)
+    }
     val auth = LocalAuthentifizierer.current
     val scope = rememberCoroutineScope()
     var sperreFehlt by rememberSaveable { mutableStateOf(false) }
@@ -138,6 +149,8 @@ fun EinstellungenRoute(
         state = state,
         aktionen = viewModel,
         sperreNichtVerfuegbar = sperreFehlt,
+        benachrichtigungenBlockiert = blockiert,
+        onBenachrichtigungenErlauben = { context.startActivity(benachrichtigungsEinstellungen(context)) },
         onAppSperre = { an ->
             when {
                 !an -> viewModel.setzeAppSperre(false)
@@ -176,6 +189,9 @@ fun EinstellungenScreen(
     onAnleitung: () -> Unit = {},
     onAppSperre: (Boolean) -> Unit = aktionen::setzeAppSperre,
     sperreNichtVerfuegbar: Boolean = false,
+    /** Benachrichtigungen aus oder Kanal stumm: Erinnerungen zeigen dann den Hinweis statt ihres Zustands. */
+    benachrichtigungenBlockiert: Boolean = false,
+    onBenachrichtigungenErlauben: () -> Unit = {},
 ) {
     val e = state.einstellungen
     if (state.laden || e == null) {
@@ -207,18 +223,36 @@ fun EinstellungenScreen(
 
         Gruppe(R.string.einst_abschnitt_benachrichtigung) {
             val aus = stringResource(R.string.einst_aus)
+            val blockiertText = stringResource(R.string.einst_benachrichtigungen_blockiert)
+            val fehlerFarbe = MaterialTheme.colorScheme.error
+            // Eingeschaltet, aber Benachrichtigungen blockiert: Hinweis statt Zustand, Tippen führt zu den Android-Einstellungen
+            val erinnerungBlockiert = state.app.erinnerungAktiv && benachrichtigungenBlockiert
             SchalterZeile(
                 R.string.einst_erinnerung,
-                if (state.app.erinnerungAktiv) stringResource(R.string.einst_erinnerung_um, Formatierung.uhrzeit(state.app.erinnerungUhrzeit)) else aus,
+                when {
+                    erinnerungBlockiert -> blockiertText
+                    state.app.erinnerungAktiv -> stringResource(R.string.einst_erinnerung_um, Formatierung.uhrzeit(state.app.erinnerungUhrzeit))
+                    else -> aus
+                },
                 state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive, Modifier.testTag("erinnerung"),
+                zustandFarbe = if (erinnerungBlockiert) fehlerFarbe else Color.Unspecified,
                 onAendern = { an -> if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false) },
-            ) { dialog = Dialog.ERINNERUNG_UHRZEIT }
+            ) { if (erinnerungBlockiert) onBenachrichtigungenErlauben() else dialog = Dialog.ERINNERUNG_UHRZEIT }
             Trenner()
-            Schalter(
-                R.string.einst_eintrag_erinnerung,
-                if (state.app.eintragErinnerungAktiv) stringResource(R.string.einst_eintrag_erinnerung_hinweis) else aus,
-                state.app.eintragErinnerungAktiv, Icons.Outlined.EventBusy,
-            ) { an -> if (an) onEintragErinnerungAn() else aktionen.setzeEintragErinnerungAktiv(false) }
+            if (state.app.eintragErinnerungAktiv && benachrichtigungenBlockiert) {
+                SchalterZeile(
+                    R.string.einst_eintrag_erinnerung, blockiertText, true, Icons.Outlined.EventBusy, Modifier.testTag("eintrag_erinnerung"),
+                    zustandFarbe = fehlerFarbe,
+                    onAendern = { an -> if (!an) aktionen.setzeEintragErinnerungAktiv(false) },
+                    onClick = onBenachrichtigungenErlauben,
+                )
+            } else {
+                Schalter(
+                    R.string.einst_eintrag_erinnerung,
+                    if (state.app.eintragErinnerungAktiv) stringResource(R.string.einst_eintrag_erinnerung_hinweis) else aus,
+                    state.app.eintragErinnerungAktiv, Icons.Outlined.EventBusy,
+                ) { an -> if (an) onEintragErinnerungAn() else aktionen.setzeEintragErinnerungAktiv(false) }
+            }
             Trenner()
             Schalter(
                 R.string.einst_app_sperre,

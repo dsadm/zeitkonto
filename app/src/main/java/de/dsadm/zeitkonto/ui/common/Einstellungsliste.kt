@@ -120,6 +120,7 @@ fun SchalterZeile(
     wert: Boolean,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
+    zustandFarbe: Color = Color.Unspecified,
     onAendern: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
@@ -127,7 +128,7 @@ fun SchalterZeile(
         modifier = modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = leitIcon(icon, false, null),
-        supportingContent = { Text(zustand) },
+        supportingContent = { Text(zustand, color = zustandFarbe) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VerticalDivider(Modifier.height(32.dp).padding(end = 16.dp), color = LocalZusatzFarben.current.flaecheRand)

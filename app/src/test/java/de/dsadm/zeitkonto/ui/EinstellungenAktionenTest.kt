@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import de.dsadm.zeitkonto.R
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -159,6 +161,44 @@ class EinstellungenAktionenTest {
         compose.onNodeWithText(t(R.string.regional_arbeitsfrei)).assertIsDisplayed()
         compose.onNodeWithText(t(R.string.regional_arbeitstag)).assertIsDisplayed()
         compose.onNodeWithText(t(R.string.regional_fuss_bayern)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Blockierte Benachrichtigungen - Hinweis statt Uhrzeit, Tippen fuehrt zu den Einstellungen`() {
+        val aktionen = AufzeichnendeEinstellungen()
+        var erlauben = 0
+        var blockiert by mutableStateOf(true)
+        val an = state.copy(app = state.app.copy(erinnerungAktiv = true, eintragErinnerungAktiv = true))
+        compose.setContent {
+            ZeitkontoTheme {
+                Surface {
+                    EinstellungenScreen(an, aktionen, onErinnerungAn = {}, benachrichtigungenBlockiert = blockiert, onBenachrichtigungenErlauben = { erlauben++ })
+                }
+            }
+        }
+        val hinweis = t(R.string.einst_benachrichtigungen_blockiert)
+        compose.onAllNodesWithText(hinweis).assertCountEquals(2)
+        compose.onNodeWithText("20:00", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("erinnerung").performClick()
+        compose.onNodeWithTag("eintrag_erinnerung").performClick()
+        compose.runOnIdle {
+            assertThat(erlauben).isEqualTo(2)
+            assertThat(aktionen.aufrufe).isEmpty()
+        }
+
+        // Nach dem Erlauben (Rückkehr in die App) verschwindet der Hinweis
+        blockiert = false
+        compose.onNodeWithText(hinweis).assertDoesNotExist()
+        compose.onNodeWithText("20:00", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Ausgeschaltete Erinnerungen zeigen keinen Hinweis, auch wenn blockiert`() {
+        compose.setContent {
+            val aus = state.copy(app = state.app.copy(erinnerungAktiv = false, eintragErinnerungAktiv = false))
+            ZeitkontoTheme { Surface { EinstellungenScreen(aus, AufzeichnendeEinstellungen(), onErinnerungAn = {}, benachrichtigungenBlockiert = true) } }
+        }
+        compose.onNodeWithText(t(R.string.einst_benachrichtigungen_blockiert)).assertDoesNotExist()
     }
 
     @Test

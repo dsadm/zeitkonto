@@ -114,4 +114,5 @@
     <string name="regional_arbeitstag">Normaler Arbeitstag</string>
     <string name="regional_fuss_bayern">Mariä Himmelfahrt ist nur in Gemeinden mit überwiegend katholischer Bevölkerung ein Feiertag, das Augsburger Friedensfest nur im Stadtgebiet Augsburg.</string>
     <string name="regional_fuss_fronleichnam">Fronleichnam ist hier nur in einzelnen Gemeinden ein Feiertag.</string>
+    <string name="einst_benachrichtigungen_blockiert">Benachrichtigungen blockiert – tippen zum Erlauben</string>
 </resources>

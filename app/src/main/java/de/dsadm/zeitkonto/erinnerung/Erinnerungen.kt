@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.provider.Settings
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -271,3 +272,18 @@ class Benachrichtigungen @Inject constructor(
         const val ID_EINTRAG_FEHLT = 2
     }
 }
+
+/**
+ * Ob Erinnerungen den Nutzer nicht erreichen: Benachrichtigungen für die App aus (bzw. Berechtigung
+ * abgelehnt) oder der Erinnerungskanal stummgeschaltet. Ein noch nicht angelegter Kanal gilt als offen.
+ */
+fun benachrichtigungenBlockiert(context: Context): Boolean {
+    val manager = NotificationManagerCompat.from(context)
+    if (!manager.areNotificationsEnabled()) return true
+    val kanal = manager.getNotificationChannel(Benachrichtigungen.KANAL_ERINNERUNG) ?: return false
+    return kanal.importance == NotificationManager.IMPORTANCE_NONE
+}
+
+/** Die Benachrichtigungs-Einstellungen der App in Android. */
+fun benachrichtigungsEinstellungen(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
