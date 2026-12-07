@@ -115,4 +115,10 @@
     <string name="regional_fuss_bayern">Mariä Himmelfahrt ist nur in Gemeinden mit überwiegend katholischer Bevölkerung ein Feiertag, das Augsburger Friedensfest nur im Stadtgebiet Augsburg.</string>
     <string name="regional_fuss_fronleichnam">Fronleichnam ist hier nur in einzelnen Gemeinden ein Feiertag.</string>
     <string name="einst_benachrichtigungen_blockiert">Benachrichtigungen blockiert – tippen zum Erlauben</string>
+    <!-- TalkBack: Löschen und Hinzufügen nennen, worum es geht -->
+    <string name="a11y_arbeit_hinzufuegen">Arbeitszeit hinzufügen</string>
+    <string name="a11y_pause_hinzufuegen">Pause hinzufügen</string>
+    <string name="a11y_abwesenheit_eintragen">Abwesenheit eintragen</string>
+    <string name="a11y_loeschen">%1$s löschen</string>
+    <string name="a11y_modell_loeschen">Modell ab %1$s löschen</string>
 </resources>

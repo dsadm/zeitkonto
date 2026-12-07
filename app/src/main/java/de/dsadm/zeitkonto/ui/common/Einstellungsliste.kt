@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 
 /* ---------- Bausteine der Einstellungsliste ---------- */
@@ -99,18 +103,20 @@ fun Schalter(
     eingerueckt: Boolean = false,
     onAendern: (Boolean) -> Unit,
 ) {
+    // Eine Einheit für TalkBack: Titel, Zustand und Schalter werden zusammen vorgelesen
     ListItem(
-        modifier = Modifier.clickable { onAendern(!wert) },
+        modifier = Modifier.toggleable(value = wert, role = Role.Switch, onValueChange = onAendern),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = leitIcon(icon, eingerueckt, null),
         supportingContent = zustand?.let { { Text(it) } },
-        trailingContent = { Switch(wert, onCheckedChange = onAendern) },
+        trailingContent = { Switch(wert, onCheckedChange = null) },
     ) { Text(stringResource(titel)) }
 }
 
 /**
  * Zeile mit zwei Tippzielen: links (Titel, Zustand) öffnet die Details, rechts schaltet
- * der Schalter – getrennt durch eine senkrechte Linie.
+ * der Schalter – getrennt durch eine senkrechte Linie. Für TalkBack zwei Ziele wie in den
+ * Android-Einstellungen; der Schalter trägt dafür den Titel als Beschriftung.
  */
 @Suppress("ModifierParameter")
 @Composable
@@ -124,6 +130,7 @@ fun SchalterZeile(
     onAendern: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
+    val titelText = stringResource(titel)
     ListItem(
         modifier = modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -132,10 +139,10 @@ fun SchalterZeile(
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VerticalDivider(Modifier.height(32.dp).padding(end = 16.dp), color = LocalZusatzFarben.current.flaecheRand)
-                Switch(wert, onCheckedChange = onAendern)
+                Switch(wert, onCheckedChange = onAendern, modifier = Modifier.semantics { contentDescription = titelText })
             }
         },
-    ) { Text(stringResource(titel)) }
+    ) { Text(titelText) }
 }
 
 /** Erklärender Text am Ende einer Gruppe, mit Linie darüber. */

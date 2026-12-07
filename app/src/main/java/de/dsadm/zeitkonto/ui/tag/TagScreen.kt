@@ -48,6 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
@@ -88,11 +91,19 @@ fun TagScreen(state: TagUiState, aktionen: TagAktionen) {
         // Buchungen: wie auf „Heute“ eine Fläche mit Trennlinien; Tippen öffnet den Editor (dort auch Löschen)
         item {
             AbschnittMitAktionen(stringResource(R.string.tag_buchungen)) {
-                TextButton(onClick = { aktionen.buchungNeu(BuchungsTyp.ARBEIT) }, modifier = Modifier.testTag("neu_arbeit")) {
+                val arbeitNeu = stringResource(R.string.a11y_arbeit_hinzufuegen)
+                val pauseNeu = stringResource(R.string.a11y_pause_hinzufuegen)
+                TextButton(
+                    onClick = { aktionen.buchungNeu(BuchungsTyp.ARBEIT) },
+                    modifier = Modifier.semantics { contentDescription = arbeitNeu }.testTag("neu_arbeit"),
+                ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.buchung_arbeit), modifier = Modifier.padding(start = 4.dp))
                 }
-                TextButton(onClick = { aktionen.buchungNeu(BuchungsTyp.PAUSE) }, modifier = Modifier.testTag("neu_pause")) {
+                TextButton(
+                    onClick = { aktionen.buchungNeu(BuchungsTyp.PAUSE) },
+                    modifier = Modifier.semantics { contentDescription = pauseNeu }.testTag("neu_pause"),
+                ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.buchung_pause), modifier = Modifier.padding(start = 4.dp))
                 }
@@ -112,7 +123,11 @@ fun TagScreen(state: TagUiState, aktionen: TagAktionen) {
 
         item {
             AbschnittMitAktionen(stringResource(R.string.url_abwesenheiten)) {
-                TextButton(onClick = aktionen::abwesenheitNeu, modifier = Modifier.testTag("neu_abwesenheit")) {
+                val abwesenheitNeu = stringResource(R.string.a11y_abwesenheit_eintragen)
+                TextButton(
+                    onClick = aktionen::abwesenheitNeu,
+                    modifier = Modifier.semantics { contentDescription = abwesenheitNeu }.testTag("neu_abwesenheit"),
+                ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.tag_abwesenheit_neu), modifier = Modifier.padding(start = 4.dp))
                 }
@@ -190,6 +205,7 @@ private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
                     },
                 ),
                 color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fehlerAnsage(),
             )
         }
         if (e.endeFolgetag) {
@@ -357,7 +373,11 @@ private fun AbwesenheitsZeile(a: TagAbwesenheit, onLoeschen: () -> Unit) {
             }
         }
         IconButton(onClick = onLoeschen) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.a11y_loeschen, stringResource(a.abwesenheit.typ.bezeichnung)),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

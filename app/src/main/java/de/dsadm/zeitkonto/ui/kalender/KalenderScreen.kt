@@ -62,6 +62,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.ui.bezeichnung
@@ -200,6 +202,7 @@ private fun Monatssumme(state: KalenderUiState) {
                 stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).let(Formatierung::gross),
                 style = AbschnittStil,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Kennzahl(stringResource(R.string.kal_soll), Formatierung.dauer(state.sollMonat), Modifier.weight(1f))

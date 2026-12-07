@@ -34,6 +34,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import de.dsadm.zeitkonto.R
 import java.time.DayOfWeek
 import java.time.Instant
@@ -109,7 +112,7 @@ fun TextDialog(
                     singleLine = true,
                     isError = fehler,
                     keyboardOptions = KeyboardOptions(keyboardType = tastatur),
-                    supportingText = { if (fehler) Text(fehlertext) else hinweis?.let { Text(it) } },
+                    supportingText = { if (fehler) Text(fehlertext, Modifier.fehlerAnsage()) else hinweis?.let { Text(it) } },
                     modifier = Modifier.fillMaxWidth().testTag("texteingabe"),
                 )
             }
@@ -137,13 +140,16 @@ fun <T> AuswahlDialog(
         onDismissRequest = onSchliessen,
         title = { Text(titel) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            LazyColumn(Modifier.heightIn(max = 420.dp).selectableGroup()) {
                 items(optionen) { option ->
+                    // Eine Einheit je Option: Text und Auswahlzustand werden zusammen vorgelesen
                     Row(
-                        Modifier.fillMaxWidth().clickable { onAuswahl(option) }.padding(vertical = 6.dp),
+                        Modifier.fillMaxWidth()
+                            .selectable(selected = option == gewaehlt, role = Role.RadioButton, onClick = { onAuswahl(option) })
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = option == gewaehlt, onClick = { onAuswahl(option) })
+                        RadioButton(selected = option == gewaehlt, onClick = null, modifier = Modifier.padding(12.dp))
                         Text(bezeichnung(option))
                     }
                 }

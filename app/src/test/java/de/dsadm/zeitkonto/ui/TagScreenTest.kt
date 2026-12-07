@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -44,6 +46,17 @@ class TagScreenTest : ViewModelTestBasis() {
         compose.onNodeWithTag("editor_loeschen").performClick()
         compose.onNodeWithTag("loeschen_ok").performClick()
         assertThat(vm.uiState.warteAuf { it.buchungen.isEmpty() }.buchungen).isEmpty()
+    }
+
+    @Test
+    fun `Hinzufuegen-Knoepfe nennen fuer TalkBack die Handlung`() {
+        val vm = TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-25")), konto, buchungen, abwesenheiten, konfig, zeit, ids)
+            .verwaltet()
+        val state = vm.uiState.warteAuf { !it.laden }
+        compose.setContent { ZeitkontoTheme { TagScreen(state, vm) } }
+        compose.onNodeWithTag("neu_arbeit").assert(hasContentDescription("Arbeitszeit hinzufügen"))
+        compose.onNodeWithTag("neu_pause").assert(hasContentDescription("Pause hinzufügen"))
+        compose.onNodeWithTag("neu_abwesenheit").assert(hasContentDescription("Abwesenheit eintragen"))
     }
 
     @Test

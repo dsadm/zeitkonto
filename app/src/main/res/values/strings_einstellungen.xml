@@ -11,7 +11,6 @@
     <string name="einst_modell_woche">%1$s h per week</string>
     <string name="einst_modell_je">%1$s each %2$s</string>
     <string name="einst_modell_frei">No working days</string>
-    <string name="einst_modell_loeschen">Delete schedule</string>
     <string name="einst_modell_loeschen_frage">Delete work schedule?</string>
     <string name="einst_modell_loeschen_text">The schedule from %1$s will be removed. The affected days will then be calculated with the adjacent schedule.</string>
 

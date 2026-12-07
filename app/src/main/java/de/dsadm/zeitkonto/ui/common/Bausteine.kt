@@ -26,6 +26,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import java.time.Duration
@@ -56,9 +60,12 @@ fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
         Formatierung.gross(titel),
         style = AbschnittStil,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp).testTag("abschnitt"),
+        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }.testTag("abschnitt"),
     )
 }
+
+/** Fehlertext, den TalkBack beim Erscheinen ansagt (nicht erst, wenn man ihn ansteuert). */
+fun Modifier.fehlerAnsage(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
 /** Abschnittsüberschrift für Listen ohne Außenabstand (Einstellungen, Sicherung). */
 @Composable

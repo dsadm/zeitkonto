@@ -11,7 +11,6 @@
     <string name="einst_modell_woche">%1$s Std. pro Woche</string>
     <string name="einst_modell_je">%1$s je %2$s</string>
     <string name="einst_modell_frei">Keine Arbeitstage</string>
-    <string name="einst_modell_loeschen">Modell löschen</string>
     <string name="einst_modell_loeschen_frage">Arbeitszeitmodell löschen?</string>
     <string name="einst_modell_loeschen_text">Das Modell ab %1$s wird entfernt. Die betroffenen Tage werden danach mit dem angrenzenden Modell berechnet.</string>
 

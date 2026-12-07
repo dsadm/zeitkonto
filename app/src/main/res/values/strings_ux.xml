@@ -115,4 +115,10 @@
     <string name="regional_fuss_bayern">Assumption Day is a holiday only in municipalities with a predominantly Catholic population, the Augsburg Peace Festival only within the city of Augsburg.</string>
     <string name="regional_fuss_fronleichnam">Corpus Christi is a holiday here only in some municipalities.</string>
     <string name="einst_benachrichtigungen_blockiert">Notifications blocked – tap to allow</string>
+    <!-- TalkBack: Löschen und Hinzufügen nennen, worum es geht -->
+    <string name="a11y_arbeit_hinzufuegen">Add work time</string>
+    <string name="a11y_pause_hinzufuegen">Add break</string>
+    <string name="a11y_abwesenheit_eintragen">Add absence</string>
+    <string name="a11y_loeschen">Delete %1$s</string>
+    <string name="a11y_modell_loeschen">Delete schedule from %1$s</string>
 </resources>

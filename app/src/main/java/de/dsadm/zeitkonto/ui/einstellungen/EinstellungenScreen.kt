@@ -117,6 +117,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 internal enum class Dialog {
@@ -420,7 +423,7 @@ private fun ModellZeileAnzeige(zeile: ModellZeile, neuere: ModellZeile?, aktuell
         trailingContent = if (loeschbar) {
             {
                 IconButton(onClick = onLoeschen) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.einst_modell_loeschen))
+                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.a11y_modell_loeschen, ab))
                 }
             }
         } else null,
@@ -619,7 +622,7 @@ private fun PausenstufenDialog(e: Einstellungen, aktionen: EinstellungenAktionen
             Feld(ab2, R.string.einst_stufe_ab, Modifier.weight(1f)) { ab2 = it; fehler = false }
             Feld(p2, R.string.einst_stufe_minuten, Modifier.weight(1f), KeyboardType.Number) { p2 = it; fehler = false }
         }
-        if (fehler) Text(stringResource(R.string.fehler_pausenstufen), color = MaterialTheme.colorScheme.error)
+        if (fehler) Text(stringResource(R.string.fehler_pausenstufen), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
     }
 }
 
@@ -642,7 +645,7 @@ private fun ModellDialog(f: ModellFormular, aktionen: EinstellungenAktionen) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ModellEingabeFelder(f.eingabe, f.fehler) { neu -> aktionen.modellFormularAendern { it.copy(eingabe = neu) } }
-        if (f.datumBelegt) Text(stringResource(R.string.fehler_modell_datum), color = MaterialTheme.colorScheme.error)
+        if (f.datumBelegt) Text(stringResource(R.string.fehler_modell_datum), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
     }
     if (datumWahl) {
         DatumDialog(
@@ -658,9 +661,12 @@ private fun ModellDialog(f: ModellFormular, aktionen: EinstellungenAktionen) {
 fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (ModellEingabe) -> Unit) {
     Text(stringResource(R.string.einr_arbeitstage), style = MaterialTheme.typography.labelLarge)
     WochentagAuswahl(eingabe.arbeitstage, { onAendern(eingabe.mitArbeitstag(it)) })
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.toggleable(value = eingabe.individuell, role = Role.Switch, onValueChange = { onAendern(eingabe.mitIndividuell(it)) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(stringResource(R.string.einr_individuell), modifier = Modifier.weight(1f))
-        Switch(eingabe.individuell, onCheckedChange = { onAendern(eingabe.mitIndividuell(it)) })
+        Switch(eingabe.individuell, onCheckedChange = null)
     }
     if (!eingabe.individuell) {
         Feld(eingabe.wochenstundenText, R.string.einr_wochenstunden, Modifier.fillMaxWidth(), fehler = fehler) {
@@ -678,7 +684,7 @@ fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (Mod
             )
         }
     }
-    if (fehler) Text(stringResource(R.string.fehler_modell), color = MaterialTheme.colorScheme.error)
+    if (fehler) Text(stringResource(R.string.fehler_modell), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
 }
 
 /** Schalter für regionale Feiertage – nur die für das Bundesland relevanten; Untertitel ist der Zustand. */

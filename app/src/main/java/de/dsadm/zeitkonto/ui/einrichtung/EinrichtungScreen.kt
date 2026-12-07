@@ -52,9 +52,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.Bundesland
 import de.dsadm.zeitkonto.ui.bezeichnung
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.ui.common.AuswahlDialog
 import de.dsadm.zeitkonto.ui.common.DatumDialog
 import de.dsadm.zeitkonto.ui.common.Formatierung
@@ -169,7 +172,7 @@ private fun Willkommen() {
 
 @Composable
 private fun Fehler(sichtbar: Boolean, text: Int) {
-    if (sichtbar) Text(stringResource(text), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    if (sichtbar) Text(stringResource(text), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fehlerAnsage())
 }
 
 @Composable
@@ -305,7 +308,7 @@ private fun TageFeld(
         singleLine = true,
         isError = fehler,
         supportingText = when {
-            fehler -> { { Text(stringResource(fehlertext)) } }
+            fehler -> { { Text(stringResource(fehlertext), Modifier.fehlerAnsage()) } }
             hinweis != null -> { { Text(stringResource(hinweis)) } }
             else -> null
         },
@@ -330,7 +333,11 @@ private fun ZeitkontoSchritt(state: EinrichtungUiState, aktionen: EinrichtungAkt
         singleLine = true,
         isError = EinrichtungFehler.STARTSALDO in state.fehler,
         supportingText = {
-            Text(stringResource(if (EinrichtungFehler.STARTSALDO in state.fehler) R.string.fehler_saldo else R.string.einr_startsaldo_hinweis))
+            if (EinrichtungFehler.STARTSALDO in state.fehler) {
+                Text(stringResource(R.string.fehler_saldo), Modifier.fehlerAnsage())
+            } else {
+                Text(stringResource(R.string.einr_startsaldo_hinweis))
+            }
         },
         modifier = Modifier.fillMaxWidth().testTag("startsaldo"),
     )
@@ -393,7 +400,7 @@ private fun Zusammenfassung(state: EinrichtungUiState, onAendern: (EinrichtungSc
     }
     Text(stringResource(R.string.einr_zusammenfassung_hinweis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.fehler.isNotEmpty()) {
-        Text(stringResource(R.string.einr_fehler_vorhanden), color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.einr_fehler_vorhanden), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
     }
 }
 
@@ -421,13 +428,13 @@ private fun Unterzeile(text: String) {
 @Composable
 private fun SchalterZeile(titel: String, hinweis: String?, wert: Boolean, onAendern: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onAendern(!wert) }.padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(value = wert, role = Role.Switch, onValueChange = onAendern).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(titel, style = MaterialTheme.typography.bodyLarge)
             hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        Switch(wert, onCheckedChange = onAendern)
+        Switch(wert, onCheckedChange = null)
     }
 }

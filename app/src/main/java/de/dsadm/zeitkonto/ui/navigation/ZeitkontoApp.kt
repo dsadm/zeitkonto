@@ -62,6 +62,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.ui.AppZustand
 import de.dsadm.zeitkonto.ui.VergessenDialog
@@ -286,7 +287,7 @@ private fun VergessenAbfrage(d: VergessenDialog, onBeenden: (LocalTime) -> Unit,
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.vergessen_text, Formatierung.datumLang(d.datum), Formatierung.uhrzeit(d.beginn)))
                 Text(stringResource(R.string.vergessen_vorschlag, Formatierung.uhrzeit(d.vorschlag)), style = MaterialTheme.typography.bodySmall)
-                if (d.fehler) Text(stringResource(R.string.fehler_ende_zukunft), color = MaterialTheme.colorScheme.error)
+                if (d.fehler) Text(stringResource(R.string.fehler_ende_zukunft), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
                 TextButton(onClick = { uhrzeitWahl = true }, modifier = Modifier.testTag("vergessen_andere")) {
                     Text(stringResource(R.string.vergessen_andere_uhrzeit))
                 }

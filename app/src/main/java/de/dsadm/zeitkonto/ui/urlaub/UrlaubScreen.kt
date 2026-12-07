@@ -54,6 +54,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
@@ -144,10 +147,11 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Abschnitt(stringResource(R.string.url_abwesenheiten), Modifier.weight(1f))
+                val eintragen = stringResource(R.string.a11y_abwesenheit_eintragen)
                 TextButton(
                     onClick = aktionen.eintragen,
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.padding(top = 8.dp).testTag("eintragen"),
+                    modifier = Modifier.padding(top = 8.dp).semantics { contentDescription = eintragen }.testTag("eintragen"),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.url_eintragen_kurz), modifier = Modifier.padding(start = 6.dp))
@@ -403,7 +407,7 @@ private fun UebersichtKarte(jahr: Int, zeilen: List<UebersichtZeile>) {
                 stringResource(R.string.url_uebersicht, jahr).let(Formatierung::gross),
                 style = AbschnittStil,
                 color = farben.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
             )
             UebersichtReihe(
                 "",
@@ -482,7 +486,14 @@ private fun BlockZeile(block: AbwesenheitsBlock, onBearbeiten: () -> Unit, onLoe
             Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onLoeschen) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.loeschen), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = stringResource(
+                    R.string.a11y_loeschen,
+                    stringResource(block.typ.bezeichnung) + " " + Formatierung.zeitraum(block.von, block.bis),
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.data.backup.BackupQuelle
 import de.dsadm.zeitkonto.data.backup.FehlerGrund
@@ -265,7 +266,9 @@ private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
                 OutlinedTextField(
                     value = f.url, onValueChange = { t -> aktionen.webDavAendern { it.copy(url = t) } },
                     label = { Text(stringResource(R.string.sich_webdav_url)) }, singleLine = true, isError = f.urlUngueltig,
-                    supportingText = { Text(stringResource(if (f.urlUngueltig) R.string.sich_fehler_url else R.string.sich_webdav_url_hinweis)) },
+                    supportingText = {
+                        if (f.urlUngueltig) Text(stringResource(R.string.sich_fehler_url), Modifier.fehlerAnsage()) else Text(stringResource(R.string.sich_webdav_url_hinweis))
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().testTag("webdav_url"),
                 )
                 OutlinedTextField(
@@ -274,7 +277,7 @@ private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
                 )
                 PasswortFeld(passwort, R.string.sich_webdav_passwort)
                 Text(stringResource(R.string.sich_webdav_keystore), style = MaterialTheme.typography.bodySmall)
-                f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error) }
+                f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage()) }
                 if (f.testet) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(Modifier.padding(4.dp))
                     Text(stringResource(R.string.sich_webdav_test))
@@ -304,6 +307,7 @@ private fun VerschluesselungDialog(fehler: PasswortFehler?, aktionen: SicherungA
                     Text(
                         stringResource(if (it == PasswortFehler.ZU_KURZ) R.string.sich_fehler_passwort_kurz else R.string.sich_fehler_passwort_ungleich),
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fehlerAnsage(),
                     )
                 }
             }
@@ -346,7 +350,7 @@ private fun WiederherstellungDialog(w: Wiederherstellung, aktionen: SicherungAkt
                         Text(stringResource(R.string.sich_passwort_noetig))
                         PasswortFeld(passwort, R.string.sich_passwort)
                         if (w.fehler == VorschauFehler.FALSCHES_PASSWORT) {
-                            Text(stringResource(R.string.sich_fehler_falsches_passwort), color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.sich_fehler_falsches_passwort), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
                         }
                     }
                     else -> {

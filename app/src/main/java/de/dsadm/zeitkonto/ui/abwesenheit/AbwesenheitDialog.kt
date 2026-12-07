@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
@@ -121,7 +122,7 @@ fun AbwesenheitDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 isError = formular.stundenFehler,
                 supportingText = if (formular.stundenFehler) {
-                    { Text(stringResource(R.string.fehler_stunden)) }
+                    { Text(stringResource(R.string.fehler_stunden), Modifier.fehlerAnsage()) }
                 } else {
                     null
                 },
