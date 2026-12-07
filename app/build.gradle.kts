@@ -17,8 +17,8 @@ android {
         applicationId = "de.dsadm.zeitkonto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.2.6"
+        versionCode = 10
+        versionName = "0.2.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
