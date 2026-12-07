@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/logo.svg" width="112" alt="Zeitkonto-Logo">
-</p>
-
-<h1 align="center">Zeitkonto</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/wortmarke-dunkel.svg">
+    <img src="docs/wortmarke.svg" height="72" alt="Zeitkonto">
+  </picture>
+</h1>
 
 <p align="center">
   Arbeitszeit, Überstunden und Urlaub privat auf dem Android-Gerät festhalten.<br>

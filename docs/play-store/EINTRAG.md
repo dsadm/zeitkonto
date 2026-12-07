@@ -36,7 +36,7 @@ Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-
 
 ## Deutsch (de-DE)
 
-**App-Name** (max. 30): `Zeitkonto – Arbeitszeit`
+**App-Name** (max. 30): `Zeitkonto: Gleitzeit & Urlaub`
 
 **Kurzbeschreibung** (max. 80):
 `Stempeluhr, Gleitzeitkonto und Urlaub – privat auf dem Handy, ohne Cloud.`
@@ -98,7 +98,7 @@ Hinweis: Zeitkonto ist eine private Aufzeichnung und ersetzt keine offizielle Ze
 
 ## English (en-GB)
 
-**App name** (max. 30): `Zeitkonto – Time Tracking`
+**App name** (max. 30): `Zeitkonto: Flextime & Vacation`
 
 **Short description** (max. 80):
 `Time clock, flexitime balance and vacation – private on your phone, no cloud.`

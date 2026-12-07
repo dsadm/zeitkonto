@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +25,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.ui.common.Wortmarke
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -63,7 +62,7 @@ class PlayStoreGrafik {
 
     private val ziel: File? = System.getenv("ZK_VORSCHAU")?.let(::File)
     private val grund = Color(0xFF0F3B66)
-    private val akzent = Color(0xFF7CC4FF)
+    private val akzentHell = Color(0xFF9CCBF5)
 
     private fun bild(name: String, inhalt: @Composable () -> Unit) {
         assumeTrue(ziel != null)
@@ -95,10 +94,8 @@ class PlayStoreGrafik {
         ) {
             Box(Modifier.size(260.dp).clip(RoundedCornerShape(64.dp))) { Logo(260) }
             Column {
-                Text("Zeitkonto", color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Box(Modifier.width(96.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(akzent))
-                Spacer(Modifier.height(20.dp))
+                Wortmarke(zeitFarbe = akzentHell, kontoFarbe = Color.White, hoehe = 70.dp)
+                Spacer(Modifier.height(28.dp))
                 Text(unterzeile, color = Color(0xFFD6E4F2), fontSize = 30.sp, lineHeight = 38.sp)
             }
         }

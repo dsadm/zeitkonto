@@ -76,6 +76,7 @@ import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import de.dsadm.zeitkonto.ui.bezeichnung
+import de.dsadm.zeitkonto.ui.common.Wortmarke
 import de.dsadm.zeitkonto.ui.common.Gruppe
 import de.dsadm.zeitkonto.ui.common.Schalter
 import de.dsadm.zeitkonto.ui.common.SchalterZeile
@@ -418,7 +419,7 @@ internal fun tageText(wert: Double): String =
     else stringResource(R.string.einst_tage, if (wert < 0) "−" + Formatierung.tage(-wert) else Formatierung.tage(wert))
 
 /**
- * „Über Zeitkonto“: Logo, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
+ * „Über Zeitkonto“: Logo mit Wortmarke, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
  * Darunter die Hinweise zu Datenschutz und Zweck.
  */
 @Composable
@@ -436,7 +437,12 @@ private fun Ueber(onAnleitung: () -> Unit) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.ueber_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
+                Wortmarke(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface, hoehe = 20.dp, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    stringResource(R.string.ueber_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     stringResource(R.string.ueber_spruch),
                     style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),

@@ -94,7 +94,7 @@
     <string name="einst_export">Export</string>
 
     <!-- Über -->
-    <string name="ueber_version">Zeitkonto %1$s</string>
+    <string name="ueber_version">Version %1$s</string>
     <string name="ueber_hinweis_privat">Zeitkonto ist eine private Aufzeichnung und ersetzt keine offizielle Zeiterfassung des Arbeitgebers.</string>
     <string name="ueber_datenschutz">Alle Daten bleiben auf diesem Gerät. Keine Cloud-Dienste, keine Tracker, kein Analytics. Sicherungen gehen nur an Ziele, die du selbst wählst.</string>
 
