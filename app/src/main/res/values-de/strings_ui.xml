@@ -105,6 +105,6 @@
     <string name="fehler_kein_zeitraum">Bitte einen Zeitraum wählen.</string>
     <string name="fehler_ende_vor_beginn">Das Ende liegt vor dem Beginn.</string>
     <string name="fehler_keine_arbeitstage">Der Zeitraum enthält keinen Arbeitstag.</string>
-    <string name="fehler_stunden">Stunden bitte als 7,5 oder 7:30 eingeben.</string>
+    <string name="fehler_stunden">Stunden bitte als Zahl eingeben, z. B. 7,5.</string>
 
 </resources>

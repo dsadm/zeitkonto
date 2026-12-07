@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -76,6 +77,8 @@ class SicherungScreenTest : SicherungTestBasis() {
         compose.onNodeWithText(t(R.string.sich_ziel_entfernen)).performClick()
         compose.onNodeWithText(t(R.string.ok)).assertDoesNotExist()
         compose.onNodeWithText(t(R.string.sich_ziel_entfernen_ok)).performClick()
+        // Entfernen läuft asynchron über den Speicher – erst auf den neuen Zustand warten
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(t(R.string.sich_kein_ziel)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(t(R.string.sich_kein_ziel)).assertIsDisplayed()
     }
 

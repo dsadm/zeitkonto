@@ -89,6 +89,13 @@ class TexteUndKontrastTest {
     }
 
     @Test
+    fun `Stunden-Hinweis nennt nur das Zahlenformat - die Dezimaltastatur hat keinen Doppelpunkt`() {
+        val hinweis = context.getString(R.string.fehler_stunden)
+        assertThat(hinweis).contains("7,5")
+        assertThat(hinweis).doesNotContain(":")
+    }
+
+    @Test
     fun `Deutsche Texte ohne Default und mit richtigem Ort fuer den Stichtag`() {
         assertThat(context.getString(R.string.einst_pausenstufen_hinweis)).doesNotContain("Default")
         assertThat(context.resources.getQuantityString(R.plurals.imp_vor_stichtag, 2, 2, "01.01.2026")).contains("in den Einstellungen")

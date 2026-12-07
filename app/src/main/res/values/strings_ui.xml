@@ -105,6 +105,6 @@
     <string name="fehler_kein_zeitraum">Please choose a period.</string>
     <string name="fehler_ende_vor_beginn">The end is before the start.</string>
     <string name="fehler_keine_arbeitstage">The period contains no working day.</string>
-    <string name="fehler_stunden">Please enter hours as 7.5 or 7:30.</string>
+    <string name="fehler_stunden">Please enter hours as a number, e.g. 7.5.</string>
 
 </resources>
