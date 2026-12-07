@@ -107,7 +107,7 @@ fun ZeitkontoScreen(
     ) {
         item { SaldoKarte(state, onGleittagPlanen) }
         if (state.obergrenzeUeberschritten && state.obergrenze != null) {
-            item { HinweisKarte(stringResource(R.string.zk_obergrenze, Formatierung.dauer(state.obergrenze))) }
+            item { ObergrenzeHinweis(state, state.obergrenze, onGleittagPlanen) }
         }
         item {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -212,6 +212,25 @@ private fun SaldoKarte(state: ZeitkontoUiState, onGleittagPlanen: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Über der Obergrenze: nennt den Überhang. Bringen die geplanten Gleittage den Saldo wieder darunter,
+ * reicht der Hinweis darauf, sonst gibt es gleich „Gleittag planen“.
+ */
+@Composable
+private fun ObergrenzeHinweis(state: ZeitkontoUiState, grenze: Duration, onGleittagPlanen: () -> Unit) {
+    val ueber = stringResource(
+        R.string.zk_ueber_obergrenze,
+        Formatierung.dauer(state.saldo - grenze),
+        Formatierung.dauer(grenze),
+    )
+    val geplantDarunter = state.geplanteGleittage > 0 && state.saldoNachPlanung <= grenze
+    HinweisKarte(
+        if (geplantDarunter) ueber + " " + stringResource(R.string.zk_ueber_obergrenze_geplant) else ueber,
+        modifier = Modifier.testTag("obergrenze_hinweis"),
+        aktion = if (geplantDarunter) null else stringResource(R.string.zk_gleittag_planen) to onGleittagPlanen,
+    )
 }
 
 /** Ein Abschnitt auf der Saldo-Skala, in Minuten. */

@@ -143,6 +143,20 @@ class VorschauBilder {
         }
     }
 
+    @Test
+    @Config(qualifiers = "+w411dp-h700dp-xxhdpi")
+    fun saldoUeberGrenze() = bild("saldo-ueber-grenze") {
+        Rahmen(false) {
+            ZeitkontoScreen(
+                zeitkontoVoll.copy(
+                    saldo = Duration.ofMinutes(44 * 60 + 30), saldoVortag = Duration.ofMinutes(43 * 60), gleittage = 5.6,
+                    geplanteGleittage = 0.0, saldoNachPlanung = Duration.ofMinutes(44 * 60 + 30), obergrenzeUeberschritten = true,
+                ),
+                {}, {}, {}, {},
+            )
+        }
+    }
+
     // Englische Oberfläche (Standardsprache in values/) – prüft Textlängen und Formate.
     @Test
     @Config(qualifiers = "+en-rUS")

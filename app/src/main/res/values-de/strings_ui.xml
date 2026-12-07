@@ -61,7 +61,8 @@
     <string name="zk_tage_verplant">%1$s Tage verplant</string>
     <string name="zk_ein_tag_verplant">1 Tag verplant</string>
     <string name="zk_obergrenze_kurz">Obergrenze %1$s</string>
-    <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
+    <string name="zk_ueber_obergrenze">%1$s über der Obergrenze von %2$s.</string>
+    <string name="zk_ueber_obergrenze_geplant">Mit den geplanten Gleittagen bist du wieder darunter.</string>
     <string name="zk_wochen">Wochenübersicht</string>
     <string name="zk_gleittag_planen">Gleittag planen</string>
     <string name="zk_keine_wochen">Noch keine Daten seit dem Stichtag</string>

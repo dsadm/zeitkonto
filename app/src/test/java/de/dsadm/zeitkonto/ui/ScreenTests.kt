@@ -482,6 +482,46 @@ class ScreenTests {
     }
 
     @Test
+    fun `Zeitkonto ueber der Obergrenze nennt den Ueberhang und bietet Gleittag planen an`() {
+        var geplant = false
+        compose.setContent {
+            ZeitkontoTheme {
+                ZeitkontoScreen(
+                    state = ZeitkontoUiState(
+                        laden = false, saldo = Duration.ofMinutes(44 * 60 + 30), saldoVortag = Duration.ofMinutes(44 * 60 + 30),
+                        obergrenze = Duration.ofHours(40), obergrenzeUeberschritten = true,
+                    ),
+                    onGleittagPlanen = { geplant = true },
+                    onFormularAendern = {}, onFormularSpeichern = {}, onFormularSchliessen = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("zeitkonto_liste").performScrollToNode(hasTestTag("obergrenze_hinweis"))
+        compose.onNodeWithText("4:30 über der Obergrenze von 40:00.").assertIsDisplayed()
+        compose.onNode(hasText("Gleittag planen") and hasAnyAncestor(hasTestTag("obergrenze_hinweis"))).performClick()
+        assertTrue(geplant)
+    }
+
+    @Test
+    fun `Zeitkonto ueber der Obergrenze mit ausreichend geplanten Gleittagen beruhigt statt aufzufordern`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                ZeitkontoScreen(
+                    state = ZeitkontoUiState(
+                        laden = false, saldo = Duration.ofMinutes(44 * 60 + 30), saldoVortag = Duration.ofMinutes(44 * 60 + 30),
+                        obergrenze = Duration.ofHours(40), obergrenzeUeberschritten = true,
+                        geplanteGleittage = 1.0, saldoNachPlanung = Duration.ofMinutes(36 * 60 + 30),
+                    ),
+                    onGleittagPlanen = {}, onFormularAendern = {}, onFormularSpeichern = {}, onFormularSchliessen = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("zeitkonto_liste").performScrollToNode(hasTestTag("obergrenze_hinweis"))
+        compose.onNodeWithText("4:30 über der Obergrenze von 40:00. Mit den geplanten Gleittagen bist du wieder darunter.").assertIsDisplayed()
+        compose.onNode(hasText("Gleittag planen") and hasAnyAncestor(hasTestTag("obergrenze_hinweis"))).assertDoesNotExist()
+    }
+
+    @Test
     fun `Zeitkonto wertet das heutige Minus erst nach dem Ausstempeln und klappt die laufende Woche auf`() {
         val tag = de.dsadm.zeitkonto.ui.zeitkonto.TagZeile(
             LocalDate.of(2026, 11, 25), Duration.ofHours(8), Duration.ofHours(4), Duration.ofHours(-4), null, null, false,
