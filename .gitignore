@@ -25,3 +25,7 @@ Thumbs.db
 *.hprof
 
 # Room-Schemas (app/schemas) werden bewusst versioniert!
+
+# Python-Zwischenspeicher (z. B. von docs/play-store/play_upload.py)
+__pycache__/
+*.pyc
