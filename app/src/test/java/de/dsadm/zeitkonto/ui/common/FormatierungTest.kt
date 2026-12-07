@@ -10,7 +10,10 @@ class FormatierungTest {
     @Test
     fun `Dauer als h_mm mit Vorzeichen`() {
         assertThat(Formatierung.dauer(Duration.ofMinutes(465))).isEqualTo("7:45")
-        assertThat(Formatierung.dauer(Duration.ofMinutes(-65))).isEqualTo("-1:05")
+        // Anzeige mit typografischem Minus, CSV mit Bindestrich
+        assertThat(Formatierung.dauer(Duration.ofMinutes(-65))).isEqualTo("−1:05")
+        assertThat(Formatierung.dauerCsv(Duration.ofMinutes(-65))).isEqualTo("-1:05")
+        assertThat(Formatierung.dauerCsv(Duration.ofMinutes(150), vorzeichen = true)).isEqualTo("+2:30")
         assertThat(Formatierung.dauer(Duration.ofMinutes(150), vorzeichen = true)).isEqualTo("+2:30")
         assertThat(Formatierung.dauer(Duration.ZERO, vorzeichen = true)).isEqualTo("0:00")
         assertThat(Formatierung.dauer(Duration.ofHours(123))).isEqualTo("123:00")
@@ -21,7 +24,9 @@ class FormatierungTest {
         assertThat(Formatierung.tage(1.5)).isEqualTo("1,5")
         assertThat(Formatierung.tage(30.0)).isEqualTo("30")
         assertThat(Formatierung.tage(15.1667)).isEqualTo("15,17")
-        assertThat(Formatierung.tage(-2.5)).isEqualTo("-2,5")
+        assertThat(Formatierung.tage(-2.5)).isEqualTo("−2,5")
+        // Eingabefelder mit Bindestrich wie auf der Tastatur
+        assertThat(Formatierung.tageEingabe(-2.5)).isEqualTo("-2,5")
         assertThat(Formatierung.tage(-0.0001)).isEqualTo("0")
     }
 

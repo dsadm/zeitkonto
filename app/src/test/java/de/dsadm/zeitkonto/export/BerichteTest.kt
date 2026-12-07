@@ -43,6 +43,17 @@ class BerichteTest {
     }
 
     @Test
+    fun `Negativer Saldo - CSV mit Bindestrich fuer Tabellenprogramme, PDF mit Minuszeichen`() {
+        val minus = tag(2).copy(ist = Duration.ofMinutes(390), saldo = Duration.ofMinutes(-90))
+        val csv = berichte.arbeitszeitenCsv(listOf(minus), Zeitraum(emptyList()))[1]
+        assertThat(csv[4]).isEqualTo("-1:30")
+        val m = Monatsabschluss(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 30), Duration.ZERO, Duration.ofHours(8),
+            Duration.ofMinutes(390), emptyMap(), 0, listOf(minus))
+        val pdf = berichte.monatsabschluss(m, erstellt).bausteine.filterIsInstance<Baustein.Zeile>().first()
+        assertThat(pdf.werte[8]).isEqualTo("−1:30")
+    }
+
+    @Test
     fun `Monatsabschluss ohne Tage zeigt Hinweis statt Tabelle`() {
         val leer = Monatsabschluss(YearMonth.of(2027, 1), null, Duration.ZERO, Duration.ZERO, Duration.ZERO, emptyMap(), 0, emptyList())
         val b = berichte.monatsabschluss(leer, erstellt).bausteine

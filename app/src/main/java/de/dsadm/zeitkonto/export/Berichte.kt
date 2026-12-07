@@ -25,6 +25,7 @@ class Berichte(private val texte: Texte) {
     private fun wochentag(d: LocalDate) = Formatierung.wochentag(d.dayOfWeek)
     private fun uhr(zeitpunkt: LocalTime?) = zeitpunkt?.let(Formatierung::uhrzeit).orEmpty()
     private fun mitVorzeichen(d: Duration) = Formatierung.dauer(d, vorzeichen = true)
+    private fun mitVorzeichenCsv(d: Duration) = Formatierung.dauerCsv(d, vorzeichen = true)
     private fun spalten(vararg ids: Int) = ids.map { t(it) }
 
     private fun untertitel(stand: LocalDate?, erstellt: LocalDate) =
@@ -39,11 +40,11 @@ class Berichte(private val texte: Texte) {
     fun homeofficeCsv(jahr: Int, tage: List<HomeofficeTag>): List<List<String>> = buildList {
         add(spalten(R.string.exp_spalte_datum, R.string.exp_spalte_wochentag, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_stunden, R.string.exp_spalte_hinweis))
         tage.forEach { h ->
-            add(listOf(Formatierung.datum(h.datum), wochentag(h.datum), Formatierung.dauer(h.arbeitszeit), Csv.stunden(h.arbeitszeit),
+            add(listOf(Formatierung.datum(h.datum), wochentag(h.datum), Formatierung.dauerCsv(h.arbeitszeit), Csv.stunden(h.arbeitszeit),
                 abwesenheitsText(h.abwesenheiten)))
         }
         val summe = homeofficeSumme(tage)
-        add(listOf(t(R.string.exp_summe), "", Formatierung.dauer(summe), Csv.stunden(summe), ""))
+        add(listOf(t(R.string.exp_summe), "", Formatierung.dauerCsv(summe), Csv.stunden(summe), ""))
         add(emptyList())
         add(listOf(t(R.string.exp_summe_homeoffice, jahr), tage.size.toString()))
     }
@@ -79,10 +80,10 @@ class Berichte(private val texte: Texte) {
         if (tage.isEmpty()) return@buildList
         tage.forEach { a ->
             add(listOf(
-                Formatierung.datum(a.datum), wochentag(a.datum), Formatierung.dauer(a.soll), Formatierung.dauer(a.ist),
-                mitVorzeichen(a.saldo), uhr(a.beginn), uhr(a.ende),
-                if (a.pause > Duration.ZERO) Formatierung.dauer(a.pause) else "",
-                if (a.arbeitszeit > Duration.ZERO) Formatierung.dauer(a.arbeitszeit) else "",
+                Formatierung.datum(a.datum), wochentag(a.datum), Formatierung.dauerCsv(a.soll), Formatierung.dauerCsv(a.ist),
+                mitVorzeichenCsv(a.saldo), uhr(a.beginn), uhr(a.ende),
+                if (a.pause > Duration.ZERO) Formatierung.dauerCsv(a.pause) else "",
+                if (a.arbeitszeit > Duration.ZERO) Formatierung.dauerCsv(a.arbeitszeit) else "",
                 // Zwei halbe Abwesenheiten (z. B. halb krank, halb Urlaub): beide nennen; gleiche Art = ganzer Tag
                 abwesenheitsText(a.abwesenheiten),
                 when {
@@ -97,7 +98,7 @@ class Berichte(private val texte: Texte) {
                 a.notizen.joinToString(" | "),
             ))
         }
-        add(listOf(t(R.string.exp_summe), "", Formatierung.dauer(zeitraum.soll), Formatierung.dauer(zeitraum.ist), mitVorzeichen(zeitraum.saldo)))
+        add(listOf(t(R.string.exp_summe), "", Formatierung.dauerCsv(zeitraum.soll), Formatierung.dauerCsv(zeitraum.ist), mitVorzeichenCsv(zeitraum.saldo)))
     }
 
     // --- Steuerübersicht (Büro-/Fahrtage, Homeoffice, Dienstreisen) ---
@@ -123,7 +124,7 @@ class Berichte(private val texte: Texte) {
             R.string.exp_spalte_ende, R.string.exp_spalte_arbeitszeit, R.string.exp_spalte_stunden, R.string.exp_spalte_notiz))
         s.tage.forEach { tag ->
             add(listOf(Formatierung.datum(tag.datum), wochentag(tag.datum), ortName(tag.ort), uhr(tag.beginn), uhr(tag.ende),
-                Formatierung.dauer(tag.arbeitszeit), Csv.stunden(tag.arbeitszeit), tag.notizen.joinToString(" | ")))
+                Formatierung.dauerCsv(tag.arbeitszeit), Csv.stunden(tag.arbeitszeit), tag.notizen.joinToString(" | ")))
         }
         add(emptyList())
         steuerSummen(s).forEach { (name, n) -> add(listOf(name, n.toString())) }

@@ -282,7 +282,7 @@ private fun KontoKarte(state: UrlaubUiState, konto: UrlaubsKonto, onBearbeiten: 
             if (konto.verfallen > 0) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.url_verfallen), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("−" + tageText(konto.verfallen), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
+                    Text(Formatierung.MINUS + tageText(konto.verfallen), style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant)
                 }
             }
             Text(

@@ -59,20 +59,33 @@ object Formatierung {
     }
 
 
-    /** Dauer als h:mm, z. B. „7:45“, „-1:05“; mit [vorzeichen] auch „+2:30“. */
-    fun dauer(d: Duration, vorzeichen: Boolean = false): String {
+    /**
+     * Typografisches Minus für Anzeigen: so breit wie „+“ (Tabellenziffern springen nicht), TalkBack liest „minus“.
+     * Eingabefelder und CSV behalten den Bindestrich, den Tastaturen und Tabellenprogramme kennen.
+     */
+    const val MINUS = "−"
+
+    /** Dauer zur Anzeige als h:mm, z. B. „7:45“, „−1:05“; mit [vorzeichen] auch „+2:30“. */
+    fun dauer(d: Duration, vorzeichen: Boolean = false): String = dauerText(d, vorzeichen, MINUS)
+
+    /** Dauer für CSV-Dateien: wie [dauer], aber mit Bindestrich („-1:05“). */
+    fun dauerCsv(d: Duration, vorzeichen: Boolean = false): String = dauerText(d, vorzeichen, "-")
+
+    private fun dauerText(d: Duration, vorzeichen: Boolean, minus: String): String {
         val minuten = d.toMinutes()
         val betrag = abs(minuten)
         val text = "%d:%02d".format(betrag / 60, betrag % 60)
         return when {
-            minuten < 0 -> "-$text"
+            minuten < 0 -> "$minus$text"
             vorzeichen && minuten > 0 -> "+$text"
             else -> text
         }
     }
 
     /** Tage mit bis zu zwei Nachkommastellen, z. B. „1,5“ oder „15,17“ (englisch „1.5“). */
-    fun tage(wert: Double): String {
+    fun tage(wert: Double): String = tageText(wert).replace("-", MINUS)
+
+    private fun tageText(wert: Double): String {
         val gerundet = BigDecimal(wert).setScale(2, RoundingMode.HALF_UP)
         val text = formate().tage.format(gerundet)
         return if (text == "-0") "0" else text
@@ -160,11 +173,11 @@ object Formatierung {
         return minuten
     }
 
-    /** Dauer für Eingabefelder: „7:30“ bzw. „-3:30“ (ohne „+“). */
-    fun dauerEingabe(d: Duration): String = dauer(d)
+    /** Dauer für Eingabefelder: „7:30“ bzw. „-3:30“ (ohne „+“, mit Bindestrich wie auf der Tastatur). */
+    fun dauerEingabe(d: Duration): String = dauerText(d, false, "-")
 
     /** Tage für Eingabefelder: „2,5“. */
-    fun tageEingabe(wert: Double): String = tage(wert)
+    fun tageEingabe(wert: Double): String = tageText(wert)
 
     /**
      * Menge für `pluralStringResource` bei Tageswerten mit Nachkommastellen: genau 1 ist Singular,

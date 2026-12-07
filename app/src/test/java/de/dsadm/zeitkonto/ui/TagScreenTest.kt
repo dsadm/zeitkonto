@@ -86,7 +86,7 @@ class TagScreenTest : ViewModelTestBasis() {
             val state by vm.uiState.collectAsStateWithLifecycle()
             ZeitkontoTheme { TagScreen(state, vm) }
         }
-        compose.onNode(hasText("-4:00") and hasAnyAncestor(hasTestTag("saldo")), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("−4:00") and hasAnyAncestor(hasTestTag("saldo")), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("noch_offen").assertDoesNotExist()
     }
 }

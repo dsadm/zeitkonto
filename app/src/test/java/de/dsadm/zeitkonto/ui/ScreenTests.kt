@@ -581,7 +581,7 @@ class ScreenTests {
                 )
             }
         }
-        compose.onNodeWithText("-4:00 heute bisher").assertIsDisplayed()
+        compose.onNodeWithText("−4:00 heute bisher").assertIsDisplayed()
         compose.onNodeWithText("Diese Woche").assertIsDisplayed()
         compose.onNodeWithText("4:00 von 8:00").assertExists()
     }

@@ -460,7 +460,7 @@ internal fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
 @Composable
 internal fun tageText(wert: Double): String =
     if (wert == 1.0) stringResource(R.string.einst_tag_eins)
-    else stringResource(R.string.einst_tage, if (wert < 0) "−" + Formatierung.tage(-wert) else Formatierung.tage(wert))
+    else stringResource(R.string.einst_tage, Formatierung.tage(wert))
 
 /**
  * „Über Zeitkonto“: Logo mit Wortmarke, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
