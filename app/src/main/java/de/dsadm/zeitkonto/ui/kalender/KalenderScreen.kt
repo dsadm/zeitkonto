@@ -10,26 +10,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
-import de.dsadm.zeitkonto.ui.theme.AbschnittStil
-import de.dsadm.zeitkonto.ui.common.saldoFarbe
-import de.dsadm.zeitkonto.ui.common.Kennzahl
-import de.dsadm.zeitkonto.ui.common.Abschnitt
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,24 +37,42 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.ui.bezeichnung
-import de.dsadm.zeitkonto.ui.common.Formatierung
-import de.dsadm.zeitkonto.ui.common.wochentagKurz
-import java.time.DayOfWeek
-import java.time.LocalDate
+import de.dsadm.zeitkonto.ui.common.Abschnitt
 import de.dsadm.zeitkonto.ui.common.Flaeche
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.common.abwesenheitsFarben
 import de.dsadm.zeitkonto.ui.common.blaetternWischen
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import de.dsadm.zeitkonto.ui.common.wochentagKurz
+import de.dsadm.zeitkonto.ui.theme.AbschnittStil
+import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.YearMonth
 
 @Composable
 fun KalenderRoute(onTag: (LocalDate) -> Unit, viewModel: KalenderViewModel = hiltViewModel()) {
@@ -69,7 +80,11 @@ fun KalenderRoute(onTag: (LocalDate) -> Unit, viewModel: KalenderViewModel = hil
     KalenderScreen(state, onTag, viewModel::vorMonat, viewModel::naechsterMonat, viewModel::heute)
 }
 
-
+/**
+ * Monatskalender: oben die Monatssumme, darunter das Raster mit farbigen Abwesenheits- und Feiertagen.
+ * Tippen markiert einen Tag und zeigt seine Detailzeile; erst ein zweites Tippen (oder „Tag öffnen“)
+ * öffnet die Tagesansicht. Tage der Nachbarmonate öffnen direkt.
+ */
 @Composable
 fun KalenderScreen(
     state: KalenderUiState,
@@ -82,6 +97,15 @@ fun KalenderScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
+    // Als Text gespeichert, damit die Auswahl Drehen und Prozessende übersteht
+    var gewaehlt by rememberSaveable { mutableStateOf<String?>(null) }
+    val tageImMonat = state.wochen.flatten().filter { it.imMonat }
+    val auswahl = gewaehlt?.let { g -> tageImMonat.firstOrNull { it.datum.toString() == g } }
+        ?: tageImMonat.firstOrNull { it.heute }
+    val tippen: (KalenderTag) -> Unit = { tag ->
+        if (!tag.imMonat || tag.datum == auswahl?.datum) onTag(tag.datum) else gewaehlt = tag.datum.toString()
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onVor) {
@@ -99,6 +123,7 @@ fun KalenderScreen(
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.kal_folgemonat))
             }
         }
+        Monatssumme(state)
         AnimatedContent(
             targetState = state,
             contentKey = { it.monat },
@@ -109,7 +134,7 @@ fun KalenderScreen(
                     (slideOutHorizontally { -it * richtung } + fadeOut())
             },
             label = "monat",
-            modifier = Modifier.fillMaxWidth().blaetternWischen(onVor, onNaechster).testTag("monatsraster"),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).blaetternWischen(onVor, onNaechster).testTag("monatsraster"),
         ) { s ->
             Column {
                 Row(Modifier.fillMaxWidth()) {
@@ -119,40 +144,24 @@ fun KalenderScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
                 s.wochen.forEach { woche ->
                     Row(Modifier.fillMaxWidth()) {
-                        woche.forEach { tag -> TagZelle(tag, Modifier.weight(1f)) { onTag(tag.datum) } }
+                        woche.forEach { tag ->
+                            TagZelle(tag, gewaehlt = tag.imMonat && tag.datum == auswahl?.datum, Modifier.weight(1f)) { tippen(tag) }
+                        }
                     }
                 }
             }
         }
-        // Monatssumme wie die Kennzahlen auf Heute/Zeitkonto: drei Werte nebeneinander
-        Flaeche(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp)) {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp)) {
-                Text(
-                    stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).let(Formatierung::gross),
-                    style = AbschnittStil,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Kennzahl(stringResource(R.string.kal_soll), Formatierung.dauer(state.sollMonat), Modifier.weight(1f))
-                    Kennzahl(stringResource(R.string.kal_ist), Formatierung.dauer(state.istMonat), Modifier.weight(1f))
-                    Kennzahl(
-                        stringResource(R.string.kal_saldo),
-                        Formatierung.dauer(state.saldoMonat, vorzeichen = true),
-                        Modifier.weight(1f).testTag("monatssaldo"),
-                        farbe = saldoFarbe(state.saldoMonat),
-                    )
-                }
-            }
-        }
+        auswahl?.let { TagDetail(it) { onTag(it.datum) } }
+        Legende(state)
         if (state.feiertage.isNotEmpty()) {
             Abschnitt(stringResource(R.string.kal_feiertage), Modifier.padding(start = 8.dp))
-            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 state.feiertage.forEach { (d, art) ->
                     Row {
                         Text(
@@ -166,19 +175,47 @@ fun KalenderScreen(
                 }
             }
         }
-        Legende(state)
     }
 }
 
+/** Monatssumme oben, wie die Kennzahlen auf Heute und Zeitkonto: drei Werte nebeneinander. */
 @Composable
-private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) {
-    val farben = MaterialTheme.colorScheme
-    val hintergrund = when {
-        tag.feiertag != null -> farben.secondaryContainer
-        tag.abwesenheit != null -> farben.tertiaryContainer
-        else -> Color.Transparent
+private fun Monatssumme(state: KalenderUiState) {
+    Flaeche(Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("monatssumme")) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp)) {
+            Text(
+                stringResource(if (state.aktuellerMonat) R.string.kal_monatssumme else R.string.kal_monatssumme_ganz).let(Formatierung::gross),
+                style = AbschnittStil,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Kennzahl(stringResource(R.string.kal_soll), Formatierung.dauer(state.sollMonat), Modifier.weight(1f))
+                Kennzahl(stringResource(R.string.kal_ist), Formatierung.dauer(state.istMonat), Modifier.weight(1f))
+                Kennzahl(
+                    stringResource(R.string.kal_saldo),
+                    Formatierung.dauer(state.saldoMonat, vorzeichen = true),
+                    Modifier.weight(1f).testTag("monatssaldo"),
+                    farbe = saldoFarbe(state.saldoMonat),
+                )
+            }
+        }
     }
-    val rand = if (tag.heute) Modifier.border(2.dp, farben.primary, RoundedCornerShape(8.dp)) else Modifier
+}
+
+/** Fläche und Schrift einer Zelle: Feiertag vor Abwesenheit, sonst transparent. */
+@Composable
+private fun zellenFarben(tag: KalenderTag): Pair<Color, Color>? = when {
+    !tag.imMonat -> null
+    tag.feiertag != null -> LocalZusatzFarben.current.let { it.feiertag to it.aufFeiertag }
+    tag.abwesenheit != null -> abwesenheitsFarben(tag.abwesenheit)
+    else -> null
+}
+
+@Composable
+private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val farben = MaterialTheme.colorScheme
+    val form = RoundedCornerShape(10.dp)
+    val zelle = zellenFarben(tag)
     // An Abwesenheits- und Feiertagen ist ±0:00 der Normalfall – nur Abweichungen zeigen
     val saldo = tag.saldo?.takeIf { tag.imMonat && !(it.isZero && (tag.abwesenheit != null || tag.feiertag != null)) }
     val beschreibung = listOfNotNull(
@@ -190,79 +227,180 @@ private fun TagZelle(tag: KalenderTag, modifier: Modifier, onClick: () -> Unit) 
         saldo?.let { stringResource(R.string.kal_saldo_tag, Formatierung.dauer(it, vorzeichen = true)) },
         if (tag.offeneBuchung) stringResource(R.string.kal_offen_kurz) else null,
     ).joinToString(", ")
+    val klickLabel = stringResource(if (gewaehlt || !tag.imMonat) R.string.kal_tag_oeffnen else R.string.kal_auswaehlen)
     Box(
         modifier
             .aspectRatio(0.8f)
             .padding(2.dp)
-            .then(rand)
-            .background(hintergrund, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .then(if (gewaehlt) Modifier.border(2.dp, farben.onSurface, form) else Modifier)
+            .background(zelle?.first ?: Color.Transparent, form)
+            .clickable(onClickLabel = klickLabel, onClick = onClick)
             // Testkennung im selben Block: clearAndSetSemantics verwirft sonst auch das nachfolgende testTag
             .clearAndSetSemantics {
                 contentDescription = beschreibung
                 role = Role.Button
+                selected = gewaehlt
                 testTag = "tag_${tag.datum}"
             }
             .padding(3.dp),
     ) {
         val textFarbe = when {
             !tag.imMonat -> farben.outline
-            !tag.arbeitstag && tag.abwesenheit == null -> farben.onSurfaceVariant
+            zelle != null -> zelle.second
+            !tag.arbeitstag -> farben.onSurfaceVariant
             else -> farben.onSurface
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                tag.datum.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (tag.heute) FontWeight.Bold else FontWeight.Normal,
-                color = textFarbe,
-            )
-            // Kürzel und Homeoffice in einer Zeile, damit Tag, Kennzeichen und Saldo auch in kleinen Zellen passen
-            if (tag.abwesenheit != null || tag.homeoffice) {
+            // Heute: Tageszahl im blauen Kreis – unabhängig von Auswahl und Zellfarbe erkennbar
+            Box(
+                Modifier.size(24.dp).then(if (tag.heute) Modifier.background(farben.primary, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    tag.datum.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (tag.heute) FontWeight.Bold else FontWeight.Normal,
+                    color = if (tag.heute) farben.onPrimary else textFarbe,
+                )
+            }
+            // Kürzel bleibt neben der Farbe stehen, damit Arten auch ohne Farbsehen unterscheidbar sind
+            if (tag.imMonat && (tag.abwesenheit != null || tag.homeoffice)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     tag.abwesenheit?.let {
-                        // Zwei Hälften passen nicht in die Zelle: erstes Kürzel plus „+“, vollständig in Beschreibung und Legende
+                        // Zwei Hälften passen nicht in die Zelle: erstes Kürzel plus „+“, vollständig in Beschreibung, Detailzeile und Legende
                         Text(
                             stringResource(kuerzel(it)) + (if (tag.abwesenheitHalb) "½" else "") + (if (tag.zweiteAbwesenheit != null) "+" else ""),
                             style = MaterialTheme.typography.labelSmall,
-                            color = farben.onTertiaryContainer,
+                            fontWeight = FontWeight.Bold,
+                            color = textFarbe,
                             maxLines = 1,
                             softWrap = false,
                         )
                     }
-                    if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(12.dp))
+                    if (tag.homeoffice) Icon(Icons.Outlined.Home, contentDescription = null, tint = textFarbe, modifier = Modifier.size(12.dp))
                 }
             }
             saldo?.let {
                 Text(
                     Formatierung.dauer(it, vorzeichen = true),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (it.isNegative) LocalZusatzFarben.current.negativ else farben.onSurfaceVariant,
+                    color = when {
+                        zelle != null -> zelle.second
+                        it.isNegative -> LocalZusatzFarben.current.negativ
+                        else -> farben.onSurfaceVariant
+                    },
                     maxLines = 1,
                 )
             }
         }
         // Offene Buchung als Punkt in der Ecke – braucht keine eigene Zeile
         if (tag.offeneBuchung) {
-            Text("●", style = MaterialTheme.typography.labelSmall, color = farben.error, modifier = Modifier.align(Alignment.TopEnd))
+            Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(6.dp).background(farben.error, CircleShape))
         }
     }
 }
 
-/** Erklärt nur die Kürzel, die im angezeigten Monat tatsächlich vorkommen. */
+/** Detailzeile zum markierten Tag: was war, wann, wie viel – und der Weg in die Tagesansicht. */
+@Composable
+private fun TagDetail(tag: KalenderTag, onOeffnen: () -> Unit) {
+    val farben = MaterialTheme.colorScheme
+    val titel = listOfNotNull(
+        Formatierung.wochentagDatum(tag.datum),
+        tag.feiertag?.let { stringResource(it.bezeichnung) },
+        tag.abwesenheit?.let { stringResource(it.bezeichnung) + if (tag.abwesenheitHalb) " ½" else "" },
+        tag.zweiteAbwesenheit?.let { stringResource(it.bezeichnung) + " ½" },
+        if (tag.homeoffice) stringResource(R.string.heute_homeoffice) else null,
+    ).joinToString(" · ")
+    val zeiten = tag.kommen?.let { k ->
+        listOfNotNull(
+            Formatierung.uhrzeit(k) + " – " + (tag.gehen?.let(Formatierung::uhrzeit) ?: stringResource(R.string.kal_offen_kurz)),
+            tag.pause.takeIf { it > Duration.ZERO }?.let { stringResource(R.string.heute_pause_info_ohne_auto, Formatierung.dauer(it)) },
+        ).joinToString(" · ")
+    }
+    val bilanz = when {
+        tag.ist != null && (tag.ist > Duration.ZERO || tag.soll > Duration.ZERO) ->
+            stringResource(R.string.zk_ist_von, Formatierung.dauer(tag.ist), Formatierung.dauer(tag.soll))
+        tag.soll > Duration.ZERO -> stringResource(R.string.heute_zeitleiste_soll, Formatierung.dauer(tag.soll))
+        tag.feiertag == null && tag.abwesenheit == null -> stringResource(R.string.kal_arbeitsfrei)
+        else -> null
+    }
+    Flaeche(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp).testTag("tag_detail")) {
+        Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(titel, style = MaterialTheme.typography.titleSmall)
+                zeiten?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant) }
+                if (bilanz != null || tag.saldo != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        bilanz?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = farben.onSurfaceVariant) }
+                        tag.saldo?.let {
+                            Text(
+                                Formatierung.dauer(it, vorzeichen = true),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = saldoFarbe(it),
+                            )
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = onOeffnen, modifier = Modifier.testTag("tag_oeffnen")) {
+                Text(stringResource(R.string.kal_tag_oeffnen))
+            }
+        }
+    }
+}
+
+/** Farblegende: nur Arten, die im angezeigten Monat vorkommen – Farbfeld mit Kürzel, daneben der Name. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Legende(state: KalenderUiState) {
     val tage = state.wochen.flatten().filter { it.imMonat }
     val typen = AbwesenheitsTyp.entries.filter { typ -> tage.any { it.abwesenheit == typ || it.zweiteAbwesenheit == typ } }
-    val eintraege = typen.map { "${stringResource(kuerzel(it))} = ${stringResource(it.bezeichnung)}" } +
-        listOfNotNull(if (tage.any { it.offeneBuchung }) stringResource(R.string.kal_legende_offen) else null)
-    if (eintraege.isEmpty()) return
-    Text(
-        eintraege.joinToString(" · "),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 16.dp).testTag("legende"),
-    )
+    val feiertag = tage.any { it.feiertag != null }
+    val homeoffice = tage.any { it.homeoffice }
+    val offen = tage.any { it.offeneBuchung }
+    if (typen.isEmpty() && !feiertag && !homeoffice && !offen) return
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 8.dp).testTag("legende"),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (feiertag) {
+            val z = LocalZusatzFarben.current
+            LegendenEintrag(stringResource(R.string.kal_legende_feiertag)) { Farbfeld(z.feiertag, z.aufFeiertag, "") }
+        }
+        typen.forEach { typ ->
+            val (grund, schrift) = abwesenheitsFarben(typ)
+            LegendenEintrag(stringResource(typ.bezeichnung)) { Farbfeld(grund, schrift, stringResource(kuerzel(typ))) }
+        }
+        if (homeoffice) {
+            LegendenEintrag(stringResource(R.string.heute_homeoffice)) {
+                Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+        }
+        if (offen) {
+            LegendenEintrag(stringResource(R.string.kal_legende_offen)) {
+                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendenEintrag(text: String, zeichen: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        zeichen()
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Farbfeld(grund: Color, schrift: Color, kuerzel: String) {
+    Box(Modifier.size(width = 26.dp, height = 20.dp).background(grund, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+        if (kuerzel.isNotEmpty()) {
+            Text(kuerzel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = schrift, maxLines = 1)
+        }
+    }
 }
 
 private fun kuerzel(typ: AbwesenheitsTyp): Int = when (typ) {

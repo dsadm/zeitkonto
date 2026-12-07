@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertCountEquals
@@ -350,8 +352,10 @@ class ScreenTests {
         // Urlaubstag ohne „0:00“, normaler Arbeitstag mit; beides für die Bedienhilfe lesbar
         compose.onNodeWithTag("tag_$urlaub").assertContentDescriptionEquals("Montag, 16. November 2026, Urlaub")
         compose.onNodeWithTag("tag_$gearbeitet").assertContentDescriptionEquals("Donnerstag, 5. November 2026, Saldo 0:00")
-        // Legende nur mit vorkommenden Kürzeln
-        compose.onNodeWithTag("legende", useUnmergedTree = true).assertTextEquals("U = Urlaub")
+        // Farblegende nur mit vorkommenden Arten, Kürzel im Farbfeld
+        compose.onNode(hasText("Urlaub") and hasAnyAncestor(hasTestTag("legende")), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("U") and hasAnyAncestor(hasTestTag("legende")), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("Krank") and hasAnyAncestor(hasTestTag("legende")), useUnmergedTree = true).assertCountEquals(0)
         aktuell = false
         compose.onNodeWithTag("zu_heute").assertIsDisplayed()
     }
@@ -373,7 +377,8 @@ class ScreenTests {
         // In der Zelle nur das erste Kürzel plus „+“, vollständig in der Beschreibung und der Legende
         compose.onNode(hasText("KK½+") and hasAnyAncestor(hasTestTag("tag_$tag")), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("tag_$tag").assertContentDescriptionEquals("Dienstag, 17. November 2026, Kind krank (½), Schulung (½)")
-        compose.onNodeWithTag("legende", useUnmergedTree = true).assertTextEquals("KK = Kind krank · Sch = Schulung")
+        compose.onNode(hasText("Kind krank") and hasAnyAncestor(hasTestTag("legende")), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("Schulung") and hasAnyAncestor(hasTestTag("legende")), useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -401,8 +406,43 @@ class ScreenTests {
             swipeLeft(startX = centerX, endX = centerX - 20.dp.toPx())
         }
         compose.onNodeWithTag("monat").assertTextEquals("Oktober 2026")
+        // Erstes Tippen markiert nur und zeigt die Detailzeile, das zweite öffnet den Tag
+        compose.onNodeWithTag("tag_2026-10-15").performClick()
+        assertEquals(null, getippt)
+        compose.onNodeWithTag("tag_2026-10-15").assertIsSelected()
+        compose.onNode(hasText("15.10.", substring = true) and hasAnyAncestor(hasTestTag("tag_detail")), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("tag_2026-10-15").performClick()
         assertEquals(LocalDate.of(2026, 10, 15), getippt)
+    }
+
+    @Test
+    fun `Kalender - heute ist markiert, die Detailzeile zeigt Zeiten und Bilanz und oeffnet den Tag`() {
+        val basis = kalenderState(YearMonth.of(2026, 11))
+        val heute = LocalDate.of(2026, 11, 24)
+        val state = basis.copy(
+            wochen = basis.wochen.map { w ->
+                w.map {
+                    if (it.datum == heute) {
+                        it.copy(
+                            heute = true, homeoffice = true, hatBuchungen = true,
+                            kommen = LocalTime.of(7, 50), gehen = LocalTime.of(16, 40), pause = Duration.ofMinutes(30),
+                            ist = Duration.ofMinutes(500), soll = Duration.ofHours(8), saldo = Duration.ofMinutes(20),
+                        )
+                    } else it
+                }
+            },
+        )
+        var geoeffnet: LocalDate? = null
+        compose.setContent { ZeitkontoTheme { KalenderScreen(state, onTag = { geoeffnet = it }, onVor = {}, onNaechster = {}, onHeute = {}) } }
+        compose.onNodeWithTag("tag_$heute").assertIsSelected()
+        fun imDetail(text: String, substring: Boolean = false) =
+            compose.onNode(hasText(text, substring = substring) and hasAnyAncestor(hasTestTag("tag_detail")), useUnmergedTree = true).assertExists()
+        imDetail("24.11. · Homeoffice", substring = true)
+        imDetail("07:50 – 16:40 · Pause 0:30")
+        imDetail("Ist 8:20 von 8:00")
+        imDetail("+0:20")
+        compose.onNodeWithTag("tag_oeffnen").performScrollTo().performClick()
+        assertEquals(heute, geoeffnet)
     }
 
     @Test

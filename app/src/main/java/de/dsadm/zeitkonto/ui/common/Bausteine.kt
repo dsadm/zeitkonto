@@ -12,6 +12,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -63,6 +64,22 @@ fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
 @Composable
 fun ListenAbschnitt(titel: Int) {
     Abschnitt(stringResource(titel), Modifier.padding(start = 12.dp, top = 16.dp, bottom = 4.dp))
+}
+
+/**
+ * Fläche und Schrift je Abwesenheitsart – gleich in den Etiketten der Urlaubsseite und im Kalender.
+ * Die Farbe trägt nie allein die Bedeutung: daneben steht immer Name oder Kürzel.
+ */
+@Composable
+fun abwesenheitsFarben(typ: AbwesenheitsTyp): Pair<Color, Color> {
+    val f = MaterialTheme.colorScheme
+    return when (typ) {
+        AbwesenheitsTyp.URLAUB -> f.primaryContainer to f.onPrimaryContainer
+        AbwesenheitsTyp.GLEITTAG -> f.tertiaryContainer to f.onTertiaryContainer
+        AbwesenheitsTyp.KRANK, AbwesenheitsTyp.KIND_KRANK -> f.inverseSurface to f.inverseOnSurface
+        AbwesenheitsTyp.SONDERURLAUB -> f.secondaryContainer to f.onSecondaryContainer
+        AbwesenheitsTyp.DIENSTREISE, AbwesenheitsTyp.SCHULUNG -> f.surfaceContainerHighest to f.onSurface
+    }
 }
 
 /** Plus dezent grün, Minus dezent rot, null neutral. */

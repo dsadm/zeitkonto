@@ -7,6 +7,7 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.feiertage.FeiertagArt
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -40,6 +42,14 @@ data class KalenderTag(
     /** Tagessaldo; nur für vergangene/heutige Tage ab Stichtag mit Soll oder Ist. */
     val saldo: Duration?,
     val arbeitstag: Boolean,
+    /** Erstes Kommen und letztes Gehen (null bei offener Buchung) – für die Detailzeile. */
+    val kommen: LocalTime? = null,
+    val gehen: LocalTime? = null,
+    val pause: Duration = Duration.ZERO,
+    /** Ist nur für gewertete Tage (ab Stichtag bis heute). */
+    val ist: Duration? = null,
+    /** Tagessoll; auch für künftige Tage. */
+    val soll: Duration = Duration.ZERO,
 )
 
 data class KalenderUiState(
@@ -90,6 +100,7 @@ class KalenderViewModel @Inject constructor(
             val g = gewerteteTage[d]
             val t = g ?: konto.tag(d)
             val b = konto.buchungen(d)
+            val arbeit = b.filter { it.typ == BuchungsTyp.ARBEIT }
             KalenderTag(
                 datum = d,
                 imMonat = YearMonth.from(d) == m,
@@ -103,6 +114,11 @@ class KalenderViewModel @Inject constructor(
                 offeneBuchung = b.any { it.offen },
                 saldo = if (g != null && (g.soll.soll > Duration.ZERO || g.ist > Duration.ZERO)) g.saldo else null,
                 arbeitstag = t.soll.arbeitstag,
+                kommen = arbeit.minOfOrNull { it.beginnZoned.toLocalTime() },
+                gehen = if (arbeit.any { it.offen }) null else arbeit.mapNotNull { it.endeZoned?.toLocalTime() }.maxOrNull(),
+                pause = t.arbeitszeit.pauseGesamt,
+                ist = g?.ist,
+                soll = t.soll.soll,
             )
         }.toList()
         val feiertage = konto.sollRechner.let { r ->

@@ -44,6 +44,10 @@
     <string name="kal_saldo">Balance</string>
     <string name="kal_saldo_tag">Balance %1$s</string>
     <string name="kal_offen_kurz">open entry</string>
+    <string name="kal_tag_oeffnen">Open day</string>
+    <string name="kal_auswaehlen">select</string>
+    <string name="kal_legende_feiertag">Holiday</string>
+    <string name="kal_arbeitsfrei">Day off</string>
 
     <!-- UX pass: Day view -->
     <string name="tag_pause_label">Break</string>

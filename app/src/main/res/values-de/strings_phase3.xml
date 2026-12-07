@@ -103,7 +103,7 @@
     <string name="kal_folgemonat">Folgemonat</string>
     <string name="kal_monatssumme">Monat (bis heute)</string>
     <string name="kal_feiertage">Feiertage</string>
-    <string name="kal_legende_offen">● = offene Buchung</string>
+    <string name="kal_legende_offen">Offene Buchung</string>
     <string name="abw_kurz_urlaub">U</string>
     <string name="abw_kurz_gleittag">G</string>
     <string name="abw_kurz_krank">K</string>

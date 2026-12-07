@@ -44,6 +44,10 @@
     <string name="kal_saldo">Saldo</string>
     <string name="kal_saldo_tag">Saldo %1$s</string>
     <string name="kal_offen_kurz">offene Buchung</string>
+    <string name="kal_tag_oeffnen">Tag öffnen</string>
+    <string name="kal_auswaehlen">auswählen</string>
+    <string name="kal_legende_feiertag">Feiertag</string>
+    <string name="kal_arbeitsfrei">Arbeitsfrei</string>
 
     <!-- UX-Überarbeitung: Tagesansicht -->
     <string name="tag_pause_label">Pause</string>

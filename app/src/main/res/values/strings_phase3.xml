@@ -103,7 +103,7 @@
     <string name="kal_folgemonat">Next month</string>
     <string name="kal_monatssumme">Month (to date)</string>
     <string name="kal_feiertage">Public holidays</string>
-    <string name="kal_legende_offen">● = open entry</string>
+    <string name="kal_legende_offen">Open entry</string>
     <string name="abw_kurz_urlaub">V</string>
     <string name="abw_kurz_gleittag">F</string>
     <string name="abw_kurz_krank">S</string>

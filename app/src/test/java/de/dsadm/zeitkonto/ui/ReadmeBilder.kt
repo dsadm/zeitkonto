@@ -156,7 +156,13 @@ open class ReadmeBilder {
                     else -> null
                 },
                 arbeitstag = arbeitstag,
-            )
+            ).let {
+                // Heute ist vorausgewählt: die Detailzeile zeigt Zeiten, Pause und Bilanz
+                if (d == heute) it.copy(
+                    homeoffice = true, kommen = LocalTime.of(7, 50), gehen = LocalTime.of(16, 40), pause = Duration.ofMinutes(30),
+                    ist = Duration.ofMinutes(500), soll = Duration.ofHours(8), saldo = Duration.ofMinutes(20),
+                ) else it.copy(soll = if (imMonat && arbeitstag) Duration.ofHours(8) else Duration.ZERO)
+            }
         }.toList()
         return KalenderUiState(
             laden = false, monat = monat, wochen = tage.chunked(7),

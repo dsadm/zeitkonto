@@ -61,6 +61,7 @@ import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitDialog
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.bezeichnung
+import de.dsadm.zeitkonto.ui.common.abwesenheitsFarben
 import de.dsadm.zeitkonto.ui.common.Abschnitt
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Formatierung
@@ -444,14 +445,7 @@ private fun UebersichtReihe(
 /** Farbiges Etikett je Abwesenheitsart – der Text bleibt, Farbe allein trägt keine Bedeutung. */
 @Composable
 private fun TypEtikett(typ: AbwesenheitsTyp) {
-    val f = MaterialTheme.colorScheme
-    val (grund, schrift) = when (typ) {
-        AbwesenheitsTyp.URLAUB -> f.primaryContainer to f.onPrimaryContainer
-        AbwesenheitsTyp.GLEITTAG -> f.tertiaryContainer to f.onTertiaryContainer
-        AbwesenheitsTyp.KRANK, AbwesenheitsTyp.KIND_KRANK -> f.inverseSurface to f.inverseOnSurface
-        AbwesenheitsTyp.SONDERURLAUB -> f.secondaryContainer to f.onSecondaryContainer
-        AbwesenheitsTyp.DIENSTREISE, AbwesenheitsTyp.SCHULUNG -> f.surfaceContainerHighest to f.onSurface
-    }
+    val (grund, schrift) = abwesenheitsFarben(typ)
     Surface(shape = RoundedCornerShape(8.dp), color = grund, contentColor = schrift) {
         Text(
             stringResource(typ.bezeichnung),

@@ -111,19 +111,31 @@ val DunklesSchema: ColorScheme = darkColorScheme(
  * signalrot/-grün) und ruhige Inhaltsflächen (hell: weiß auf Off-White, dunkel: etwas heller als der Grund).
  */
 @Immutable
-data class ZusatzFarben(val positiv: Color, val negativ: Color, val flaeche: Color, val flaecheRand: Color)
+data class ZusatzFarben(
+    val positiv: Color,
+    val negativ: Color,
+    val flaeche: Color,
+    val flaecheRand: Color,
+    /** Feiertage im Kalender: warmer Ton, damit sie sich von allen Abwesenheitsarten abheben. */
+    val feiertag: Color,
+    val aufFeiertag: Color,
+)
 
 private val ZusatzHell = ZusatzFarben(
     positiv = Color(0xFF2F6B4F),
     negativ = Color(0xFFA8322A),
     flaeche = Color(0xFFFFFFFF),
     flaecheRand = Color(0xFFDFE6EE),
+    feiertag = Color(0xFFF6E6C4),
+    aufFeiertag = Color(0xFF3A2C05),
 )
 private val ZusatzDunkel = ZusatzFarben(
     positiv = Color(0xFF8FCFAE),
     negativ = Color(0xFFF0A49C),
     flaeche = Color(0xFF18202A),
     flaecheRand = Color(0xFF28323D),
+    feiertag = Color(0xFF4D3F17),
+    aufFeiertag = Color(0xFFF6E6C4),
 )
 
 val LocalZusatzFarben = staticCompositionLocalOf { ZusatzHell }
