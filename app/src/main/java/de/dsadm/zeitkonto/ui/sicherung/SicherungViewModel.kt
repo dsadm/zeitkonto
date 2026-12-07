@@ -24,6 +24,7 @@ import de.dsadm.zeitkonto.data.backup.SicherungsZielFabrik
 import de.dsadm.zeitkonto.data.fremdimport.ImportPlan
 import de.dsadm.zeitkonto.data.fremdimport.WorkingHoursImport
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -128,6 +129,8 @@ class SicherungViewModel @Inject constructor(
         viewModelScope.launch {
             val meldung = try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 SicherungMeldung.Fehler(FehlerInfo.aus(e))
             }
@@ -173,6 +176,8 @@ class SicherungViewModel @Inject constructor(
                 ziele.webDav(url, f.benutzer.trim(), passwort).verbindungTesten()
                 prefs.setzeWebDav(url, f.benutzer.trim(), geheimnisse.verschluesseln(passwort.toByteArray(Charsets.UTF_8)))
                 webdav.wert = null
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 webdav.wert = f.copy(testet = false, fehler = FehlerInfo.aus(e))
             }

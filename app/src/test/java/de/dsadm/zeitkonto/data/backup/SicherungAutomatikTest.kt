@@ -78,6 +78,22 @@ class SicherungWorkerTest : ViewModelTestBasis() {
         assertThat(runBlocking { worker(versuch = SicherungWorker.MAX_VERSUCHE).doWork() }).isEqualTo(ListenableWorker.Result.failure())
         assertThat(runBlocking { sPrefs.konfig.first() }.letzterFehler).isNotNull()
     }
+
+    @Test
+    fun `Nur Netz- und Serverfehler 5xx werden wiederholt`() {
+        zielEinrichten()
+        fabrik.defekt = true
+        fun ergebnis(f: Throwable): ListenableWorker.Result {
+            fabrik.fehler = { f }
+            return runBlocking { worker(versuch = 0).doWork() }
+        }
+        assertThat(ergebnis(SicherungsFehler(FehlerGrund.SERVER, "503"))).isEqualTo(ListenableWorker.Result.retry())
+        assertThat(ergebnis(java.net.SocketTimeoutException("timeout"))).isEqualTo(ListenableWorker.Result.retry())
+        assertThat(ergebnis(SicherungsFehler(FehlerGrund.ANMELDUNG, "401"))).isEqualTo(ListenableWorker.Result.failure())
+        assertThat(ergebnis(SicherungsFehler(FehlerGrund.SERVER, "403"))).isEqualTo(ListenableWorker.Result.failure())
+        assertThat(ergebnis(SicherungsFehler(FehlerGrund.SCHLUESSEL))).isEqualTo(ListenableWorker.Result.failure())
+        assertThat(ergebnis(SicherungsFehler(FehlerGrund.KEIN_ZUGRIFF))).isEqualTo(ListenableWorker.Result.failure())
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

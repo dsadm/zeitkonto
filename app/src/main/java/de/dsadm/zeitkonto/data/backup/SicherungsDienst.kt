@@ -8,6 +8,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -156,6 +159,9 @@ class SicherungsDienst @Inject constructor(
             prefs.erfolg(zeit.jetzt(), hash)
             SicherungsErgebnis.Gesichert(name)
         } catch (e: Exception) {
+            // Abbruch (App verlassen, Auftrag gestoppt) ist kein Fehler: nichts als Fehler vermerken
+            if (e is CancellationException) throw e
+            currentCoroutineContext().ensureActive()
             val info = FehlerInfo.aus(e)
             prefs.fehler(zeit.jetzt(), info.alsText())
             SicherungsErgebnis.Fehler(info)

@@ -42,9 +42,21 @@ enum class FehlerGrund {
 class SicherungsFehler(val grund: FehlerGrund, val detail: String? = null, cause: Throwable? = null) :
     IOException(listOfNotNull(grund.name, detail).joinToString(": "), cause)
 
-/** Fehlergrund und technisches Detail (z. B. HTTP-Code) für Anzeige und Status. */
+/**
+ * Fehlergrund und technisches Detail für Anzeige und Status. Als Detail bleiben nur sprachneutrale
+ * Angaben wie HTTP-Code, Größe oder Dateiname – nie der rohe Text einer Exception (der wäre z. B.
+ * englisch mitten in der deutschen Oberfläche).
+ */
 data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
     fun alsText() = listOfNotNull(grund.name, detail).joinToString("|")
+
+    /**
+     * Lohnt eine automatische Wiederholung? Nur wenn der Fehler vorübergehend sein kann: Server nicht
+     * erreichbar oder Serverfehler 5xx. Anmeldung (401), fehlende Rechte (403), Schlüssel usw. behebt
+     * eine Wiederholung nicht.
+     */
+    val wiederholbar: Boolean
+        get() = grund == FehlerGrund.NICHT_ERREICHBAR || (grund == FehlerGrund.SERVER && detail?.toIntOrNull() in 500..599)
 
     companion object {
         fun aus(t: Throwable): FehlerInfo = when (t) {
@@ -54,15 +66,19 @@ data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
             is FalschesPasswortException -> FehlerInfo(FehlerGrund.FALSCHES_PASSWORT)
             is UngueltigeDateiException -> FehlerInfo(FehlerGrund.DATEI)
             is BackupVersionException -> FehlerInfo(FehlerGrund.NEUERE_VERSION)
-            is IOException -> FehlerInfo(FehlerGrund.NICHT_ERREICHBAR, t.message)
-            else -> FehlerInfo(FehlerGrund.UNBEKANNT, t.message ?: t.javaClass.simpleName)
+            is IOException -> FehlerInfo(FehlerGrund.NICHT_ERREICHBAR)
+            else -> FehlerInfo(FehlerGrund.UNBEKANNT)
         }
 
+        /** Liest den gespeicherten Status; rohe Exception-Texte älterer Versionen fallen dabei weg. */
         fun ausText(text: String): FehlerInfo {
             val teile = text.split("|", limit = 2)
             val grund = runCatching { FehlerGrund.valueOf(teile[0]) }.getOrDefault(FehlerGrund.UNBEKANNT)
-            return FehlerInfo(grund, teile.getOrNull(1) ?: if (grund == FehlerGrund.UNBEKANNT) text else null)
+            return FehlerInfo(grund, teile.getOrNull(1)?.takeIf { grund in MIT_DETAIL })
         }
+
+        /** Gründe, deren Detail sprachneutral ist (HTTP-Code, Größe, Dateiname). */
+        private val MIT_DETAIL = setOf(FehlerGrund.ANMELDUNG, FehlerGrund.SERVER, FehlerGrund.ZU_GROSS, FehlerGrund.DATEI)
     }
 }
 
@@ -184,7 +200,7 @@ class WebDavZiel(
             client.newCall(request).execute().use(block)
         } catch (e: IOException) {
             if (e is SicherungsFehler) throw e
-            throw SicherungsFehler(FehlerGrund.NICHT_ERREICHBAR, e.message, e)
+            throw SicherungsFehler(FehlerGrund.NICHT_ERREICHBAR, cause = e)
         }
     }
 

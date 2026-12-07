@@ -18,15 +18,19 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Automatische Sicherung; schreibt nur, wenn sich die Daten seit der letzten Sicherung geändert haben. */
+/**
+ * Automatische Sicherung; schreibt nur, wenn sich die Daten seit der letzten Sicherung geändert haben.
+ * Wiederholt wird nur, was sich von selbst geben kann (Netz, Serverfehler 5xx) – höchstens [MAX_VERSUCHE]-mal.
+ */
 @HiltWorker
 class SicherungWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val dienst: SicherungsDienst,
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = when (dienst.sichern(SicherungsAnlass.AUTOMATISCH)) {
-        is SicherungsErgebnis.Fehler -> if (runAttemptCount < MAX_VERSUCHE) Result.retry() else Result.failure()
+    override suspend fun doWork(): Result = when (val ergebnis = dienst.sichern(SicherungsAnlass.AUTOMATISCH)) {
+        is SicherungsErgebnis.Fehler ->
+            if (ergebnis.info.wiederholbar && runAttemptCount < MAX_VERSUCHE) Result.retry() else Result.failure()
         else -> Result.success()
     }
 

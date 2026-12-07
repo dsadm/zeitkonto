@@ -34,10 +34,12 @@ class TestGeheimnisse : GeheimnisSpeicher {
 class TestZielFabrik(context: Context, geheimnisse: GeheimnisSpeicher, val ordner: File, val lokalOrdner: File) :
     SicherungsZielFabrik(context, OkHttpClient(), geheimnisse) {
     var defekt = false
+    /** Was ein defektes Ziel beim Schreiben wirft. */
+    var fehler: () -> Throwable = { SicherungsFehler(FehlerGrund.NICHT_ERREICHBAR) }
     override fun ziel(k: SicherungKonfig): SicherungsZiel? = when {
         !k.zielKonfiguriert -> null
         defekt -> object : SicherungsZiel by LokalesZiel(ordner) {
-            override suspend fun schreiben(name: String, inhalt: ByteArray) = throw SicherungsFehler(FehlerGrund.NICHT_ERREICHBAR, "Test")
+            override suspend fun schreiben(name: String, inhalt: ByteArray) = throw fehler()
         }
         else -> LokalesZiel(ordner)
     }
@@ -149,6 +151,27 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         val k = runBlocking { sPrefs.konfig.first() }
         assertThat(FehlerInfo.ausText(k.letzterFehler!!).grund).isEqualTo(FehlerGrund.NICHT_ERREICHBAR)
         assertThat(k.letzteSicherung).isNull()
+    }
+
+    @Test
+    fun `Abbruch ist kein Fehler`() {
+        zielEinrichten()
+        fabrik.defekt = true
+        fabrik.fehler = { kotlinx.coroutines.CancellationException("Auftrag gestoppt") }
+        org.junit.Assert.assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            runBlocking { dienst.sichern(SicherungsAnlass.AUTOMATISCH) }
+        }
+        assertThat(runBlocking { sPrefs.konfig.first() }.letzterFehler).isNull()
+    }
+
+    @Test
+    fun `Rohe Exception-Texte landen nicht im Status`() {
+        zielEinrichten()
+        fabrik.defekt = true
+        fabrik.fehler = { java.net.UnknownHostException("Unable to resolve host \"nas.local\"") }
+        val e = runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) } as SicherungsErgebnis.Fehler
+        assertThat(e.info).isEqualTo(FehlerInfo(FehlerGrund.NICHT_ERREICHBAR))
+        assertThat(runBlocking { sPrefs.konfig.first() }.letzterFehler).isEqualTo("NICHT_ERREICHBAR")
     }
 
     @Test
