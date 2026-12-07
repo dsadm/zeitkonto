@@ -1,0 +1,116 @@
+package de.dsadm.zeitkonto.ui
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
+import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.theme.DunklesSchema
+import de.dsadm.zeitkonto.ui.theme.HellesSchema
+import de.dsadm.zeitkonto.ui.theme.ZeitkontoTheme
+import de.dsadm.zeitkonto.ui.theme.ZusatzDunkel
+import de.dsadm.zeitkonto.ui.theme.ZusatzHell
+import de.dsadm.zeitkonto.ui.urlaub.UrlaubAktionen
+import de.dsadm.zeitkonto.ui.urlaub.UrlaubScreen
+import de.dsadm.zeitkonto.ui.urlaub.UrlaubUiState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/** Texte (Plurals, Wortwahl), Kontrast der Nachbarmonats-Tage und leere Zustände. */
+@RunWith(RobolectricTestRunner::class)
+class TexteUndKontrastTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun kontrast(a: Color, b: Color): Double {
+        val (hell, dunkel) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hell + 0.05) / (dunkel + 0.05)
+    }
+
+    @Test
+    fun `Nachbarmonats-Tage haben mindestens 4,5 zu 1 Kontrast, hell und dunkel`() {
+        for ((name, farbe, grund) in listOf(
+            Triple("hell", ZusatzHell.nebenmonat, HellesSchema.surface),
+            Triple("dunkel", ZusatzDunkel.nebenmonat, DunklesSchema.surface),
+        )) {
+            assertWithMessage(name).that(kontrast(farbe, grund)).isAtLeast(4.5)
+        }
+    }
+
+    @Test
+    fun `Tageswerte mit Plural - 1 Tag, 1,5 Tage`() {
+        assertThat(Formatierung.pluralAnzahl(1.0)).isEqualTo(1)
+        val r = context.resources
+        assertThat(r.getQuantityString(R.plurals.einr_anspruch_anteilig_tage, Formatierung.pluralAnzahl(1.0), "1", 2026))
+            .isEqualTo("Anspruch 2026: 1 Tag")
+        assertThat(r.getQuantityString(R.plurals.einr_anspruch_anteilig_tage, Formatierung.pluralAnzahl(1.5), "1,5", 2026))
+            .isEqualTo("Anspruch 2026: 1,5 Tage")
+    }
+
+    @Test
+    fun `Verfall-Hinweis sagt bei einem Tag 1 Tag`() {
+        val konto = UrlaubsKonto(
+            jahr = 2027, anspruch = 30.0, uebertrag = 1.0, verfallsdatum = LocalDate.of(2027, 3, 31),
+            verfallen = 1.0, genommen = 0.0, geplant = 0.0, verfallDroht = true,
+        )
+        compose.setContent { ZeitkontoTheme { UrlaubScreen(UrlaubUiState(laden = false, jahr = 2027, konto = konto), UrlaubAktionen()) } }
+        val text = "1 Tag Übertrag verfällt am 31.03.2027, wenn er nicht vorher genommen wird."
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Leere Urlaubsliste nennt den naechsten Schritt`() {
+        val konto = UrlaubsKonto(
+            jahr = 2027, anspruch = 30.0, uebertrag = 0.0, verfallsdatum = LocalDate.of(2027, 3, 31),
+            verfallen = 0.0, genommen = 0.0, geplant = 0.0, verfallDroht = false,
+        )
+        compose.setContent { ZeitkontoTheme { UrlaubScreen(UrlaubUiState(laden = false, jahr = 2027, konto = konto), UrlaubAktionen()) } }
+        val text = context.getString(R.string.url_keine)
+        assertThat(text).contains("„Eintragen“")
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Deutsche Texte ohne Default und mit richtigem Ort fuer den Stichtag`() {
+        assertThat(context.getString(R.string.einst_pausenstufen_hinweis)).doesNotContain("Default")
+        assertThat(context.resources.getQuantityString(R.plurals.imp_vor_stichtag, 2, 2, "01.01.2026")).contains("in den Einstellungen")
+    }
+}
+
+/** Leere Tage auf dem Tag-Screen sagen, wie man etwas anlegt. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "+w411dp-h1500dp")
+class TagLeerTest : ViewModelTestBasis() {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun `Leerer Tag nennt die Knoepfe zum Anlegen`() {
+        val vm = de.dsadm.zeitkonto.ui.tag.TagViewModel(
+            androidx.lifecycle.SavedStateHandle(mapOf(de.dsadm.zeitkonto.ui.tag.TagViewModel.ARG_DATUM to "2026-11-25")),
+            konto, buchungen, abwesenheiten, konfig, zeit, ids,
+        ).verwaltet()
+        val state = vm.uiState.warteAuf { !it.laden }
+        compose.setContent { ZeitkontoTheme { de.dsadm.zeitkonto.ui.tag.TagScreen(state, vm) } }
+        compose.onNodeWithText("Keine Buchungen – mit „+ Arbeit“ oder „+ Pause“ trägst du Zeiten nach.").assertIsDisplayed()
+        compose.onNodeWithText("Keine Abwesenheit – über „Eintragen“ hinzufügen.").assertIsDisplayed()
+    }
+}

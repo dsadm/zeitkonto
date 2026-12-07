@@ -140,7 +140,12 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
         if (konto.verfallDroht) {
             item {
                 HinweisKarte(
-                    stringResource(R.string.url_verfall_droht, Formatierung.tage(konto.verfallen), Formatierung.datum(konto.verfallsdatum)),
+                    pluralStringResource(
+                        R.plurals.url_verfall_droht_tage,
+                        Formatierung.pluralAnzahl(konto.verfallen),
+                        Formatierung.tage(konto.verfallen),
+                        Formatierung.datum(konto.verfallsdatum),
+                    ),
                 )
             }
         }

@@ -215,7 +215,7 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.sich_ziel_entfernen)) },
             text = { Text(stringResource(R.string.sich_ziel_entfernen_text)) },
-            confirmButton = { TextButton(onClick = { aktionen.zielEntfernen(); dialog = null }) { Text(stringResource(R.string.ok)) } },
+            confirmButton = { TextButton(onClick = { aktionen.zielEntfernen(); dialog = null }) { Text(stringResource(R.string.sich_ziel_entfernen_ok)) } },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.abbrechen)) } },
         )
         null -> Unit

@@ -53,7 +53,7 @@
     <string name="tag_pause_label">Break</string>
     <string name="tag_pause_wert_auto">%1$s (%2$s auto)</string>
     <string name="tag_buchung_loeschen">Delete entry</string>
-    <string name="tag_keine_abwesenheit">No absence</string>
+    <string name="tag_keine_abwesenheit">No absence – use “Add” to enter one.</string>
 
     <!-- UX pass: Backup -->
     <string name="sich_noch_keine_lang">No backup yet</string>
@@ -121,4 +121,14 @@
     <string name="a11y_abwesenheit_eintragen">Add absence</string>
     <string name="a11y_loeschen">Delete %1$s</string>
     <string name="a11y_modell_loeschen">Delete schedule from %1$s</string>
+    <string name="sich_ziel_entfernen_ok">Remove</string>
+    <string name="tag_keine_buchungen">No entries – add times with “+ Work” or “+ Break”.</string>
+    <plurals name="url_verfall_droht_tage">
+        <item quantity="one">%1$s day of carry-over expires on %2$s unless taken before.</item>
+        <item quantity="other">%1$s days of carry-over expire on %2$s unless taken before.</item>
+    </plurals>
+    <plurals name="einr_anspruch_anteilig_tage">
+        <item quantity="one">Entitlement %2$d: %1$s day</item>
+        <item quantity="other">Entitlement %2$d: %1$s days</item>
+    </plurals>
 </resources>

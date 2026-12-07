@@ -119,23 +119,27 @@ data class ZusatzFarben(
     /** Feiertage im Kalender: warmer Ton, damit sie sich von allen Abwesenheitsarten abheben. */
     val feiertag: Color,
     val aufFeiertag: Color,
+    /** Tage der Nachbarmonate im Kalender: zurückgenommen, aber mit mindestens 4,5:1 Kontrast. */
+    val nebenmonat: Color,
 )
 
-private val ZusatzHell = ZusatzFarben(
+internal val ZusatzHell = ZusatzFarben(
     positiv = Color(0xFF2F6B4F),
     negativ = Color(0xFFA8322A),
     flaeche = Color(0xFFFFFFFF),
     flaecheRand = Color(0xFFDFE6EE),
     feiertag = Color(0xFFF6E6C4),
     aufFeiertag = Color(0xFF3A2C05),
+    nebenmonat = Color(0xFF627184),
 )
-private val ZusatzDunkel = ZusatzFarben(
+internal val ZusatzDunkel = ZusatzFarben(
     positiv = Color(0xFF8FCFAE),
     negativ = Color(0xFFF0A49C),
     flaeche = Color(0xFF18202A),
     flaecheRand = Color(0xFF28323D),
     feiertag = Color(0xFF4D3F17),
     aufFeiertag = Color(0xFFF6E6C4),
+    nebenmonat = Color(0xFF86919D),
 )
 
 val LocalZusatzFarben = staticCompositionLocalOf { ZusatzHell }

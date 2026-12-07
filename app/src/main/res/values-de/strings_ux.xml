@@ -53,7 +53,7 @@
     <string name="tag_pause_label">Pause</string>
     <string name="tag_pause_wert_auto">%1$s (%2$s auto.)</string>
     <string name="tag_buchung_loeschen">Buchung löschen</string>
-    <string name="tag_keine_abwesenheit">Keine Abwesenheit</string>
+    <string name="tag_keine_abwesenheit">Keine Abwesenheit – über „Eintragen“ hinzufügen.</string>
 
     <!-- UX-Überarbeitung: Sicherung -->
     <string name="sich_noch_keine_lang">Noch keine Sicherung</string>
@@ -121,4 +121,14 @@
     <string name="a11y_abwesenheit_eintragen">Abwesenheit eintragen</string>
     <string name="a11y_loeschen">%1$s löschen</string>
     <string name="a11y_modell_loeschen">Modell ab %1$s löschen</string>
+    <string name="sich_ziel_entfernen_ok">Entfernen</string>
+    <string name="tag_keine_buchungen">Keine Buchungen – mit „+ Arbeit“ oder „+ Pause“ trägst du Zeiten nach.</string>
+    <plurals name="url_verfall_droht_tage">
+        <item quantity="one">%1$s Tag Übertrag verfällt am %2$s, wenn er nicht vorher genommen wird.</item>
+        <item quantity="other">%1$s Tage Übertrag verfallen am %2$s, wenn sie nicht vorher genommen werden.</item>
+    </plurals>
+    <plurals name="einr_anspruch_anteilig_tage">
+        <item quantity="one">Anspruch %2$d: %1$s Tag</item>
+        <item quantity="other">Anspruch %2$d: %1$s Tage</item>
+    </plurals>
 </resources>

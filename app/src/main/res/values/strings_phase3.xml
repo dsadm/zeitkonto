@@ -36,7 +36,6 @@
     <string name="einr_eintritt">Joined in %1$d</string>
     <string name="einr_eintritt_hinweis">The entitlement is then calculated pro rata (1/12 per full month).</string>
     <string name="einr_eintrittsdatum_waehlen">Choose joining date</string>
-    <string name="einr_anspruch_anteilig">Entitlement %2$d: %1$s days</string>
     <string name="einr_uebertrag">Remaining vacation from last year</string>
     <string name="einr_bereits_genommen">Already taken</string>
     <string name="einr_bereits_genommen_hinweis">Vacation already taken this year before the start date.</string>

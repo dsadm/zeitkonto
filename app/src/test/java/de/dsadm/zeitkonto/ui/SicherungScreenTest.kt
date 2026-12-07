@@ -70,6 +70,16 @@ class SicherungScreenTest : SicherungTestBasis() {
     }
 
     @Test
+    fun `Ziel entfernen - Bestaetigung heisst Entfernen`() {
+        zielEinrichten()
+        zeigen(vm())
+        compose.onNodeWithText(t(R.string.sich_ziel_entfernen)).performClick()
+        compose.onNodeWithText(t(R.string.ok)).assertDoesNotExist()
+        compose.onNodeWithText(t(R.string.sich_ziel_entfernen_ok)).performClick()
+        compose.onNodeWithText(t(R.string.sich_kein_ziel)).assertIsDisplayed()
+    }
+
+    @Test
     fun `Verschluesselung - zu kurzes Passwort wird im Dialog gemeldet`() {
         zeigen(vm())
         compose.onNodeWithText(t(R.string.sich_verschluesseln)).performClick()

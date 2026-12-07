@@ -112,7 +112,7 @@ fun TagScreen(state: TagUiState, aktionen: TagAktionen) {
         item {
             Flaeche(Modifier.fillMaxWidth()) {
                 if (state.buchungen.isEmpty()) {
-                    LeerText(stringResource(R.string.heute_keine_buchungen))
+                    LeerText(stringResource(R.string.tag_keine_buchungen))
                 }
                 state.buchungen.forEachIndexed { i, b ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

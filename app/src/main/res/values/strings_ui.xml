@@ -25,7 +25,7 @@
     <string name="heute_pause_info_ohne_auto">Break %1$s</string>
     <string name="heute_homeoffice">Home office</string>
     <string name="heute_buchungen">Today\'s entries</string>
-    <string name="heute_keine_buchungen">No entries yet</string>
+    <string name="heute_keine_buchungen">No entries yet – tap “Clock in” to start tracking.</string>
     <string name="heute_status_nicht_anwesend">Not clocked in</string>
     <string name="heute_status_arbeitet">Clocked in</string>
     <string name="heute_status_pause">On break</string>
@@ -76,9 +76,8 @@
     <string name="url_genommen">Taken</string>
     <string name="url_geplant">Planned</string>
     <string name="url_rest">Remaining vacation</string>
-    <string name="url_verfall_droht">%1$s days of carry-over expire on %2$s unless taken before.</string>
     <string name="url_abwesenheiten">Absences</string>
-    <string name="url_keine">No absences entered</string>
+    <string name="url_keine">No absences yet – use “Add” to enter vacation, flex days and more.</string>
     <string name="url_urlaubstage">%1$s vacation days</string>
     <string name="url_loeschen_titel">Delete absence?</string>
     <string name="url_loeschen_text">%1$s, %2$s will be deleted.</string>

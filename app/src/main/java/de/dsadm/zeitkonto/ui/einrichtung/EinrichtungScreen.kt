@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -267,7 +268,7 @@ private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktion
         }
         Fehler(EinrichtungFehler.EINTRITTSDATUM in state.fehler, R.string.fehler_eintrittsdatum)
         state.vorschau?.anspruchEinstiegsjahr?.let {
-            Text(stringResource(R.string.einr_anspruch_anteilig, Formatierung.tage(it), f.stichtag.year))
+            Text(pluralStringResource(R.plurals.einr_anspruch_anteilig_tage, Formatierung.pluralAnzahl(it), Formatierung.tage(it), f.stichtag.year))
         }
     }
     TageFeld(

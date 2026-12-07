@@ -125,8 +125,8 @@
         <item quantity="other">%d Buchungen enden erst am Folgetag (über Mitternacht).</item>
     </plurals>
     <plurals name="imp_vor_stichtag">
-        <item quantity="one">%1$d Buchung liegt vor dem Stichtag %2$s. Sie wird gespeichert, zählt aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
-        <item quantity="other">%1$d Buchungen liegen vor dem Stichtag %2$s. Sie werden gespeichert, zählen aber nicht zum Saldo. Den Stichtag änderst du in der Einrichtung.</item>
+        <item quantity="one">%1$d Buchung liegt vor dem Stichtag %2$s. Sie wird gespeichert, zählt aber nicht zum Saldo. Den Stichtag änderst du in den Einstellungen.</item>
+        <item quantity="other">%1$d Buchungen liegen vor dem Stichtag %2$s. Sie werden gespeichert, zählen aber nicht zum Saldo. Den Stichtag änderst du in den Einstellungen.</item>
     </plurals>
     <string name="imp_hinweis_abwesenheit">Urlaub, Krankheit und andere Abwesenheiten sind im Export nicht enthalten – bitte im Kalender nachtragen. Pausen werden nach den Pauseneinstellungen abgezogen.</string>
     <string name="imp_hinweis_kopie">Vor dem Import wird automatisch eine Sicherheitskopie des aktuellen Stands erstellt.</string>

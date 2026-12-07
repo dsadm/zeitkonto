@@ -125,8 +125,8 @@
         <item quantity="other">%d entries end on the next day (past midnight).</item>
     </plurals>
     <plurals name="imp_vor_stichtag">
-        <item quantity="one">%1$d entry is before the start date %2$s. It will be saved but does not count towards the balance. You can change the start date in the setup.</item>
-        <item quantity="other">%1$d entries are before the start date %2$s. They will be saved but do not count towards the balance. You can change the start date in the setup.</item>
+        <item quantity="one">%1$d entry is before the start date %2$s. It will be saved but does not count towards the balance. You can change the start date in Settings.</item>
+        <item quantity="other">%1$d entries are before the start date %2$s. They will be saved but do not count towards the balance. You can change the start date in Settings.</item>
     </plurals>
     <string name="imp_hinweis_abwesenheit">Vacation, sickness and other absences are not included in the export – please add them in the calendar. Breaks are deducted according to the break settings.</string>
     <string name="imp_hinweis_kopie">A safety copy of the current state is created automatically before the import.</string>

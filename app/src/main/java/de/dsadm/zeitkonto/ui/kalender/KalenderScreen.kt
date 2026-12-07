@@ -260,7 +260,7 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
             .padding(3.dp),
     ) {
         val textFarbe = when {
-            !tag.imMonat -> farben.outline
+            !tag.imMonat -> LocalZusatzFarben.current.nebenmonat
             zelle != null -> zelle.second
             !tag.arbeitstag -> farben.onSurfaceVariant
             else -> farben.onSurface

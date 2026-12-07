@@ -165,4 +165,10 @@ object Formatierung {
 
     /** Tage für Eingabefelder: „2,5“. */
     fun tageEingabe(wert: Double): String = tage(wert)
+
+    /**
+     * Menge für `pluralStringResource` bei Tageswerten mit Nachkommastellen: genau 1 ist Singular,
+     * alles andere („0,5 Tage“, „1,5 Tage“) Plural – Android-Plurals kennen nur ganze Zahlen.
+     */
+    fun pluralAnzahl(wert: Double): Int = if (wert == 1.0) 1 else 2
 }

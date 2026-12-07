@@ -36,7 +36,6 @@
     <string name="einr_eintritt">Eintritt im Jahr %1$d</string>
     <string name="einr_eintritt_hinweis">Der Anspruch wird dann anteilig berechnet (1/12 je vollem Monat).</string>
     <string name="einr_eintrittsdatum_waehlen">Eintrittsdatum wählen</string>
-    <string name="einr_anspruch_anteilig">Anspruch %2$d: %1$s Tage</string>
     <string name="einr_uebertrag">Resturlaub aus dem Vorjahr</string>
     <string name="einr_bereits_genommen">Bereits genommen</string>
     <string name="einr_bereits_genommen_hinweis">Urlaub, der in diesem Jahr vor dem Stichtag schon genommen wurde.</string>
@@ -61,7 +60,7 @@
     <string name="einst_modell_hinweis">Ein neues Modell gilt ab dem gewählten Datum. Frühere Tage werden weiter mit dem alten Modell berechnet.</string>
     <string name="einst_pausenautomatik">Automatischer Abzug</string>
     <string name="einst_pausenstufen">Pausenregel</string>
-    <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Default: 6:00 / 30, 9:00 / 45).</string>
+    <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Standard: 6:00 / 30, 9:00 / 45).</string>
     <string name="einst_stufe_ab">mehr als</string>
     <string name="einst_stufe_minuten">Minuten</string>
     <string name="einst_max_arbeitszeit">Warnung ab Arbeitszeit pro Tag</string>
