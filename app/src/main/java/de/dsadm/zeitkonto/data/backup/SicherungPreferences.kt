@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.data.backup
 
+import de.dsadm.zeitkonto.data.prefs.datenOderStandard
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -77,7 +78,7 @@ class SicherungPreferences @Inject constructor(@param:SicherungSpeicher private 
         val GERAET_ID = stringPreferencesKey("geraet_id")
     }
 
-    val konfig: Flow<SicherungKonfig> = dataStore.data.map { p ->
+    val konfig: Flow<SicherungKonfig> = dataStore.datenOderStandard.map { p ->
         SicherungKonfig(
             zielTyp = p[K.ZIEL]?.let { runCatching { ZielTyp.valueOf(it) }.getOrNull() } ?: ZielTyp.KEIN,
             ordnerUri = p[K.ORDNER_URI],
@@ -86,7 +87,7 @@ class SicherungPreferences @Inject constructor(@param:SicherungSpeicher private 
             webdavBenutzer = p[K.WEBDAV_BENUTZER],
             webdavPasswortGeheim = p[K.WEBDAV_PASSWORT],
             automatisch = p[K.AUTOMATISCH] ?: true,
-            versionen = p[K.VERSIONEN] ?: 30,
+            versionen = p[K.VERSIONEN]?.takeIf { it in 1..999 } ?: 30,
             schluesselGeheim = p[K.SCHLUESSEL],
             schluesselSalt = p[K.SALT],
             schluesselIterationen = p[K.ITERATIONEN] ?: BackupVerschluesselung.ITERATIONEN,

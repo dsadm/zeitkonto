@@ -37,11 +37,11 @@ class AppPreferences @Inject constructor(
         val APP_SPERRE = booleanPreferencesKey("app_sperre")
     }
 
-    val einstellungen: Flow<AppEinstellungen> = dataStore.data.map { p ->
+    val einstellungen: Flow<AppEinstellungen> = dataStore.datenOderStandard.map { p ->
         val standard = AppEinstellungen()
         AppEinstellungen(
             erinnerungUhrzeit = p[Keys.ERINNERUNG_MINUTE_DES_TAGES]
-                ?.let { LocalTime.of(it / 60, it % 60) } ?: standard.erinnerungUhrzeit,
+                ?.takeIf { it in 0 until 24 * 60 }?.let { LocalTime.of(it / 60, it % 60) } ?: standard.erinnerungUhrzeit,
             erinnerungAktiv = p[Keys.ERINNERUNG_AKTIV] ?: standard.erinnerungAktiv,
             eintragErinnerungAktiv = p[Keys.EINTRAG_ERINNERUNG_AKTIV] ?: standard.eintragErinnerungAktiv,
             androidAutoBackup = p[Keys.ANDROID_AUTO_BACKUP] ?: standard.androidAutoBackup,

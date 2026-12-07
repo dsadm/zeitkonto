@@ -2,7 +2,6 @@ package de.dsadm.zeitkonto.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
@@ -13,6 +12,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
+import de.dsadm.zeitkonto.data.prefs.einstellungsSpeicher
 import de.dsadm.zeitkonto.data.repository.IdGenerator
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import android.os.Build
@@ -50,14 +50,14 @@ object DataModule {
     @Provides
     @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("einstellungen") }
+        einstellungsSpeicher { context.preferencesDataStoreFile("einstellungen") }
 
     /** Sicherungs-Einstellungen; gerätegebunden, daher nicht im Android-Backup. */
     @Provides
     @Singleton
     @SicherungSpeicher
     fun sicherungDataStore(@ApplicationContext context: Context, einstellungen: DataStore<Preferences>): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(migrations = listOf(SicherungUmzug(einstellungen))) {
+        einstellungsSpeicher(migrations = listOf(SicherungUmzug(einstellungen))) {
             context.preferencesDataStoreFile("sicherung")
         }
 

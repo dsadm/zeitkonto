@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -101,6 +102,17 @@ private fun NavHostController.zumTab(tab: Tab) = navigate(tab.route) {
 
 private fun NavHostController.zumTag(datum: LocalDate) = navigate("tag/$datum") { launchSingleTop = true }
 
+/**
+ * Eine Ebene zurück – geschützt gegen Doppeltipps: Nur die Seite, die gerade ganz angezeigt wird
+ * (RESUMED), geht zurück, und nie über die Startseite hinaus. Ein zweiter Tipp während des
+ * Übergangs bleibt so wirkungslos, statt auch die Startseite zu entfernen (leere Seite).
+ */
+fun NavHostController.sicherZurueck(): Boolean {
+    val aktuell = currentBackStackEntry ?: return false
+    if (previousBackStackEntry == null || !aktuell.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+    return popBackStack()
+}
+
 @Composable
 fun ZeitkontoApp(
     zustand: AppZustand,
@@ -144,7 +156,7 @@ private fun HauptNavigation() {
                 title = { Text(titel) },
                 navigationIcon = {
                     if (aktuellerTab == null && ziel != null) {
-                        IconButton(onClick = { nav.popBackStack() }) {
+                        IconButton(onClick = { nav.sicherZurueck() }, modifier = Modifier.testTag("zurueck")) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.zurueck))
                         }
                     }
