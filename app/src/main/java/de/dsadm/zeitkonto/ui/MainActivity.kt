@@ -9,20 +9,16 @@ import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.zeitkonto.ui.navigation.ZeitkontoApp
 import de.dsadm.zeitkonto.ui.sperre.AppSperre
 import de.dsadm.zeitkonto.ui.sperre.BiometrieAuthentifizierer
+import de.dsadm.zeitkonto.ui.sperre.GesperrteApp
 import de.dsadm.zeitkonto.ui.sperre.LocalAuthentifizierer
 import de.dsadm.zeitkonto.ui.sperre.SperrBildschirm
 import de.dsadm.zeitkonto.ui.theme.ZeitkontoTheme
@@ -48,23 +44,26 @@ class MainActivity : FragmentActivity() {
                     LaunchedEffect(sperreAktiv) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(sperreAktiv != true)
                     }
-                    when (gesperrt) {
-                        null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Box(Modifier.fillMaxSize()) }
-                        true -> SperrBildschirm(
-                            onEntsperrt = sperre::entsperren,
-                            onSperreAusschalten = sperre::ausschalten,
-                            onDisplaysperreEinrichten = ::displaysperreEinrichten,
-                        )
-                        false -> {
-                            val zustand by viewModel.zustand.collectAsStateWithLifecycle()
-                            val vergessen by viewModel.vergessen.collectAsStateWithLifecycle()
-                            ZeitkontoApp(
-                                zustand = zustand,
-                                vergessen = vergessen,
-                                onVergessenBeenden = viewModel::vergessenBeenden,
-                                onVergessenSpaeter = viewModel::vergessenSpaeter,
+                    GesperrteApp(
+                        gesperrt = gesperrt,
+                        sperre = {
+                            SperrBildschirm(
+                                onEntsperrt = sperre::entsperren,
+                                onSperreAusschalten = sperre::ausschalten,
+                                onDisplaysperreEinrichten = ::displaysperreEinrichten,
                             )
-                        }
+                        },
+                        onZurueck = { moveTaskToBack(true) },
+                    ) { istGesperrt ->
+                        val zustand by viewModel.zustand.collectAsStateWithLifecycle()
+                        val vergessen by viewModel.vergessen.collectAsStateWithLifecycle()
+                        ZeitkontoApp(
+                            zustand = zustand,
+                            // Unter der Sperre keine Abfrage öffnen – sie käme sonst über der Sperre zu liegen
+                            vergessen = vergessen.takeUnless { istGesperrt },
+                            onVergessenBeenden = viewModel::vergessenBeenden,
+                            onVergessenSpaeter = viewModel::vergessenSpaeter,
+                        )
                     }
                 }
             }
