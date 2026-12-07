@@ -16,8 +16,8 @@ Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-
 
 ## Neue Version auf den internen Track
 
-1. `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen. Die Nummern gelten auch für
-   Firebase App Distribution, ein `versionCode` wird nie zweimal vergeben.
+1. `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen. Ein `versionCode` wird nie
+   zweimal vergeben.
 2. `./gradlew :app:bundleRelease` – braucht den Release-Schlüssel (`ZEITKONTO_*` in
    `~/.gradle/gradle.properties`), sonst bleibt das Bundle unsigniert.
 3. Hochladen und auf dem internen Track veröffentlichen (Python mit `cryptography`, Schlüssel
@@ -31,6 +31,15 @@ Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-
 
    Das Skript ersetzt das bisherige Release auf dem Track und zeigt den Stand vorher und nachher.
    Schlägt etwas fehl, verwirft es die Änderung, und auf dem Track bleibt alles wie vorher.
+4. Versionserhöhung committen und pushen, dann den Tag setzen: `git tag v0.2.7 && git push origin v0.2.7`.
+   Der Workflow `.github/workflows/release.yml` holt die von Play signierte Universal-APK
+   (`play_apk.py`) und veröffentlicht sie als GitHub Release `Zeitkonto-X.Y.Z.apk`. Er prüft, dass
+   Tag und `versionName` übereinstimmen und die APK mit dem Play-Schlüssel signiert ist.
+
+   Warum aus Play: Play signiert die App mit Googles App-Signaturschlüssel. Nur eine so signierte
+   APK aktualisiert eine Installation aus dem Play Store – so lassen sich Play und Obtainium
+   gemischt verwenden. Der Workflow braucht das Repository-Secret `PLAY_SERVICE_ACCOUNT_JSON`
+   (Inhalt der Schlüsseldatei des Service-Accounts).
 
 ---
 

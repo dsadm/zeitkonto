@@ -83,8 +83,10 @@ Unter Windows: `gradlew.bat` statt `./gradlew`.
   mit eigenen Daten.
 - `./gradlew :app:installLokal` – für den Alltag auf dem eigenen Gerät: optimiert wie release (R8,
   nicht debuggable, Baseline Profiles der Bibliotheken über `profileinstaller`) und mit dem
-  Release-Schlüssel signiert. Updates der über App Distribution oder Play installierten App
-  behalten die Daten. Danach kompiliert `aotKompilieren` die App vollständig vorab. Ohne
+  Release-Schlüssel signiert. Danach kompiliert `aotKompilieren` die App vollständig vorab. Eine
+  aus Play oder den GitHub-Releases installierte App lässt sich so nicht aktualisieren: Sie trägt
+  Googles App-Signaturschlüssel (Play App Signing). Dort nur über Play oder Obtainium aktualisieren,
+  zum Ausprobieren `installDebug` nutzen. Ohne
   Release-Schlüssel (`ZEITKONTO_*` in `~/.gradle/gradle.properties`) wird mit dem Debug-Schlüssel
   signiert. Eine so installierte App lässt sich dann nicht mit einem signierten Build aktualisieren.
 

@@ -1,0 +1,65 @@
+name: Release
+
+# Tag vX.Y.Z → GitHub Release mit der von Google Play signierten APK Zeitkonto-X.Y.Z.apk (Bezug per Obtainium).
+#
+# Die APK wird nicht hier gebaut: Play signiert die App mit dem App-Signaturschlüssel von Google, und nur
+# eine so signierte APK aktualisiert eine Installation aus dem Play Store. Vorher muss das Bundle dieser
+# Version mit docs/play-store/play_upload.py hochgeladen sein (siehe docs/play-store/EINTRAG.md).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      # App-Signaturschlüssel von Play (Play App Signing), nicht der Upload-Schlüssel
+      PLAY_ZERTIFIKAT_SHA256: 4d8466026cb0f552941bd2499cb8d804174b26530161ac70c0fa28eb287fa97d
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version aus app/build.gradle.kts
+        id: version
+        run: |
+          NAME=$(sed -nE 's/^ *versionName = "([^"]+)"/\1/p' app/build.gradle.kts)
+          CODE=$(sed -nE 's/^ *versionCode = ([0-9]+)/\1/p' app/build.gradle.kts)
+          test "v$NAME" = "$TAG" || { echo "Tag $TAG passt nicht zu versionName $NAME"; exit 1; }
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Version $NAME ($CODE)"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Play-signierte APK holen
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON" || { echo "Secret PLAY_SERVICE_ACCOUNT_JSON fehlt"; exit 1; }
+          pip install --quiet cryptography
+          cd docs/play-store
+          python -X utf8 play_apk.py --version-code "${{ steps.version.outputs.code }}" \
+            --ziel "$GITHUB_WORKSPACE/Zeitkonto-${{ steps.version.outputs.name }}.apk" --warten 900
+
+      - name: APK prüfen (Version und Signatur)
+        run: |
+          APK="Zeitkonto-${{ steps.version.outputs.name }}.apk"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging "$APK" | head -1
+          "$BT/aapt2" dump badging "$APK" | head -1 | grep -q "versionCode='${{ steps.version.outputs.code }}' versionName='${{ steps.version.outputs.name }}'" \
+            || { echo "APK hat eine andere Version"; exit 1; }
+          # --max-sdk-version 36: Der Hybrid-Signaturblock ab SDK 37 (ML-DSA) lässt sich mit dem JDK des Runners nicht prüfen
+          "$BT/apksigner" verify --print-certs --max-sdk-version 36 "$APK" | tee signatur.txt | grep -E "certificate (DN|SHA-256)"
+          grep -q "SHA-256 digest: $PLAY_ZERTIFIKAT_SHA256" signatur.txt || { echo "APK ist nicht mit dem Play-Schlüssel signiert"; exit 1; }
+
+      - name: GitHub Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "Zeitkonto-${{ steps.version.outputs.name }}.apk" \
+            --title "Zeitkonto ${{ steps.version.outputs.name }}" --generate-notes --verify-tag

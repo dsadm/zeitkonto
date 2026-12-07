@@ -79,7 +79,12 @@ rechnet daraus Ist- und Sollzeit, das Gleitzeitkonto und den Resturlaub, nach de
 
 ## Installation
 
-Es gibt noch keine fertigen Releases. Die App wird aus dem Quellcode gebaut.
+Fertige APKs liegen unter [Releases](https://github.com/dsadm/zeitkonto/releases). Mit
+[Obtainium](https://github.com/ImranR98/Obtainium) lässt sich die App direkt aus diesem Repository
+beziehen und aktuell halten (Quelle: `https://github.com/dsadm/zeitkonto`). Die APKs sind dieselben
+wie im Play Store und aktualisieren auch eine von dort installierte App.
+
+Aus dem Quellcode bauen:
 
 Voraussetzungen: JDK 17 oder neuer und das Android SDK mit Platform 37.2. Den SDK-Pfad in
 `local.properties` (`sdk.dir=…`) eintragen oder `ANDROID_HOME` setzen.
