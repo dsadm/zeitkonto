@@ -38,7 +38,7 @@ class SicherungScreenTest : SicherungTestBasis() {
     private fun t(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
 
     private fun zeigen(vm: SicherungViewModel, onOrdner: () -> Unit = {}) {
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
             ZeitkontoTheme { Surface { SicherungScreen(state, vm, onOrdnerWaehlen = onOrdner) } }

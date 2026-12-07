@@ -56,6 +56,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import de.dsadm.zeitkonto.ui.common.Fusszeile
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -115,7 +117,14 @@ private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN }
 
 @Composable
 fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
+    // Bis die Einstellungen gelesen sind, nichts zeigen – sonst stünde kurz „kein Ziel“ da
+    if (state.laden) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     val k = state.konfig
+    val aus = stringResource(R.string.einst_aus)
+    val an = stringResource(R.string.zustand_an)
     var dialog by rememberSaveable { mutableStateOf<SDialog?>(null) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -154,7 +163,10 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
         }
 
         Gruppe(R.string.sich_abschnitt_automatisch) {
-            Schalter(R.string.sich_automatisch, R.string.sich_automatisch_hinweis, k.automatisch, Icons.Outlined.Schedule, onAendern = aktionen::setzeAutomatisch)
+            Schalter(
+                R.string.sich_automatisch, if (k.automatisch) stringResource(R.string.sich_automatisch_an) else aus, k.automatisch,
+                Icons.Outlined.Schedule, onAendern = aktionen::setzeAutomatisch,
+            )
             Trenner()
             Zeile(
                 stringResource(R.string.sich_versionen),
@@ -163,9 +175,10 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
                 onClick = { dialog = SDialog.VERSIONEN },
             )
             Trenner()
-            Schalter(R.string.sich_verschluesseln, R.string.sich_verschluesseln_hinweis, k.verschluesselt, Icons.Outlined.Lock) { an ->
-                if (an) aktionen.verschluesselungDialog(true) else aktionen.verschluesselungEntfernen()
+            Schalter(R.string.sich_verschluesseln, if (k.verschluesselt) an else aus, k.verschluesselt, Icons.Outlined.Lock) { ein ->
+                if (ein) aktionen.verschluesselungDialog(true) else aktionen.verschluesselungEntfernen()
             }
+            Fusszeile(stringResource(R.string.sich_fuss_automatisch))
         }
 
         Gruppe(R.string.imp_abschnitt) {
@@ -180,7 +193,11 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
         }
 
         Gruppe(R.string.sich_abschnitt_android) {
-            Schalter(R.string.sich_android_backup, R.string.sich_android_backup_hinweis, state.androidAutoBackup, Icons.Outlined.PhoneAndroid, onAendern = aktionen::setzeAndroidAutoBackup)
+            Schalter(
+                R.string.sich_android_backup, if (state.androidAutoBackup) an else aus, state.androidAutoBackup,
+                Icons.Outlined.PhoneAndroid, onAendern = aktionen::setzeAndroidAutoBackup,
+            )
+            Fusszeile(stringResource(R.string.sich_fuss_android))
         }
     }
 

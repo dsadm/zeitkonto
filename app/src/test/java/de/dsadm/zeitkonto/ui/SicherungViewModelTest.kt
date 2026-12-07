@@ -106,7 +106,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
             .get().basis = ordner
         fun baum(name: String): Uri = DocumentsContract.buildTreeDocumentUri(OrdnerDocumentsProvider.AUTORITAET, "${OrdnerDocumentsProvider.WURZEL}/$name")
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
 
         vm.ordnerGewaehlt(baum("NAS"))
         vm.uiState.warteAuf { it.konfig.ordnerUri == baum("NAS").toString() && !it.arbeitet }
@@ -123,11 +123,18 @@ class SicherungViewModelTest : SicherungTestBasis() {
     }
 
     @Test
+    fun `Bis die Einstellungen gelesen sind, laedt die Seite`() {
+        val vm = vm()
+        assertThat(vm.uiState.value.laden).isTrue()
+        assertThat(vm.uiState.warteAuf { !it.laden }.konfig.zielKonfiguriert).isFalse()
+    }
+
+    @Test
     fun `WebDAV nur mit https, gespeichert erst nach erfolgreicher Pruefung`() {
         server.start()
         fabrik.webDavServer = server.url("/dav").toString()
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.webDavOeffnen()
         vm.webDavAendern { it.copy(url = "http://nas.local/dav", benutzer = "david") }
         vm.webDavSpeichern("pw")
@@ -159,7 +166,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
         fabrik.webDavServer = server.url("/dav").toString()
         val handle = SavedStateHandle()
         val vorher = vm(handle)
-        vorher.uiState.warteAuf { true }
+        vorher.uiState.warteAuf { !it.laden }
         vorher.webDavOeffnen()
         vorher.webDavAendern { it.copy(url = "https://nas.local/dav", benutzer = "david") }
         server.enqueue(MockResponse.Builder().code(401).build())
@@ -179,7 +186,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
     @Test
     fun `Versionen, Automatik und Android-Backup`() {
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         assertThat(vm.setzeVersionen("0")).isFalse()
         assertThat(vm.setzeVersionen("abc")).isFalse()
         assertThat(vm.setzeVersionen("1000")).isFalse()
@@ -196,7 +203,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
     @Test
     fun `Verschluesselung - Passwort pruefen, dann einrichten und wieder entfernen`() {
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.verschluesselungDialog(true)
         vm.verschluesselungEinrichten("kurz", "kurz")
         assertThat(vm.uiState.warteAuf { it.passwortFehler != null }.passwortFehler).isEqualTo(PasswortFehler.ZU_KURZ)
@@ -216,7 +223,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
     @Test
     fun `Jetzt sichern - ohne Ziel, gesichert, unveraendert, Fehler`() {
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.jetztSichern()
         assertThat(vm.uiState.warteAuf { it.meldung != null }.meldung).isEqualTo(SicherungMeldung.KeinZiel)
         vm.meldungGelesen()
@@ -245,7 +252,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
         blockierend { buchungen.loeschen("vom-anderen-geraet") }
 
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.wiederherstellungOeffnen()
         val liste = vm.uiState.warteAuf { it.wiederherstellung?.liste != null }.wiederherstellung!!.liste!!
         val eintrag = liste.single { it.name == name }
@@ -272,7 +279,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
         val name = BackupDateiname.erzeugen(zeit.jetzt(), "Tablet", "0badc0de")
         File(fabrik.ordner, name).apply { parentFile!!.mkdirs() }.writeText("kein json")
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.wiederherstellungOeffnen()
         val eintrag = vm.uiState.warteAuf { it.wiederherstellung?.liste != null }.wiederherstellung!!.liste!!.single { it.name == name }
         vm.auswaehlen(eintrag)
@@ -292,7 +299,7 @@ class SicherungViewModelTest : SicherungTestBasis() {
             writeText(WORKINGHOURS)
         }
         val vm = vm()
-        vm.uiState.warteAuf { true }
+        vm.uiState.warteAuf { !it.laden }
         vm.fremdImportGewaehlt(json.toUri())
         val plan = vm.uiState.warteAuf { it.fremdImport?.laedt == false }.fremdImport!!
         assertThat(plan.unlesbar).isFalse()

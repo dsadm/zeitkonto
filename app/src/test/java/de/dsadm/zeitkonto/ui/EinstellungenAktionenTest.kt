@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import de.dsadm.zeitkonto.R
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -139,6 +140,25 @@ class EinstellungenAktionenTest {
 
         aktuell = gesichert.copy(sicherung = gesichert.sicherung.copy(letzterFehler = "Zeitüberschreitung"))
         compose.onNodeWithText("Letzte Sicherung fehlgeschlagen").assertIsDisplayed()
+    }
+
+    private fun t(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
+
+    @Test
+    fun `Pausenabzug und regionale Feiertage zeigen ihren Zustand, die Erklaerung steht darunter`() {
+        val bayern = state.copy(
+            einstellungen = state.einstellungen!!.copy(
+                bundesland = Bundesland.BAYERN,
+                regionaleFeiertage = RegionaleFeiertage(mariaeHimmelfahrtBayern = true, augsburgerFriedensfest = false),
+            ),
+        )
+        compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(bayern, AufzeichnendeEinstellungen(), onErinnerungAn = {}) } } }
+        compose.onNodeWithTag("grundeinrichtung").performClick()
+        compose.onNodeWithText(t(R.string.zustand_an)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.einst_fuss_pausen)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.regional_arbeitsfrei)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.regional_arbeitstag)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.regional_fuss_bayern)).assertIsDisplayed()
     }
 
     @Test

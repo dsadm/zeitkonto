@@ -268,7 +268,11 @@ fun EinstellungenScreen(
             }
 
             Gruppe(R.string.einst_abschnitt_pausen) {
-                Schalter(R.string.einst_pausenautomatik, R.string.einst_pausenautomatik_hinweis, e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = aktionen::setzePausenautomatik)
+                Schalter(
+                    R.string.einst_pausenautomatik,
+                    stringResource(if (e.pausenRegel.aktiv) R.string.zustand_an else R.string.einst_aus),
+                    e.pausenRegel.aktiv, Icons.Outlined.Coffee, onAendern = aktionen::setzePausenautomatik,
+                )
                 if (e.pausenRegel.aktiv) {
                     Zeile(
                         stringResource(R.string.einst_pausenstufen),
@@ -278,6 +282,7 @@ fun EinstellungenScreen(
                         eingerueckt = true,
                     ) { dialog = Dialog.PAUSENSTUFEN }
                 }
+                Fusszeile(stringResource(R.string.einst_fuss_pausen))
             }
 
             Gruppe(R.string.einst_abschnitt_zeitkonto) {
@@ -315,6 +320,7 @@ fun EinstellungenScreen(
                     dialog = Dialog.SONDERTAG
                 }
                 RegionaleFeiertageSchalter(e.bundesland, e.regionaleFeiertage, eingerueckt = true, onAendern = aktionen::setzeRegional)
+                regionaleFeiertageHinweis(e.bundesland)?.let { Fusszeile(it) }
             }
         }
 
@@ -641,7 +647,7 @@ fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (Mod
     if (fehler) Text(stringResource(R.string.fehler_modell), color = MaterialTheme.colorScheme.error)
 }
 
-/** Schalter für regionale Feiertage – nur die für das Bundesland relevanten. */
+/** Schalter für regionale Feiertage – nur die für das Bundesland relevanten; Untertitel ist der Zustand. */
 @Composable
 fun RegionaleFeiertageSchalter(
     bundesland: Bundesland,
@@ -649,19 +655,29 @@ fun RegionaleFeiertageSchalter(
     eingerueckt: Boolean = false,
     onAendern: (RegionaleFeiertage) -> Unit,
 ) {
+    @Composable
+    fun zustand(frei: Boolean) = stringResource(if (frei) R.string.regional_arbeitsfrei else R.string.regional_arbeitstag)
     if (bundesland == Bundesland.BAYERN) {
-        Schalter(R.string.einst_mariae_himmelfahrt, R.string.einst_mariae_himmelfahrt_hinweis, regional.mariaeHimmelfahrtBayern, eingerueckt = eingerueckt) {
+        Schalter(R.string.einst_mariae_himmelfahrt, zustand(regional.mariaeHimmelfahrtBayern), regional.mariaeHimmelfahrtBayern, eingerueckt = eingerueckt) {
             onAendern(regional.copy(mariaeHimmelfahrtBayern = it))
         }
-        Schalter(R.string.einst_augsburg, R.string.einst_augsburg_hinweis, regional.augsburgerFriedensfest, eingerueckt = eingerueckt) {
+        Schalter(R.string.einst_augsburg, zustand(regional.augsburgerFriedensfest), regional.augsburgerFriedensfest, eingerueckt = eingerueckt) {
             onAendern(regional.copy(augsburgerFriedensfest = it))
         }
     }
     if (bundesland == Bundesland.SACHSEN || bundesland == Bundesland.THUERINGEN) {
-        Schalter(R.string.einst_fronleichnam, R.string.einst_fronleichnam_hinweis, regional.fronleichnamSachsenThueringen, eingerueckt = eingerueckt) {
+        Schalter(R.string.einst_fronleichnam, zustand(regional.fronleichnamSachsenThueringen), regional.fronleichnamSachsenThueringen, eingerueckt = eingerueckt) {
             onAendern(regional.copy(fronleichnamSachsenThueringen = it))
         }
     }
+}
+
+/** Wo die regionalen Feiertage gelten – als Erklärung unter den Schaltern; `null` ohne regionale Feiertage. */
+@Composable
+fun regionaleFeiertageHinweis(bundesland: Bundesland): String? = when (bundesland) {
+    Bundesland.BAYERN -> stringResource(R.string.regional_fuss_bayern)
+    Bundesland.SACHSEN, Bundesland.THUERINGEN -> stringResource(R.string.regional_fuss_fronleichnam)
+    else -> null
 }
 
 @Composable

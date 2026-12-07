@@ -90,6 +90,8 @@ data class FremdImportZustand(
 )
 
 data class SicherungUiState(
+    /** Einstellungen noch nicht gelesen: noch nichts anzeigen (sonst kurz „kein Ziel“). */
+    val laden: Boolean = false,
     val konfig: SicherungKonfig = SicherungKonfig(),
     val androidAutoBackup: Boolean = true,
     val arbeitet: Boolean = false,
@@ -122,7 +124,7 @@ class SicherungViewModel @Inject constructor(
 
     val uiState: StateFlow<SicherungUiState> = combine(prefs.konfig, appPrefs.einstellungen, lokal, webdav.fluss) { k, app, l, w ->
         l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup, webdav = w)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState(laden = true))
 
     private fun arbeiten(block: suspend () -> SicherungMeldung?) {
         lokal.update { it.copy(arbeitet = true, meldung = null) }

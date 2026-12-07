@@ -12,7 +12,6 @@
     <string name="sich_ziel_entfernen">Ziel entfernen</string>
     <string name="sich_ziel_entfernen_text">Das Sicherungsziel wird entfernt. Bereits gesicherte Dateien bleiben dort erhalten.</string>
     <string name="sich_automatisch">Automatisch sichern</string>
-    <string name="sich_automatisch_hinweis">Täglich und nach Änderungen, nur wenn sich etwas geändert hat</string>
     <string name="sich_versionen">Aufbewahrte Versionen</string>
     <plurals name="sich_versionen_wert">
         <item quantity="one">%d Sicherung dieses Geräts</item>
@@ -20,7 +19,6 @@
     </plurals>
     <string name="sich_fehler_versionen">Bitte eine Zahl zwischen 1 und 999 eingeben.</string>
     <string name="sich_verschluesseln">Mit Passwort verschlüsseln</string>
-    <string name="sich_verschluesseln_hinweis">AES-256-GCM; das Passwort wird nicht gespeichert</string>
     <string name="sich_passwort_hinweis">Aus dem Passwort wird ein Schlüssel abgeleitet und geschützt im Android Keystore abgelegt, damit automatische Sicherungen verschlüsselt werden können. Das Passwort selbst wird nicht gespeichert. Ohne Passwort lässt sich eine Sicherung auf einem anderen Gerät nicht wiederherstellen.</string>
     <string name="sich_passwort">Passwort</string>
     <string name="sich_passwort_wiederholen">Passwort wiederholen</string>
@@ -30,7 +28,6 @@
     <string name="sich_jetzt">Jetzt sichern</string>
     <string name="sich_wiederherstellen">Wiederherstellen</string>
     <string name="sich_android_backup">Android Auto Backup</string>
-    <string name="sich_android_backup_hinweis">Datenbank zusätzlich in die Android-Gerätesicherung aufnehmen. Der eigene Sicherungsweg oben ist der verlässliche.</string>
     <string name="sich_meldung_gesichert">Gesichert: %1$s</string>
     <string name="sich_meldung_unveraendert">Keine Änderungen seit der letzten Sicherung.</string>
     <string name="sich_meldung_wiederhergestellt">Wiederherstellung abgeschlossen.</string>

@@ -1,5 +1,10 @@
 package de.dsadm.zeitkonto.ui
 
+import de.dsadm.zeitkonto.R
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -81,6 +86,36 @@ class SicherungAktionenTest {
         zeigen(mitOrdner.copy(arbeitet = true))
         compose.onNodeWithTag("jetzt_sichern").assertIsNotEnabled()
         compose.onNodeWithTag("wiederherstellen").assertIsNotEnabled()
+    }
+
+    private fun t(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
+
+    @Test
+    fun `Untertitel zeigen den Zustand, Erklaerungen stehen im Footer`() {
+        zeigen(mitOrdner.copy(androidAutoBackup = false))
+        compose.onNodeWithText(t(R.string.sich_automatisch_an)).assertIsDisplayed()
+        // Verschlüsseln und Android-Backup sind aus
+        compose.onAllNodesWithText(t(R.string.einst_aus)).assertCountEquals(2)
+        compose.onNodeWithText(t(R.string.sich_fuss_automatisch)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.sich_fuss_android)).assertIsDisplayed()
+        // Kein Fachjargon
+        compose.onNodeWithText("AES", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Eingeschaltet zeigt An statt einer Beschreibung`() {
+        val k = mitOrdner.konfig.copy(automatisch = false, schluesselGeheim = "test:x", schluesselSalt = "s")
+        zeigen(mitOrdner.copy(konfig = k))
+        compose.onAllNodesWithText(t(R.string.zustand_an)).assertCountEquals(2)
+        compose.onNodeWithText(t(R.string.einst_aus)).assertIsDisplayed()
+        compose.onNodeWithText(t(R.string.sich_automatisch_an)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Waehrend des Ladens kein kein Ziel`() {
+        zeigen(SicherungUiState(laden = true))
+        compose.onNodeWithText(t(R.string.sich_kein_ziel)).assertDoesNotExist()
+        compose.onNodeWithTag("jetzt_sichern").assertDoesNotExist()
     }
 
     @Test

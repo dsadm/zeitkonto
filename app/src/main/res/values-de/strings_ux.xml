@@ -105,4 +105,13 @@
     <string name="verwerfen_frage">Änderungen verwerfen?</string>
     <string name="verwerfen">Verwerfen</string>
     <string name="weiter_bearbeiten">Weiter bearbeiten</string>
+    <string name="zustand_an">An</string>
+    <string name="sich_automatisch_an">Täglich und nach Änderungen</string>
+    <string name="sich_fuss_automatisch">Gesichert wird nur, wenn sich seit der letzten Sicherung etwas geändert hat. Eine verschlüsselte Sicherung lässt sich nur mit dem Passwort wiederherstellen. Die App speichert das Passwort nicht – ohne es ist die Sicherung nicht mehr lesbar.</string>
+    <string name="sich_fuss_android">Nimmt die Daten zusätzlich in die Gerätesicherung von Android auf. Verlässlich ist die eigene Sicherung oben.</string>
+    <string name="einst_fuss_pausen">Ist weniger Pause gestempelt als gesetzlich vorgeschrieben, zieht die App die fehlende Pause automatisch ab.</string>
+    <string name="regional_arbeitsfrei">Arbeitsfrei</string>
+    <string name="regional_arbeitstag">Normaler Arbeitstag</string>
+    <string name="regional_fuss_bayern">Mariä Himmelfahrt ist nur in Gemeinden mit überwiegend katholischer Bevölkerung ein Feiertag, das Augsburger Friedensfest nur im Stadtgebiet Augsburg.</string>
+    <string name="regional_fuss_fronleichnam">Fronleichnam ist hier nur in einzelnen Gemeinden ein Feiertag.</string>
 </resources>

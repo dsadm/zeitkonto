@@ -60,7 +60,6 @@
     <string name="einst_modell_gueltig_ab">Gültig ab %1$s</string>
     <string name="einst_modell_hinweis">Ein neues Modell gilt ab dem gewählten Datum. Frühere Tage werden weiter mit dem alten Modell berechnet.</string>
     <string name="einst_pausenautomatik">Automatischer Abzug</string>
-    <string name="einst_pausenautomatik_hinweis">Nach ArbZG, wenn zu wenig Pause gestempelt ist</string>
     <string name="einst_pausenstufen">Pausenregel</string>
     <string name="einst_pausenstufen_hinweis">Bei mehr als … Stunden Arbeitszeit mindestens … Minuten Pause (Default: 6:00 / 30, 9:00 / 45).</string>
     <string name="einst_stufe_ab">mehr als</string>
@@ -69,11 +68,8 @@
     <string name="einst_bundesland">Bundesland</string>
     <string name="einst_sondertag">24.12. und 31.12.</string>
     <string name="einst_mariae_himmelfahrt">Mariä Himmelfahrt (15.08.)</string>
-    <string name="einst_mariae_himmelfahrt_hinweis">Gilt in Gemeinden mit überwiegend katholischer Bevölkerung</string>
     <string name="einst_augsburg">Augsburger Friedensfest (08.08.)</string>
-    <string name="einst_augsburg_hinweis">Nur im Stadtgebiet Augsburg</string>
     <string name="einst_fronleichnam">Fronleichnam</string>
-    <string name="einst_fronleichnam_hinweis">Nur in einzelnen Gemeinden</string>
     <string name="einst_obergrenze">Obergrenze</string>
     <string name="einst_obergrenze_hinweis">Nur Warnung, keine Kappung. Leer lassen = aus.</string>
     <string name="einst_aus">Aus</string>

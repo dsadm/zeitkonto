@@ -105,4 +105,13 @@
     <string name="verwerfen_frage">Discard changes?</string>
     <string name="verwerfen">Discard</string>
     <string name="weiter_bearbeiten">Keep editing</string>
+    <string name="zustand_an">On</string>
+    <string name="sich_automatisch_an">Daily and after changes</string>
+    <string name="sich_fuss_automatisch">A backup is only made if something has changed since the last one. An encrypted backup can only be restored with the password. The app does not store the password – without it the backup can no longer be read.</string>
+    <string name="sich_fuss_android">Also includes the data in the Android device backup. The app\'s own backup above is the reliable one.</string>
+    <string name="einst_fuss_pausen">If less break is clocked than required by law, the app deducts the missing break automatically.</string>
+    <string name="regional_arbeitsfrei">Day off</string>
+    <string name="regional_arbeitstag">Regular working day</string>
+    <string name="regional_fuss_bayern">Assumption Day is a holiday only in municipalities with a predominantly Catholic population, the Augsburg Peace Festival only within the city of Augsburg.</string>
+    <string name="regional_fuss_fronleichnam">Corpus Christi is a holiday here only in some municipalities.</string>
 </resources>

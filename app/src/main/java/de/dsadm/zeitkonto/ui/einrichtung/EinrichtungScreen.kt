@@ -61,6 +61,7 @@ import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.einstellungen.RegionaleFeiertageSchalter
+import de.dsadm.zeitkonto.ui.einstellungen.regionaleFeiertageHinweis
 import java.time.DayOfWeek
 import de.dsadm.zeitkonto.ui.common.AppLogo
 import de.dsadm.zeitkonto.ui.common.Flaeche
@@ -226,6 +227,9 @@ private fun BundeslandSchritt(state: EinrichtungUiState, aktionen: EinrichtungAk
         Text(stringResource(f.bundesland.bezeichnung))
     }
     RegionaleFeiertageSchalter(f.bundesland, f.regional) { r -> aktionen.aendern { it.copy(regional = r) } }
+    regionaleFeiertageHinweis(f.bundesland)?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     if (auswahl) {
         AuswahlDialog(
             titel = stringResource(R.string.einst_bundesland),
