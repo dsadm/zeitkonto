@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.einrichtung
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -68,8 +71,77 @@ data class EinrichtungUiState(
     val fortschritt: Float get() = (schritt.ordinal + 1f) / EinrichtungSchritt.entries.size
 }
 
+/**
+ * Schritt und Eingaben des Assistenten für den SavedStateHandle: überleben so das Beenden des Prozesses
+ * (z. B. während man in der Lohnabrechnung nachschaut). Nur einfache Typen, als JSON gespeichert.
+ */
+@Serializable
+internal data class EinrichtungEntwurf(
+    val schritt: String,
+    val ausZusammenfassung: Boolean,
+    val wochenstundenText: String,
+    val arbeitstage: List<String>,
+    val individuell: Boolean,
+    val tagesstundenText: Map<String, String>,
+    val bundesland: String,
+    val mariaeHimmelfahrtBayern: Boolean,
+    val augsburgerFriedensfest: Boolean,
+    val fronleichnamSachsenThueringen: Boolean,
+    val urlaubsanspruchText: String,
+    val eintrittImJahr: Boolean,
+    val eintrittsdatum: String?,
+    val bereitsGenommenText: String,
+    val uebertragText: String,
+    val stichtag: String,
+    val startsaldoText: String,
+) {
+    fun formular() = EinrichtungFormular(
+        modell = ModellEingabe(
+            wochenstundenText = wochenstundenText,
+            arbeitstage = arbeitstage.map(DayOfWeek::valueOf).toSet(),
+            individuell = individuell,
+            tagesstundenText = tagesstundenText.mapKeys { DayOfWeek.valueOf(it.key) },
+        ),
+        bundesland = Bundesland.valueOf(bundesland),
+        regional = RegionaleFeiertage(mariaeHimmelfahrtBayern, augsburgerFriedensfest, fronleichnamSachsenThueringen),
+        urlaubsanspruchText = urlaubsanspruchText,
+        eintrittImJahr = eintrittImJahr,
+        eintrittsdatum = eintrittsdatum?.let(LocalDate::parse),
+        bereitsGenommenText = bereitsGenommenText,
+        uebertragText = uebertragText,
+        stichtag = LocalDate.parse(stichtag),
+        startsaldoText = startsaldoText,
+    )
+
+    companion object {
+        fun aus(s: EinrichtungUiState): EinrichtungEntwurf {
+            val f = s.formular
+            return EinrichtungEntwurf(
+                schritt = s.schritt.name,
+                ausZusammenfassung = s.ausZusammenfassung,
+                wochenstundenText = f.modell.wochenstundenText,
+                arbeitstage = f.modell.arbeitstage.map { it.name },
+                individuell = f.modell.individuell,
+                tagesstundenText = f.modell.tagesstundenText.mapKeys { it.key.name },
+                bundesland = f.bundesland.name,
+                mariaeHimmelfahrtBayern = f.regional.mariaeHimmelfahrtBayern,
+                augsburgerFriedensfest = f.regional.augsburgerFriedensfest,
+                fronleichnamSachsenThueringen = f.regional.fronleichnamSachsenThueringen,
+                urlaubsanspruchText = f.urlaubsanspruchText,
+                eintrittImJahr = f.eintrittImJahr,
+                eintrittsdatum = f.eintrittsdatum?.toString(),
+                bereitsGenommenText = f.bereitsGenommenText,
+                uebertragText = f.uebertragText,
+                stichtag = f.stichtag.toString(),
+                startsaldoText = f.startsaldoText,
+            )
+        }
+    }
+}
+
 @HiltViewModel
 class EinrichtungViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val konfiguration: KonfigurationRepository,
     private val zeit: Zeitgeber,
     private val ids: IdGenerator,
@@ -105,7 +177,25 @@ class EinrichtungViewModel @Inject constructor(
                     uebertragText = Formatierung.tageEingabe(jk.uebertragVorjahr ?: 0.0),
                 )
             }
-            zustand.value = EinrichtungUiState(laden = false, formular = f, vorschau = vorschau(f))
+            // Nach einem Prozessende: Schritt und Eingaben von vorher statt der Ausgangswerte
+            val entwurf = savedStateHandle.get<String>(ENTWURF)
+                ?.let { runCatching { Json.decodeFromString<EinrichtungEntwurf>(it) }.getOrNull() }
+            zustand.value = if (entwurf != null) {
+                val ef = runCatching { entwurf.formular() }.getOrNull() ?: f
+                EinrichtungUiState(
+                    laden = false,
+                    schritt = runCatching { EinrichtungSchritt.valueOf(entwurf.schritt) }.getOrDefault(EinrichtungSchritt.WILLKOMMEN),
+                    formular = ef,
+                    vorschau = vorschau(ef),
+                    ausZusammenfassung = entwurf.ausZusammenfassung,
+                )
+            } else {
+                EinrichtungUiState(laden = false, formular = f, vorschau = vorschau(f))
+            }
+            // Ab jetzt jede Änderung von Schritt und Eingaben sichern
+            zustand.collect { st ->
+                if (!st.laden && !st.fertig) savedStateHandle[ENTWURF] = Json.encodeToString(EinrichtungEntwurf.aus(st))
+            }
         }
     }
 
@@ -146,6 +236,8 @@ class EinrichtungViewModel @Inject constructor(
 
     fun abschliessen() {
         val s = zustand.value
+        // Vor dem Laden stünden im Formular nur Standardwerte – die dürfen nicht gespeichert werden
+        if (s.laden) return
         val alleFehler = EinrichtungSchritt.entries.flatMap { pruefe(it, s.formular) }.toSet()
         if (alleFehler.isNotEmpty() || s.speichert) {
             zustand.update { it.copy(fehler = alleFehler) }
@@ -195,6 +287,10 @@ class EinrichtungViewModel @Inject constructor(
             }
             else -> Unit
         }
+    }
+
+    private companion object {
+        const val ENTWURF = "einrichtung_entwurf"
     }
 
     private fun gueltigeTage(text: String, negativErlaubt: Boolean = false) =

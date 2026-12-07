@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -106,6 +107,8 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
+    // Zurück-Geste und -Taste gehen einen Schritt zurück; nur im ersten Schritt verlassen sie die App
+    BackHandler(enabled = !state.ersterSchritt, onBack = aktionen.zurueck)
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(stringResource(R.string.einr_titel), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))

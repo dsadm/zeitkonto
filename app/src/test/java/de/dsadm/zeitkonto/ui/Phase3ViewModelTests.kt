@@ -30,7 +30,54 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
 
-    private fun vm() = EinrichtungViewModel(konfig, zeit, ids).verwaltet()
+    private fun vm(handle: SavedStateHandle = SavedStateHandle()) = EinrichtungViewModel(handle, konfig, zeit, ids).verwaltet()
+
+    @Test
+    fun `Schritt und Eingaben ueberleben das Beenden des Prozesses`() {
+        val handle = SavedStateHandle()
+        val vm = vm(handle)
+        vm.uiState.warteAuf { !it.laden }
+        vm.weiter()
+        vm.arbeitstagUmschalten(DayOfWeek.FRIDAY)
+        vm.weiter()
+        vm.aendern { it.copy(bundesland = Bundesland.BAYERN) }
+        vm.weiter()
+        vm.aendern { it.copy(urlaubsanspruchText = "28") }
+        val vorher = vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.URLAUB && it.formular.urlaubsanspruchText == "28" }
+        handle.getStateFlow<String?>("einrichtung_entwurf", null).warteAuf { it?.contains("\"28\"") == true }
+
+        // Neues ViewModel mit demselben gesicherten Zustand – wie nach einem Prozessende
+        val neu = vm(handle).uiState.warteAuf { !it.laden }
+        assertThat(neu.schritt).isEqualTo(EinrichtungSchritt.URLAUB)
+        assertThat(neu.formular).isEqualTo(vorher.formular)
+        assertThat(neu.formular.modell.arbeitstage).doesNotContain(DayOfWeek.FRIDAY)
+        assertThat(neu.vorschau).isEqualTo(vorher.vorschau)
+    }
+
+    @Test
+    fun `Abschliessen vor fertigem Laden speichert nichts`() {
+        val vm = vm()
+        // Direkt nach dem Erzeugen lädt das ViewModel noch
+        assertThat(vm.uiState.value.laden).isTrue()
+        vm.abschliessen()
+        val s = vm.uiState.warteAuf { !it.laden }
+        assertThat(s.fertig).isFalse()
+        assertThat(s.speichert).isFalse()
+        assertThat(runBlocking { konfig.einstellungen.first() }).isNull()
+    }
+
+    @Test
+    fun `Zurueck geht einen Schritt zurueck, im ersten Schritt nicht weiter`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.zurueck()
+        assertThat(vm.uiState.value.schritt).isEqualTo(EinrichtungSchritt.WILLKOMMEN)
+        vm.weiter()
+        vm.weiter()
+        vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.BUNDESLAND }
+        vm.zurueck()
+        assertThat(vm.uiState.value.schritt).isEqualTo(EinrichtungSchritt.ARBEITSZEIT)
+    }
 
     @Test
     fun `Aus der Zusammenfassung aendern und mit Weiter direkt zurueck`() {
@@ -133,7 +180,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
     @Test
     fun `Vorhandene Konfiguration wird vorbelegt`() {
         blockierend { konfig.speichereEinstellungen(konfig.einstellungen.first()!!.copy(bundesland = Bundesland.HESSEN)) }
-        val s = EinrichtungViewModel(konfig, zeit, ids).verwaltet().uiState.warteAuf { !it.laden }
+        val s = EinrichtungViewModel(SavedStateHandle(), konfig, zeit, ids).verwaltet().uiState.warteAuf { !it.laden }
         assertThat(s.formular.bundesland).isEqualTo(Bundesland.HESSEN)
         assertThat(s.formular.modell.wochenstundenText).isEqualTo("40:00")
         assertThat(s.formular.modell.individuell).isFalse()
