@@ -12,6 +12,18 @@ Neu erzeugen (absoluter Pfad nötig, Tests laufen in `app/`; `--rerun`, sonst ü
 `ZK_VORSCHAU=$(pwd -W)/docs/play-store/de ./gradlew :app:testDebugUnitTest --tests '*PlayStoreBilderDe*' --rerun`
 (analog `PlayStoreBilderEn` → `en`, `PlayStoreGrafik` → `docs/play-store`).
 
+Abgleich mit Play (`play_eintrag.py`, gleicher Schlüssel wie beim Hochladen):
+
+```bash
+export PLAY_SERVICE_ACCOUNT=/pfad/zum/service-account.json
+python -X utf8 docs/play-store/play_eintrag.py status    # vergleichen, ändert nichts
+python -X utf8 docs/play-store/play_eintrag.py abgleich  # Abweichendes in Play ersetzen
+```
+
+Verglichen werden je Sprache App-Name, Kurz- und Langbeschreibung (aus den Abschnitten unten),
+Icon, Feature-Grafik und Screenshots. `abgleich` ersetzt nur, was abweicht, und veröffentlicht es.
+Danach unter „Veröffentlichungsübersicht“ in der Console zur Prüfung senden, falls Play das verlangt.
+
 Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-GB)**.
 
 ## Neue Version auf den internen Track
@@ -44,6 +56,8 @@ Standardsprache des Eintrags: **Deutsch (de-DE)**, Übersetzung: **Englisch (en-
    Der **automatische Schutz** von Play (App-Integrität) muss aus sein. Sonst baut Play eine
    Lizenzprüfung (PairIP) in die APK ein, die jede nicht aus Play installierte App in den Store
    umleitet. Der Workflow bricht in diesem Fall ab.
+5. Optional dieselbe Version auf den Alpha-Track setzen (übernimmt Name und Notes vom internen
+   Track): `python -X utf8 docs/play-store/play_eintrag.py alpha 12`.
 
 ---
 
