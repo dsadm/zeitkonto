@@ -112,6 +112,13 @@ class VorschauBilder {
     private val zeitkontoVoll = ZeitkontoUiState(
         laden = false, saldo = Duration.ofMinutes(750), saldoVortag = Duration.ofMinutes(690), gleittage = 1.56,
         geplanteGleittage = 1.0, saldoNachPlanung = Duration.ofMinutes(750 - 468), obergrenze = Duration.ofHours(40),
+        wochen = listOf(60, -40, 130, 0, 210, -95, 75, 145).mapIndexed { i, s ->
+            val montag = LocalDate.of(2026, 11, 23).minusWeeks(i.toLong())
+            de.dsadm.zeitkonto.ui.zeitkonto.WocheZeile(
+                2026, 48 - i, montag, montag.plusDays(4), Duration.ofHours(40), Duration.ofHours(40).plusMinutes(s.toLong()),
+                Duration.ofMinutes(s.toLong()), emptyList(), aktuell = i == 0,
+            )
+        },
     )
 
     @Test

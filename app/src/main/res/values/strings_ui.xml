@@ -58,14 +58,11 @@
     <string name="zk_einheit">h</string>
     <string name="zk_heute">%1$s today</string>
     <string name="zk_heute_null">today ±0:00</string>
-    <string name="zk_ende_gestern">End of yesterday</string>
-    <string name="zk_nach_planung">After planning</string>
     <string name="zk_tage_verplant">%1$s days planned</string>
     <string name="zk_ein_tag_verplant">1 day planned</string>
     <string name="zk_obergrenze_kurz">Limit %1$s</string>
     <string name="zk_obergrenze">Limit of %1$s exceeded</string>
     <string name="zk_wochen">Weekly overview</string>
-    <string name="zk_soll_ist">Target %1$s · Actual %2$s</string>
     <string name="zk_gleittag_planen">Plan flex day</string>
     <string name="zk_keine_wochen">No data since the start date yet</string>
 

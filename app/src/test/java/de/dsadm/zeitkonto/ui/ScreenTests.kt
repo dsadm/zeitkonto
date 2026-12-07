@@ -450,6 +450,38 @@ class ScreenTests {
     }
 
     @Test
+    fun `Zeitkonto zeigt Skala, Planung und das Wochendiagramm`() {
+        fun woche(kw: Int, saldo: Long, aktuell: Boolean = false): de.dsadm.zeitkonto.ui.zeitkonto.WocheZeile {
+            val montag = LocalDate.of(2026, 1, 5).plusWeeks((kw - 2).toLong())
+            return de.dsadm.zeitkonto.ui.zeitkonto.WocheZeile(
+                2026, kw, montag, montag.plusDays(4), Duration.ofHours(40), Duration.ofHours(40).plusMinutes(saldo),
+                Duration.ofMinutes(saldo), emptyList(), aktuell = aktuell,
+            )
+        }
+        compose.setContent {
+            ZeitkontoTheme {
+                ZeitkontoScreen(
+                    state = ZeitkontoUiState(
+                        laden = false, saldo = Duration.ofMinutes(1105), saldoVortag = Duration.ofMinutes(1105),
+                        gleittage = 2.3, geplanteGleittage = 1.0, saldoNachPlanung = Duration.ofMinutes(625),
+                        obergrenze = Duration.ofHours(40),
+                        wochen = listOf(woche(48, 95, aktuell = true), woche(47, -40), woche(46, 130)),
+                    ),
+                    onGleittagPlanen = {}, onFormularAendern = {}, onFormularSpeichern = {}, onFormularSchliessen = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("saldo_skala").assertExists()
+        compose.onNodeWithText("Obergrenze 40:00").assertExists()
+        compose.onNodeWithText("Bleibt: +10:25").assertExists()
+        compose.onNodeWithText("1 Tag verplant").assertExists()
+        compose.onNodeWithTag("zeitkonto_liste").performScrollToNode(hasTestTag("wochen_diagramm"))
+        compose.onNodeWithText("letzte 3").assertExists()
+        compose.onNodeWithTag("zeitkonto_liste").performScrollToNode(hasText("Ist 39:20 von 40:00"))
+        compose.onNodeWithText("Ist 39:20 von 40:00").assertExists()
+    }
+
+    @Test
     fun `Zeitkonto wertet das heutige Minus erst nach dem Ausstempeln und klappt die laufende Woche auf`() {
         val tag = de.dsadm.zeitkonto.ui.zeitkonto.TagZeile(
             LocalDate.of(2026, 11, 25), Duration.ofHours(8), Duration.ofHours(4), Duration.ofHours(-4), null, null, false,

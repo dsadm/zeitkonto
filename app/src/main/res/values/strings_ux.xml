@@ -19,6 +19,13 @@
     <string name="zk_tag_ist_soll">%1$s of %2$s</string>
     <string name="zk_woche_aufklappen">Show days</string>
     <string name="zk_woche_zuklappen">Hide days</string>
+    <string name="zk_ist_von">Actual %1$s of %2$s</string>
+    <string name="zk_bleibt">Left: %1$s</string>
+    <string name="zk_letzte_wochen">last %1$d</string>
+    <plurals name="zk_wochen_diagramm">
+        <item quantity="one">Weekly balance of the last week, details in the list</item>
+        <item quantity="other">Weekly balance of the last %1$d weeks, details in the list</item>
+    </plurals>
 
     <!-- UX pass: Vacation -->
     <string name="url_einheit_tage">days</string>

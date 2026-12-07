@@ -58,14 +58,11 @@
     <string name="zk_einheit">Std.</string>
     <string name="zk_heute">%1$s heute</string>
     <string name="zk_heute_null">heute ±0:00</string>
-    <string name="zk_ende_gestern">Ende gestern</string>
-    <string name="zk_nach_planung">Nach Planung</string>
     <string name="zk_tage_verplant">%1$s Tage verplant</string>
     <string name="zk_ein_tag_verplant">1 Tag verplant</string>
     <string name="zk_obergrenze_kurz">Obergrenze %1$s</string>
     <string name="zk_obergrenze">Obergrenze von %1$s überschritten</string>
     <string name="zk_wochen">Wochenübersicht</string>
-    <string name="zk_soll_ist">Soll %1$s · Ist %2$s</string>
     <string name="zk_gleittag_planen">Gleittag planen</string>
     <string name="zk_keine_wochen">Noch keine Daten seit dem Stichtag</string>
 
