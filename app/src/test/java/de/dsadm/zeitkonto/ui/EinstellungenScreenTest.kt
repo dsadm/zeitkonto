@@ -80,7 +80,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Pausenregel nur bei aktiver Automatik, Urlaubswerte mit Einheit`() {
+    fun `Pausenregel nur bei aktiver Automatik`() {
         val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
@@ -88,7 +88,6 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
             ZeitkontoTheme { Surface { EinstellungenScreen(state, vm, onErinnerungAn = {}) } }
         }
         compose.onNodeWithTag("grundeinrichtung").performClick()
-        compose.onNodeWithText("30 Tage · automatisch").assertIsDisplayed()
         compose.onNodeWithText("Pausenregel").assertIsDisplayed()
         compose.onNodeWithText("Automatischer Abzug").performClick()
         vm.uiState.warteAuf { it.einstellungen?.pausenRegel?.aktiv == false }

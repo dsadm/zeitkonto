@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.semantics.SemanticsActions
@@ -576,8 +577,37 @@ class ScreenTests {
         val verfall = "2 Tage Übertrag verfallen am 31.03.2027, wenn sie nicht vorher genommen werden."
         compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText(verfall))
         compose.onNodeWithText(verfall).assertIsDisplayed()
-        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText("Urlaub: 05.07. – 09.07.2027"))
-        compose.onNodeWithText("Urlaub: 05.07. – 09.07.2027").assertIsDisplayed()
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasText("05.07. – 09.07.2027"))
+        compose.onNodeWithText("05.07. – 09.07.2027").assertIsDisplayed()
+        compose.onNode(hasText("Urlaub") and hasAnyAncestor(hasTestTag("block_b")), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("5 Tage · geplant", substring = true) and hasAnyAncestor(hasTestTag("block_b")), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `Urlaubskonto zeigt Kennzahlen und laesst die Jahreswerte aendern`() {
+        val konto = UrlaubsKonto(
+            jahr = 2026, anspruch = 30.0, uebertrag = 4.0, verfallsdatum = LocalDate.of(2026, 3, 31),
+            verfallen = 0.0, genommen = 24.5, geplant = 3.0, verfallDroht = false,
+        )
+        var anspruch: String? = null
+        compose.setContent {
+            ZeitkontoTheme {
+                UrlaubScreen(
+                    UrlaubUiState(laden = false, jahr = 2026, konto = konto),
+                    UrlaubAktionen(setzeAnspruch = { anspruch = it; it.isNotBlank() }),
+                )
+            }
+        }
+        compose.onNodeWithTag("rest").assertTextEquals("6,5")
+        compose.onNodeWithText("Tage frei von 34").assertIsDisplayed()
+        compose.onNodeWithTag("urlaub_punkte").assertExists()
+        compose.onNodeWithTag("urlaubsliste").performScrollToNode(hasTestTag("jahr_anspruch"))
+        compose.onNodeWithText("30 Tage · automatisch").assertIsDisplayed()
+        compose.onNodeWithTag("jahr_anspruch").performClick()
+        compose.onNodeWithTag("texteingabe").performTextReplacement("28")
+        compose.onNodeWithTag("text_ok").performClick()
+        compose.runOnIdle { assertTrue(anspruch == "28") }
+        compose.onNodeWithTag("texteingabe").assertDoesNotExist()
     }
 
     @Test
@@ -590,7 +620,7 @@ class ScreenTests {
             ZeitkontoTheme { UrlaubScreen(UrlaubUiState(laden = false, jahr = 2027, konto = konto), UrlaubAktionen()) }
         }
         compose.onNodeWithTag("rest").assertTextEquals("25")
-        compose.onNodeWithText("−2").assertIsDisplayed()
+        compose.onNodeWithText("−2 Tage", substring = true, useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("+-2").assertCountEquals(0)
     }
 }

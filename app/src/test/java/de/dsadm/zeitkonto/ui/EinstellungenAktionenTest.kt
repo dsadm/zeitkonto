@@ -55,11 +55,6 @@ class AufzeichnendeEinstellungen : EinstellungenAktionen {
     override fun setzeEintritt(datum: LocalDate?) { merke("eintritt $datum") }
     override fun setzeVerfall(datum: LocalDate) { merke("verfall $datum") }
     override fun setzeVorlauf(text: String) = merke("vorlauf $text")
-    override fun vorjahr() { merke("vorjahr") }
-    override fun folgejahr() { merke("folgejahr") }
-    override fun setzeJahresanspruch(text: String) = merke("jahresanspruch $text")
-    override fun setzeJahresuebertrag(text: String) = merke("uebertrag $text")
-    override fun setzeBereitsGenommen(text: String) = merke("genommen $text")
     override fun setzeErinnerungAktiv(an: Boolean) { merke("erinnerung $an") }
     override fun setzeEintragErinnerungAktiv(an: Boolean) { merke("eintragErinnerung $an") }
     override fun setzeAppSperre(an: Boolean) { merke("sperre $an") }

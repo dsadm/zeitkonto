@@ -424,16 +424,9 @@ class EinstellungenViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Jahreswerte ueberschreiben und zuruecksetzen, Erinnerung`() {
+    fun `Erinnerungszeit setzen schaltet sie ein, Ausschalten behaelt die Uhrzeit`() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }
-        assertThat(vm.setzeJahresuebertrag("4,5")).isTrue()
-        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == 4.5 }.urlaub?.uebertrag).isEqualTo(4.5)
-        assertThat(vm.setzeJahresuebertrag("-2")).isTrue()
-        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == -2.0 }.urlaub?.uebertrag).isEqualTo(-2.0)
-        assertThat(vm.setzeJahresuebertrag("")).isTrue()
-        vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == null }
-        assertThat(vm.setzeJahresanspruch("abc")).isFalse()
         vm.setzeErinnerungUhrzeit(LocalTime.of(21, 15))
         assertThat(vm.uiState.warteAuf { it.app.erinnerungUhrzeit == LocalTime.of(21, 15) }.app.erinnerungAktiv).isTrue()
         vm.setzeErinnerungAktiv(false)

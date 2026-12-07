@@ -371,7 +371,25 @@ class ExportViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class UrlaubViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = UrlaubViewModel(konto, abwesenheiten, zeit).verwaltet()
+    private fun vm() = UrlaubViewModel(konto, abwesenheiten, konfig, zeit).verwaltet()
+
+    @Test
+    fun `Jahreswerte ueberschreiben und zuruecksetzen`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        assertThat(vm.setzeJahresuebertrag("4,5")).isTrue()
+        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == 4.5 }.konto?.uebertrag).isEqualTo(4.5)
+        assertThat(vm.setzeJahresuebertrag("-2")).isTrue()
+        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == -2.0 }.konto?.uebertrag).isEqualTo(-2.0)
+        assertThat(vm.setzeJahresuebertrag("")).isTrue()
+        vm.uiState.warteAuf { it.jahreskonfig?.uebertragVorjahr == null }
+        assertThat(vm.setzeJahresanspruch("abc")).isFalse()
+        assertThat(vm.setzeJahresanspruch("28")).isTrue()
+        assertThat(vm.uiState.warteAuf { it.jahreskonfig?.urlaubsanspruch == 28.0 }.konto?.anspruch).isEqualTo(28.0)
+        // Werte gelten je Jahr: im Folgejahr wieder berechnet
+        vm.folgejahr()
+        assertThat(vm.uiState.warteAuf { it.jahr == 2027 }.jahreskonfig?.urlaubsanspruch).isNull()
+    }
 
     @Test
     fun `Urlaub eintragen, anzeigen und loeschen`() {

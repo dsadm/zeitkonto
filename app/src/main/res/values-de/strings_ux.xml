@@ -28,11 +28,12 @@
     </plurals>
 
     <!-- UX-Überarbeitung: Urlaub -->
-    <string name="url_einheit_tage">Tage</string>
-    <string name="url_einheit_tag">Tag</string>
-    <string name="url_abschnitt_geplant">Geplant</string>
-    <string name="url_abschnitt_vergangen">Vergangen</string>
     <string name="url_uebersicht">Übersicht %1$d</string>
+    <string name="url_tage_frei_von">Tage frei von %1$s</string>
+    <string name="url_tag_frei_von">Tag frei von %1$s</string>
+    <string name="url_frei">Frei</string>
+    <string name="url_eintragen_kurz">Eintragen</string>
+    <string name="url_info_geplant">geplant</string>
     <string name="url_aendern">Ändern</string>
     <string name="abw_titel_aendern">Abwesenheit ändern</string>
 
@@ -94,7 +95,7 @@
     <string name="profil_tippen">Tippe auf einen Wert, um ihn zu ändern.</string>
     <string name="profil_neues_modell">Neues Modell</string>
     <string name="grundeinrichtung_titel">Grundeinrichtung</string>
-    <string name="grundeinrichtung_hinweis">Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Urlaubskonto, Sondertage</string>
+    <string name="grundeinrichtung_hinweis">Arbeitszeitmodelle, Pausenregel, Obergrenze, Eintritt, Sondertage</string>
     <string name="aufgeklappt">aufgeklappt</string>
     <string name="zugeklappt">zugeklappt</string>
 </resources>

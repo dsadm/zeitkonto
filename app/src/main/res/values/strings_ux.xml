@@ -28,11 +28,12 @@
     </plurals>
 
     <!-- UX pass: Vacation -->
-    <string name="url_einheit_tage">days</string>
-    <string name="url_einheit_tag">day</string>
-    <string name="url_abschnitt_geplant">Planned</string>
-    <string name="url_abschnitt_vergangen">Past</string>
     <string name="url_uebersicht">Overview %1$d</string>
+    <string name="url_tage_frei_von">days left of %1$s</string>
+    <string name="url_tag_frei_von">day left of %1$s</string>
+    <string name="url_frei">Left</string>
+    <string name="url_eintragen_kurz">Add</string>
+    <string name="url_info_geplant">planned</string>
     <string name="url_aendern">Change</string>
     <string name="abw_titel_aendern">Change absence</string>
 
@@ -94,7 +95,7 @@
     <string name="profil_tippen">Tap a value to change it.</string>
     <string name="profil_neues_modell">New model</string>
     <string name="grundeinrichtung_titel">Basic setup</string>
-    <string name="grundeinrichtung_hinweis">Work schedules, break rule, limit, start date, vacation account, special days</string>
+    <string name="grundeinrichtung_hinweis">Work schedules, break rule, limit, start date, special days</string>
     <string name="aufgeklappt">expanded</string>
     <string name="zugeklappt">collapsed</string>
 </resources>

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.zeitkonto.data.repository.AbwesenheitRepository
+import de.dsadm.zeitkonto.data.repository.KonfigurationRepository
 import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
+import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Ersetzung
 import de.dsadm.zeitkonto.domain.rechner.UrlaubsKonto
@@ -58,6 +60,8 @@ data class UrlaubUiState(
     val laden: Boolean = true,
     val jahr: Int = 0,
     val konto: UrlaubsKonto? = null,
+    /** Von Hand gesetzte Werte des Jahres (Anspruch, Übertrag, vor dem Stichtag genommen); `null` = alles berechnet. */
+    val jahreskonfig: Jahreskonfig? = null,
     val bloecke: List<AbwesenheitsBlock> = emptyList(),
     /** Urlaub und Gleittage immer, weitere Arten nur, wenn im Jahr eingetragen. */
     val uebersicht: List<UebersichtZeile> = emptyList(),
@@ -70,6 +74,7 @@ data class UrlaubUiState(
 class UrlaubViewModel @Inject constructor(
     private val kontoRepository: KontoRepository,
     private val abwesenheiten: AbwesenheitRepository,
+    private val konfiguration: KonfigurationRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
@@ -126,6 +131,7 @@ class UrlaubViewModel @Inject constructor(
             laden = false,
             jahr = jahr,
             konto = urlaub,
+            jahreskonfig = daten.jahreskonfigs.firstOrNull { it.jahr == jahr },
             bloecke = bloecke,
             uebersicht = uebersicht,
             vorjahrMoeglich = jahr > daten.einstellungen.stichtag.year,
@@ -137,6 +143,32 @@ class UrlaubViewModel @Inject constructor(
     }
 
     fun folgejahr() = jahr.update { it + 1 }
+
+    // Werte des gewählten Jahres, z. B. laut Lohnabrechnung. Texteingaben melden `false` bei ungültiger Eingabe.
+
+    /** Leer = berechnen. */
+    fun setzeJahresanspruch(text: String): Boolean =
+        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(urlaubsanspruch = t) } }
+
+    /** Leer = aus dem Vorjahr berechnen. */
+    fun setzeJahresuebertrag(text: String): Boolean =
+        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text, negativErlaubt = true) }) { t ->
+            aendereJahr { it.copy(uebertragVorjahr = t) }
+        }
+
+    fun setzeBereitsGenommen(text: String): Boolean =
+        mitWert({ Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(bereitsGenommen = t) } }
+
+    private fun <T> mitWert(lesen: () -> T, anwenden: (T) -> Unit): Boolean {
+        val wert = runCatching(lesen).getOrElse { return false }
+        anwenden(wert)
+        return true
+    }
+
+    private fun aendereJahr(aenderung: (Jahreskonfig) -> Jahreskonfig) {
+        val j = jahr.value
+        viewModelScope.launch { konfiguration.aendereJahreskonfig(j, aenderung) }
+    }
 
     fun abwesenheitEintragen(typ: AbwesenheitsTyp = AbwesenheitsTyp.URLAUB) {
         formular.oeffnen(AbwesenheitFormular(typ = typ))

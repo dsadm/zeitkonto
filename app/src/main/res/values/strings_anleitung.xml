@@ -21,7 +21,7 @@
     <string name="anleitung_konto_text">Your balance is your starting balance plus every day since the start date: time worked minus target. It is never capped and carries over into the new year. A limit only warns you.\n\nWith “Plan flex day” you take a day off that is paid from your balance. Zeitkonto shows what is left afterwards.</string>
 
     <string name="anleitung_urlaub_titel">Vacation and absences</string>
-    <string name="anleitung_urlaub_text">In the “Vacation” tab you enter vacation, flex days, sick leave, business trips and other absences for a period. Weekends and public holidays are skipped. Being sick on a vacation day doesn\'t use up vacation.\n\nVacation carried over from last year is used first. Whatever isn\'t taken by the expiry date (usually 31 March) expires; Zeitkonto reminds you beforehand.</string>
+    <string name="anleitung_urlaub_text">In the “Vacation” tab you enter vacation, flex days, sick leave, business trips and other absences for a period. Weekends and public holidays are skipped. Being sick on a vacation day doesn\'t use up vacation.\n\nVacation carried over from last year is used first. Whatever isn\'t taken by the expiry date (usually 31 March) expires; Zeitkonto reminds you beforehand. If a year\'s entitlement or carry-over differs (e.g. according to your payslip), tap the value in the vacation account.</string>
 
     <string name="anleitung_korrigieren_titel">Making corrections</string>
     <string name="anleitung_korrigieren_text">Tap a day in the calendar or the weekly overview. In the day view you add, change or delete entries, enter absences and switch home office on or off.\n\nIf you forgot to clock out, Zeitkonto reminds you in the evening and asks when you left the next time you open it.</string>

@@ -79,7 +79,6 @@
     <string name="url_verfall_droht">%1$s days of carry-over expire on %2$s unless taken before.</string>
     <string name="url_abwesenheiten">Absences</string>
     <string name="url_keine">No absences entered</string>
-    <string name="url_eintragen">Add absence</string>
     <string name="url_urlaubstage">%1$s vacation days</string>
     <string name="url_loeschen_titel">Delete absence?</string>
     <string name="url_loeschen_text">%1$s, %2$s will be deleted.</string>

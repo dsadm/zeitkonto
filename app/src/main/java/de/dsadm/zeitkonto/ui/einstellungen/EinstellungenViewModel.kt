@@ -14,7 +14,6 @@ import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.Arbeitszeitmodell
 import de.dsadm.zeitkonto.domain.model.Bundesland
 import de.dsadm.zeitkonto.domain.model.Einstellungen
-import de.dsadm.zeitkonto.domain.model.Jahreskonfig
 import de.dsadm.zeitkonto.domain.model.PausenStufe
 import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
@@ -58,7 +57,6 @@ data class EinstellungenUiState(
     val app: AppEinstellungen = AppEinstellungen(),
     val modelle: List<ModellZeile> = emptyList(),
     val jahr: Int = 0,
-    val jahreskonfig: Jahreskonfig? = null,
     /** Berechnete Werte des gewählten Jahres (Anzeige „berechnet: …“). */
     val urlaub: UrlaubsKonto? = null,
     val modellFormular: ModellFormular? = null,
@@ -95,7 +93,6 @@ class EinstellungenViewModel @Inject constructor(
             app = app,
             modelle = daten.modelle.sortedByDescending { it.gueltigAb }.map { ModellZeile(it, it.id == aktuell?.id) },
             jahr = j,
-            jahreskonfig = daten.jahreskonfigs.firstOrNull { it.jahr == j },
             urlaub = konto.urlaub(j, heute),
             modellFormular = formular,
             sicherung = sicherung,
@@ -155,25 +152,6 @@ class EinstellungenViewModel @Inject constructor(
 
     override fun setzeVorlauf(text: String): Boolean =
         mitWert({ text.trim().toInt().also { require(it in 0..365) } }) { t -> aendere { it.copy(verfallHinweisVorlaufTage = t) } }
-
-    override fun vorjahr() = jahr.update { it - 1 }
-    override fun folgejahr() = jahr.update { it + 1 }
-
-    /** Leer = berechnen. */
-    override fun setzeJahresanspruch(text: String): Boolean =
-        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(urlaubsanspruch = t) } }
-
-    /** Leer = aus dem Vorjahr berechnen. */
-    override fun setzeJahresuebertrag(text: String): Boolean =
-        mitWert({ if (text.isBlank()) null else Formatierung.parseTage(text, negativErlaubt = true) }) { t -> aendereJahr { it.copy(uebertragVorjahr = t) } }
-
-    override fun setzeBereitsGenommen(text: String): Boolean =
-        mitWert({ Formatierung.parseTage(text) }) { t -> aendereJahr { it.copy(bereitsGenommen = t) } }
-
-    private fun aendereJahr(aenderung: (Jahreskonfig) -> Jahreskonfig) {
-        val j = jahr.value
-        viewModelScope.launch { konfiguration.aendereJahreskonfig(j, aenderung) }
-    }
 
     // Erinnerung
     override fun setzeErinnerungAktiv(an: Boolean) {

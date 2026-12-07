@@ -22,8 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Celebration
@@ -118,7 +116,7 @@ import androidx.compose.ui.text.font.FontStyle
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 internal enum class Dialog {
     BUNDESLAND, SONDERTAG, PAUSENSTUFEN, MAX_ARBEITSZEIT, STICHTAG, STARTSALDO, OBERGRENZE,
-    URLAUBSANSPRUCH, EINTRITT, VERFALL, VORLAUF, JAHR_ANSPRUCH, JAHR_UEBERTRAG, JAHR_GENOMMEN, ERINNERUNG_UHRZEIT,
+    URLAUBSANSPRUCH, EINTRITT, VERFALL, VORLAUF, ERINNERUNG_UHRZEIT,
 }
 
 @Composable
@@ -309,7 +307,6 @@ fun EinstellungenScreen(
                 ) { dialog = Dialog.VORLAUF }
                 Fusszeile(stringResource(R.string.einst_urlaub_fuss))
             }
-            JahresWerte(state, aktionen, onBearbeiten = { dialog = it })
 
             Gruppe(R.string.einst_abschnitt_feiertage) {
                 Zeile(stringResource(R.string.einst_sondertag), stringResource(e.sondertagregel.bezeichnung), Icons.Outlined.Celebration) {
@@ -417,7 +414,8 @@ internal fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
 /** „1 Tag“, „0,5 Tage“, „30 Tage“. */
 @Composable
 internal fun tageText(wert: Double): String =
-    if (wert == 1.0) stringResource(R.string.einst_tag_eins) else stringResource(R.string.einst_tage, Formatierung.tage(wert))
+    if (wert == 1.0) stringResource(R.string.einst_tag_eins)
+    else stringResource(R.string.einst_tage, if (wert < 0) "−" + Formatierung.tage(-wert) else Formatierung.tage(wert))
 
 /**
  * „Über Zeitkonto“: Logo, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
@@ -482,50 +480,6 @@ private fun Ueber(onAnleitung: () -> Unit) {
 
 private const val REPO_URL = "https://github.com/dsadm/zeitkonto"
 
-/** Jahresbezogene Urlaubswerte als eigene Fläche mit Jahreswechsler im Kopf. */
-@Composable
-private fun JahresWerte(state: EinstellungenUiState, aktionen: EinstellungenAktionen, onBearbeiten: (Dialog) -> Unit) {
-    val jk = state.jahreskonfig
-    val u = state.urlaub
-    Flaeche(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = aktionen::vorjahr) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.url_vorjahr))
-            }
-            Text(
-                stringResource(R.string.einst_jahr_titel, state.jahr),
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).testTag("jahr_titel"),
-            )
-            IconButton(onClick = aktionen::folgejahr) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(R.string.url_folgejahr))
-            }
-        }
-        Text(
-            stringResource(R.string.einst_jahr_hinweis),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        )
-        @Composable
-        fun wert(manuell: Double?, berechnet: Double?): String = when {
-            manuell != null -> stringResource(R.string.einst_wert_manuell, tageText(manuell))
-            berechnet != null -> stringResource(R.string.einst_wert_automatisch, tageText(berechnet))
-            else -> "–"
-        }
-        Zeile(stringResource(R.string.url_anspruch), wert(jk?.urlaubsanspruch, u?.anspruch)) { onBearbeiten(Dialog.JAHR_ANSPRUCH) }
-        Trenner(einzug = 16.dp)
-        Zeile(stringResource(R.string.url_uebertrag), wert(jk?.uebertragVorjahr, u?.uebertrag)) { onBearbeiten(Dialog.JAHR_UEBERTRAG) }
-        Trenner(einzug = 16.dp)
-        Zeile(
-            stringResource(R.string.einr_bereits_genommen),
-            stringResource(R.string.einst_genommen_wert, tageText(jk?.bereitsGenommen ?: 0.0)),
-        ) { onBearbeiten(Dialog.JAHR_GENOMMEN) }
-    }
-}
-
 @Composable
 private fun EinstellungenDialog(
     dialog: Dialog?,
@@ -575,21 +529,6 @@ private fun EinstellungenDialog(
             stringResource(R.string.einst_vorlauf), e.verfallHinweisVorlaufTage.toString(),
             fehlertext = stringResource(R.string.fehler_zahl), tastatur = KeyboardType.Number,
             onSpeichern = aktionen::setzeVorlauf, onSchliessen = schliessen,
-        )
-        Dialog.JAHR_ANSPRUCH -> TextDialog(
-            stringResource(R.string.einst_jahr_anspruch, state.jahr), state.jahreskonfig?.urlaubsanspruch?.let(Formatierung::tageEingabe).orEmpty(),
-            hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = aktionen::setzeJahresanspruch, onSchliessen = schliessen,
-        )
-        Dialog.JAHR_UEBERTRAG -> TextDialog(
-            stringResource(R.string.einst_jahr_uebertrag, state.jahr), state.jahreskonfig?.uebertragVorjahr?.let(Formatierung::tageEingabe).orEmpty(),
-            hinweis = stringResource(R.string.einst_leer_berechnet), fehlertext = stringResource(R.string.fehler_tage_vorzeichen),
-            tastatur = KeyboardType.Text, onSpeichern = aktionen::setzeJahresuebertrag, onSchliessen = schliessen,
-        )
-        Dialog.JAHR_GENOMMEN -> TextDialog(
-            stringResource(R.string.einst_jahr_genommen, state.jahr), Formatierung.tageEingabe(state.jahreskonfig?.bereitsGenommen ?: 0.0),
-            hinweis = stringResource(R.string.einr_bereits_genommen_hinweis), fehlertext = fehlerTage, tastatur = KeyboardType.Decimal,
-            onSpeichern = aktionen::setzeBereitsGenommen, onSchliessen = schliessen,
         )
         Dialog.ERINNERUNG_UHRZEIT -> UhrzeitDialog(
             stringResource(R.string.einst_erinnerung_uhrzeit), state.app.erinnerungUhrzeit,

@@ -22,8 +22,7 @@
     <string name="einst_tage">%1$s days</string>
     <string name="einst_wert_automatisch">%1$s · automatic</string>
     <string name="einst_wert_manuell">%1$s · manual</string>
-    <string name="einst_jahr_titel">Vacation account %1$d</string>
-    <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), enter it here.</string>
+    <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), tap it.</string>
     <string name="einst_genommen_wert">%1$s before the start date</string>
     <string name="einst_erinnerung_um">Daily at %1$s</string>
     <string name="einst_app_sperre_kurz">Fingerprint or PIN</string>

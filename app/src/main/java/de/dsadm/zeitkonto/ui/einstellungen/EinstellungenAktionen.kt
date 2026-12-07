@@ -33,11 +33,6 @@ interface EinstellungenAktionen {
     fun setzeEintritt(datum: LocalDate?)
     fun setzeVerfall(datum: LocalDate)
     fun setzeVorlauf(text: String): Boolean
-    fun vorjahr()
-    fun folgejahr()
-    fun setzeJahresanspruch(text: String): Boolean
-    fun setzeJahresuebertrag(text: String): Boolean
-    fun setzeBereitsGenommen(text: String): Boolean
 
     // Erinnerung und Sperre
     fun setzeErinnerungAktiv(an: Boolean)

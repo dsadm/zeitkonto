@@ -22,8 +22,7 @@
     <string name="einst_tage">%1$s Tage</string>
     <string name="einst_wert_automatisch">%1$s · automatisch</string>
     <string name="einst_wert_manuell">%1$s · manuell</string>
-    <string name="einst_jahr_titel">Urlaubskonto %1$d</string>
-    <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), hier eintragen.</string>
+    <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), tippe ihn an.</string>
     <string name="einst_genommen_wert">%1$s vor dem Stichtag</string>
     <string name="einst_erinnerung_um">Täglich um %1$s</string>
     <string name="einst_app_sperre_kurz">Fingerabdruck oder PIN</string>
