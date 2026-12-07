@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.zeitkonto
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,12 +76,13 @@ data class ZeitkontoUiState(
 
 @HiltViewModel
 class ZeitkontoViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val kontoRepository: KontoRepository,
     private val abwesenheiten: AbwesenheitRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, savedStateHandle, kontoRepository, abwesenheiten)
 
     val uiState: StateFlow<ZeitkontoUiState> =
         combine(kontoRepository.konto.filterNotNull(), ticker(zeit, 60_000), formular.eingabe) { konto, jetzt, f ->

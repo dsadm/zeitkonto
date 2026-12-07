@@ -258,7 +258,7 @@ class HeuteViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class ZeitkontoViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = ZeitkontoViewModel(konto, abwesenheiten, zeit).verwaltet()
+    private fun vm() = ZeitkontoViewModel(SavedStateHandle(), konto, abwesenheiten, zeit).verwaltet()
 
     @Test
     fun `Saldo und Wochenuebersicht seit Stichtag`() {
@@ -403,7 +403,7 @@ class ExportViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class UrlaubViewModelTest : ViewModelTestBasis() {
 
-    private fun vm() = UrlaubViewModel(konto, abwesenheiten, konfig, zeit).verwaltet()
+    private fun vm(handle: SavedStateHandle = SavedStateHandle()) = UrlaubViewModel(handle, konto, abwesenheiten, konfig, zeit).verwaltet()
 
     @Test
     fun `Jahreswerte ueberschreiben und zuruecksetzen`() {
@@ -450,6 +450,22 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
         vm.loeschenBestaetigen()
         val nachher = vm.uiState.warteAuf { it.bloecke.isEmpty() && it.loeschenBestaetigen == null }
         assertThat(nachher.konto?.rest).isEqualTo(30.0)
+    }
+
+    @Test
+    fun `Urlaubsformular uebersteht das Prozessende`() {
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.uiState.warteAuf { !it.laden }
+        vorher.abwesenheitEintragen()
+        vorher.formularAendern { it.copy(von = LocalDate.of(2026, 12, 14), bis = LocalDate.of(2026, 12, 18), notiz = "Ski") }
+
+        val nachher = vm(handle)
+        val f = nachher.uiState.warteAuf { it.formular?.vorschau != null }.formular!!
+        assertThat(f.notiz).isEqualTo("Ski")
+        assertThat(f.vorschau?.urlaubstage).isEqualTo(5.0)
+        nachher.formularSpeichern()
+        assertThat(nachher.uiState.warteAuf { it.bloecke.isNotEmpty() && it.formular == null }.bloecke.single().urlaubstage).isEqualTo(5.0)
     }
 
     @Test

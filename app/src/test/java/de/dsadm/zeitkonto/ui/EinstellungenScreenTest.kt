@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.lifecycle.SavedStateHandle
 import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -40,7 +41,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
             DayOfWeek.entries.filter { it <= DayOfWeek.THURSDAY }.associateWith { Duration.ofMinutes(510) } +
                 (DayOfWeek.FRIDAY to Duration.ofHours(4))
         blockierend { konfig.speichereModell(Arbeitszeitmodell("teilzeit", LocalDate.of(2027, 1, 1), stunden)) }
-        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(SavedStateHandle(), konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { it.modelle.size == 2 }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -64,7 +65,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
 
     @Test
     fun `Profilsatz zeigt Werte und oeffnet beim Tippen den passenden Dialog`() {
-        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(SavedStateHandle(), konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -81,7 +82,7 @@ class EinstellungenScreenTest : ViewModelTestBasis() {
 
     @Test
     fun `Pausenregel nur bei aktiver Automatik`() {
-        val vm = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
+        val vm = EinstellungenViewModel(SavedStateHandle(), konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
         vm.uiState.warteAuf { !it.laden && it.urlaub != null }
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()

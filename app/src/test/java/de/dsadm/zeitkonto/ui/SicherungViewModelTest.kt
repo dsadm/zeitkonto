@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.lifecycle.SavedStateHandle
 import android.content.Context
 import android.content.pm.ProviderInfo
 import android.net.Uri
@@ -68,8 +69,8 @@ abstract class SicherungTestBasis : ViewModelTestBasis() {
     @After
     fun serverSchliessen() = server.close()
 
-    protected fun vm() = SicherungViewModel(
-        sPrefs, prefs, dienst, fabrik, geheimnisse, OrdnerZugriff(context), AutoBackupEinstellung(context, prefs),
+    protected fun vm(handle: SavedStateHandle = SavedStateHandle()) = SicherungViewModel(
+        handle, sPrefs, prefs, dienst, fabrik, geheimnisse, OrdnerZugriff(context), AutoBackupEinstellung(context, prefs),
         WorkingHoursImport(context, db, dienst, zeit, ids),
     ).verwaltet()
 
@@ -151,6 +152,29 @@ class SicherungViewModelTest : SicherungTestBasis() {
     }
 
     // --- Einstellungen ---
+
+    @Test
+    fun `WebDAV-Formular uebersteht das Prozessende, das Passwort nicht`() {
+        server.start()
+        fabrik.webDavServer = server.url("/dav").toString()
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.uiState.warteAuf { true }
+        vorher.webDavOeffnen()
+        vorher.webDavAendern { it.copy(url = "https://nas.local/dav", benutzer = "david") }
+        server.enqueue(MockResponse.Builder().code(401).build())
+        vorher.webDavSpeichern("geheim-123")
+        vorher.uiState.warteAuf { it.webdav?.fehler != null }
+
+        val nachher = vm(handle)
+        val f = nachher.uiState.warteAuf { it.webdav != null }.webdav!!
+        assertThat(f.url).isEqualTo("https://nas.local/dav")
+        assertThat(f.benutzer).isEqualTo("david")
+        assertThat(f.testet).isFalse()
+        assertThat(handle.keys().map { handle.get<Any>(it).toString() }.joinToString()).doesNotContain("geheim-123")
+        nachher.webDavSchliessen()
+        assertThat(handle.keys()).isEmpty()
+    }
 
     @Test
     fun `Versionen, Automatik und Android-Backup`() {

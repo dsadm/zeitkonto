@@ -316,8 +316,8 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class TagViewModelTest : ViewModelTestBasis() {
-    private fun vm(datum: String) =
-        TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to datum)), konto, buchungen, abwesenheiten, konfig, zeit, ids).verwaltet()
+    private fun vm(datum: String, handle: SavedStateHandle = SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to datum))) =
+        TagViewModel(handle, konto, buchungen, abwesenheiten, konfig, zeit, ids).verwaltet()
 
     @Test
     fun `Buchung nachtraeglich anlegen, bearbeiten und loeschen`() {
@@ -430,6 +430,54 @@ class TagViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Offener Editor und Abwesenheits-Formular ueberstehen das Prozessende`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        val handle = SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-24"))
+        val vorher = vm("2026-11-24", handle)
+        vorher.uiState.warteAuf { !it.laden }
+        vorher.buchungNeu(BuchungsTyp.PAUSE)
+        vorher.editorAendern { it.copy(beginn = LocalTime.of(12, 15), notiz = "Arzt") }
+        vorher.abwesenheitNeu()
+        vorher.formularAendern { it.copy(typ = AbwesenheitsTyp.KRANK, notiz = "Grippe") }
+
+        // Neues ViewModel mit dem gesicherten Zustand – wie nach dem Beenden des Prozesses
+        val nachher = vm("2026-11-24", handle)
+        val s = nachher.uiState.warteAuf { !it.laden && it.editor != null && it.formular != null }
+        val e = s.editor!!
+        assertThat(e.id).isNull()
+        assertThat(e.typ).isEqualTo(BuchungsTyp.PAUSE)
+        assertThat(e.beginn).isEqualTo(LocalTime.of(12, 15))
+        assertThat(e.ende).isEqualTo(LocalTime.of(12, 30))
+        assertThat(e.notiz).isEqualTo("Arzt")
+        val f = s.formular!!
+        assertThat(f.typ).isEqualTo(AbwesenheitsTyp.KRANK)
+        assertThat(f.von).isEqualTo(LocalDate.of(2026, 11, 24))
+        assertThat(f.notiz).isEqualTo("Grippe")
+        assertThat(f.vorschau).isNotNull()
+
+        // Aus dem wiederhergestellten Formular speichern; danach ist nichts mehr gesichert
+        nachher.editorSpeichern()
+        nachher.formularSpeichern()
+        nachher.uiState.warteAuf { it.editor == null && it.formular == null && it.buchungen.size == 1 && it.abwesenheiten.size == 1 }
+        assertThat(handle.keys()).containsExactly(TagViewModel.ARG_DATUM)
+    }
+
+    @Test
+    fun `Vorbelegter Editor-Entwurf wird geoeffnet, ein unlesbarer ignoriert`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        val json = """{"id":null,"typ":"ARBEIT","beginn":"07:30","ende":"16:00","notiz":"Messe","zone":"Europe/Berlin","offenErlaubt":false}"""
+        val vm = vm("2026-11-24", SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-24", "buchung_editor" to json)))
+        val e = vm.uiState.warteAuf { !it.laden }.editor!!
+        assertThat(e.beginn).isEqualTo(LocalTime.of(7, 30))
+        assertThat(e.ende).isEqualTo(LocalTime.of(16, 0))
+        assertThat(e.notiz).isEqualTo("Messe")
+        assertThat(e.speichert).isFalse()
+
+        val kaputt = vm("2026-11-24", SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-24", "buchung_editor" to "{kaputt")))
+        assertThat(kaputt.uiState.warteAuf { !it.laden }.editor).isNull()
+    }
+
+    @Test
     fun `Abwesenheit fuer den Tag eintragen und Homeoffice setzen`() {
         val vm = vm("2026-11-26")
         vm.uiState.warteAuf { !it.laden }
@@ -448,7 +496,8 @@ class TagViewModelTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class EinstellungenViewModelTest : ViewModelTestBasis() {
-    private fun vm() = EinstellungenViewModel(konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
+    private fun vm(handle: SavedStateHandle = SavedStateHandle()) =
+        EinstellungenViewModel(handle, konto, konfig, prefs, SicherungPreferences(dataStore), zeit, ids).verwaltet()
 
     @Test
     fun `Werte werden validiert und gespeichert`() {
@@ -497,6 +546,28 @@ class EinstellungenViewModelTest : ViewModelTestBasis() {
         val nachher = vm.uiState.warteAuf { it.modelle.size == 1 }
         vm.modellLoeschen(nachher.modelle.single().modell.id) // letztes bleibt
         assertThat(vm.uiState.value.modelle).hasSize(1)
+    }
+
+    @Test
+    fun `Formular Neues Arbeitszeitmodell uebersteht das Prozessende`() {
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.uiState.warteAuf { !it.laden }
+        vorher.neuesModell()
+        vorher.modellFormularAendern {
+            it.copy(
+                gueltigAb = LocalDate.of(2027, 1, 1),
+                eingabe = it.eingabe.copy(wochenstundenText = "32", arbeitstage = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY)),
+            )
+        }
+
+        val nachher = vm(handle)
+        val f = nachher.uiState.warteAuf { !it.laden && it.modellFormular != null }.modellFormular!!
+        assertThat(f.gueltigAb).isEqualTo(LocalDate.of(2027, 1, 1))
+        assertThat(f.eingabe.wochenstundenText).isEqualTo("32")
+        assertThat(f.eingabe.arbeitstage).containsExactly(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY)
+        nachher.modellFormularSchliessen()
+        assertThat(handle.keys()).isEmpty()
     }
 
     @Test

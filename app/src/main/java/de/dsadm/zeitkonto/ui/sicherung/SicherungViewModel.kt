@@ -2,6 +2,7 @@ package de.dsadm.zeitkonto.ui.sicherung
 
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import de.dsadm.zeitkonto.ui.common.Entwurf
+import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
 sealed interface SicherungMeldung {
@@ -52,6 +55,16 @@ data class WebDavFormular(
     val urlUngueltig: Boolean = false,
     val fehler: FehlerInfo? = null,
 )
+
+/** Adresse und Benutzer des WebDAV-Formulars für den SavedStateHandle – das Passwort nie. */
+@Serializable
+internal data class WebDavEntwurf(val url: String, val benutzer: String) {
+    fun formular() = WebDavFormular(url = url, benutzer = benutzer)
+
+    companion object {
+        fun aus(f: WebDavFormular) = WebDavEntwurf(f.url, f.benutzer)
+    }
+}
 
 enum class PasswortFehler { ZU_KURZ, UNGLEICH }
 
@@ -89,6 +102,7 @@ data class SicherungUiState(
 
 @HiltViewModel
 class SicherungViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val prefs: SicherungPreferences,
     appPrefs: AppPreferences,
     private val dienst: SicherungsDienst,
@@ -100,11 +114,13 @@ class SicherungViewModel @Inject constructor(
 ) : ViewModel(), SicherungAktionen {
 
     private val lokal = MutableStateFlow(SicherungUiState())
+    /** Übersteht das Beenden des Prozesses. */
+    private val webdav = Entwurf(savedStateHandle, WEBDAV, WebDavEntwurf.serializer(), WebDavEntwurf::aus, WebDavEntwurf::formular)
     /** Passwort nur im Speicher, solange die Wiederherstellung läuft. */
     private var wiederherstellungsPasswort: CharArray? = null
 
-    val uiState: StateFlow<SicherungUiState> = combine(prefs.konfig, appPrefs.einstellungen, lokal) { k, app, l ->
-        l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup)
+    val uiState: StateFlow<SicherungUiState> = combine(prefs.konfig, appPrefs.einstellungen, lokal, webdav.fluss) { k, app, l, w ->
+        l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup, webdav = w)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState())
 
     private fun arbeiten(block: suspend () -> SicherungMeldung?) {
@@ -133,30 +149,32 @@ class SicherungViewModel @Inject constructor(
 
     override fun webDavOeffnen() {
         val k = uiState.value.konfig
-        lokal.update { it.copy(webdav = WebDavFormular(url = k.webdavUrl.orEmpty(), benutzer = k.webdavBenutzer.orEmpty())) }
+        webdav.wert = WebDavFormular(url = k.webdavUrl.orEmpty(), benutzer = k.webdavBenutzer.orEmpty())
     }
 
     override fun webDavAendern(aenderung: (WebDavFormular) -> WebDavFormular) =
-        lokal.update { s -> s.copy(webdav = s.webdav?.let(aenderung)?.copy(fehler = null, urlUngueltig = false)) }
+        webdav.aendern { f -> f?.let(aenderung)?.copy(fehler = null, urlUngueltig = false) }
 
-    override fun webDavSchliessen() = lokal.update { it.copy(webdav = null) }
+    override fun webDavSchliessen() {
+        webdav.wert = null
+    }
 
     /** Prüft die Verbindung und speichert erst bei Erfolg (Passwort Keystore-verschlüsselt). */
     override fun webDavSpeichern(passwort: String) {
-        val f = lokal.value.webdav ?: return
+        val f = webdav.wert ?: return
         val url = f.url.trim()
         if (!url.startsWith("https://", true)) {
-            lokal.update { it.copy(webdav = f.copy(urlUngueltig = true)) }
+            webdav.wert = f.copy(urlUngueltig = true)
             return
         }
-        lokal.update { it.copy(webdav = f.copy(testet = true, fehler = null)) }
+        webdav.wert = f.copy(testet = true, fehler = null)
         viewModelScope.launch {
             try {
                 ziele.webDav(url, f.benutzer.trim(), passwort).verbindungTesten()
                 prefs.setzeWebDav(url, f.benutzer.trim(), geheimnisse.verschluesseln(passwort.toByteArray(Charsets.UTF_8)))
-                lokal.update { it.copy(webdav = null) }
+                webdav.wert = null
             } catch (e: Exception) {
-                lokal.update { it.copy(webdav = f.copy(testet = false, fehler = FehlerInfo.aus(e))) }
+                webdav.wert = f.copy(testet = false, fehler = FehlerInfo.aus(e))
             }
         }
     }
@@ -321,5 +339,6 @@ class SicherungViewModel @Inject constructor(
 
     companion object {
         const val MIN_PASSWORT = 8
+        private const val WEBDAV = "webdav_formular"
     }
 }

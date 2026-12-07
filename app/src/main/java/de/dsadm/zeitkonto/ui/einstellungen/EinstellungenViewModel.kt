@@ -2,6 +2,7 @@ package de.dsadm.zeitkonto.ui.einstellungen
 
 import de.dsadm.zeitkonto.data.backup.SicherungKonfig
 import de.dsadm.zeitkonto.data.backup.SicherungPreferences
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import de.dsadm.zeitkonto.ui.common.Entwurf
+import kotlinx.serialization.Serializable
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,6 +55,36 @@ data class ModellFormular(
     val datumBelegt: Boolean = false,
 )
 
+/** Eingaben des Formulars „Neues Arbeitszeitmodell“ für den SavedStateHandle. */
+@Serializable
+internal data class ModellFormularEntwurf(
+    val gueltigAb: String,
+    val wochenstundenText: String,
+    val arbeitstage: List<String>,
+    val individuell: Boolean,
+    val tagesstundenText: Map<String, String>,
+) {
+    fun formular() = ModellFormular(
+        gueltigAb = LocalDate.parse(gueltigAb),
+        eingabe = ModellEingabe(
+            wochenstundenText = wochenstundenText,
+            arbeitstage = arbeitstage.map(DayOfWeek::valueOf).toSet(),
+            individuell = individuell,
+            tagesstundenText = tagesstundenText.mapKeys { DayOfWeek.valueOf(it.key) },
+        ),
+    )
+
+    companion object {
+        fun aus(f: ModellFormular) = ModellFormularEntwurf(
+            gueltigAb = f.gueltigAb.toString(),
+            wochenstundenText = f.eingabe.wochenstundenText,
+            arbeitstage = f.eingabe.arbeitstage.map { it.name },
+            individuell = f.eingabe.individuell,
+            tagesstundenText = f.eingabe.tagesstundenText.mapKeys { it.key.name },
+        )
+    }
+}
+
 data class EinstellungenUiState(
     val laden: Boolean = true,
     val einstellungen: Einstellungen? = null,
@@ -66,6 +100,7 @@ data class EinstellungenUiState(
 
 @HiltViewModel
 class EinstellungenViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     kontoRepository: KontoRepository,
     private val konfiguration: KonfigurationRepository,
     private val prefs: AppPreferences,
@@ -75,13 +110,16 @@ class EinstellungenViewModel @Inject constructor(
 ) : ViewModel(), EinstellungenAktionen {
 
     private val jahr = MutableStateFlow(zeit.heute().year)
-    private val modellFormular = MutableStateFlow<ModellFormular?>(null)
+    // Übersteht das Beenden des Prozesses
+    private val modellFormular = Entwurf(
+        savedStateHandle, MODELL_FORMULAR, ModellFormularEntwurf.serializer(), ModellFormularEntwurf::aus, ModellFormularEntwurf::formular,
+    )
 
     val uiState: StateFlow<EinstellungenUiState> = combine(
         kontoRepository.konto.filterNotNull(),
         prefs.einstellungen,
         jahr,
-        modellFormular,
+        modellFormular.fluss,
         sicherungPrefs.konfig,
     ) { konto, app, j, formular, sicherung ->
         val heute = zeit.heute()
@@ -173,32 +211,32 @@ class EinstellungenViewModel @Inject constructor(
     // Arbeitszeitmodelle
     override fun neuesModell() {
         val aktuell = uiState.value.modelle.firstOrNull { it.aktuell }?.modell ?: uiState.value.modelle.firstOrNull()?.modell
-        modellFormular.value = ModellFormular(
+        modellFormular.wert = ModellFormular(
             gueltigAb = zeit.heute().plusDays(1),
             eingabe = aktuell?.let(ModellEingabe::aus) ?: ModellEingabe(),
         )
     }
 
     override fun modellFormularAendern(aenderung: (ModellFormular) -> ModellFormular) {
-        modellFormular.update { f -> f?.let(aenderung)?.copy(fehler = false, datumBelegt = false) }
+        modellFormular.aendern { f -> f?.let(aenderung)?.copy(fehler = false, datumBelegt = false) }
     }
 
     override fun modellFormularSchliessen() {
-        modellFormular.value = null
+        modellFormular.wert = null
     }
 
     override fun modellSpeichern() {
-        val f = modellFormular.value ?: return
+        val f = modellFormular.wert ?: return
         val stunden = f.eingabe.stundenJeTag()
         if (stunden == null) {
-            modellFormular.update { it?.copy(fehler = true) }
+            modellFormular.aendern { it?.copy(fehler = true) }
             return
         }
         viewModelScope.launch {
             if (konfiguration.modellHinzufuegen(Arbeitszeitmodell(ids.neu(), f.gueltigAb, stunden))) {
-                modellFormular.value = null
+                modellFormular.wert = null
             } else {
-                modellFormular.update { it?.copy(datumBelegt = true) }
+                modellFormular.aendern { it?.copy(datumBelegt = true) }
             }
         }
     }
@@ -213,4 +251,8 @@ class EinstellungenViewModel @Inject constructor(
 
     private fun parseMinuten(text: String): Duration =
         Duration.ofMinutes(text.trim().toLong().also { require(it in 0..240) })
+
+    private companion object {
+        const val MODELL_FORMULAR = "modell_formular"
+    }
 }

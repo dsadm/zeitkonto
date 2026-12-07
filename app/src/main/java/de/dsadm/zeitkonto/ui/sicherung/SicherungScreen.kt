@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -53,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -238,7 +238,8 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
 
 @Composable
 private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
-    val passwort = rememberTextFieldState()
+    // Passwörter bewusst nicht saveable: sie landen so nie im gesicherten Zustand der Activity
+    val passwort = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = aktionen::webDavSchliessen,
         title = { Text(stringResource(R.string.sich_webdav)) },
@@ -272,8 +273,8 @@ private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
 
 @Composable
 private fun VerschluesselungDialog(fehler: PasswortFehler?, aktionen: SicherungAktionen) {
-    val pw = rememberTextFieldState()
-    val pw2 = rememberTextFieldState()
+    val pw = remember { TextFieldState() }
+    val pw2 = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = { aktionen.verschluesselungDialog(false) },
         title = { Text(stringResource(R.string.sich_verschluesseln)) },
@@ -302,7 +303,7 @@ private fun PasswortFeld(state: TextFieldState, label: Int) {
 
 @Composable
 private fun WiederherstellungDialog(w: Wiederherstellung, aktionen: SicherungAktionen) {
-    val passwort = rememberTextFieldState()
+    val passwort = remember { TextFieldState() }
     val vorschau = w.vorschau
     AlertDialog(
         onDismissRequest = aktionen::wiederherstellungSchliessen,

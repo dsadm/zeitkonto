@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.urlaub
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,6 +73,7 @@ data class UrlaubUiState(
 
 @HiltViewModel
 class UrlaubViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val kontoRepository: KontoRepository,
     private val abwesenheiten: AbwesenheitRepository,
     private val konfiguration: KonfigurationRepository,
@@ -79,7 +81,7 @@ class UrlaubViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val jahr = MutableStateFlow(zeit.heute().year)
-    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, savedStateHandle, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<AbwesenheitsBlock?>(null)
 
     val uiState: StateFlow<UrlaubUiState> =

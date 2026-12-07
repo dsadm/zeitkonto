@@ -22,6 +22,8 @@ import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
+import de.dsadm.zeitkonto.ui.common.Entwurf
+import kotlinx.serialization.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -78,6 +80,28 @@ data class BuchungEditor(
     val endeGleichBeginn: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES) == beginn.truncatedTo(ChronoUnit.MINUTES)
 }
 
+/** Eingaben des Buchungs-Editors für den SavedStateHandle (ohne Fehler und Speichern-Sperre). */
+@Serializable
+internal data class BuchungEditorEntwurf(
+    val id: String?,
+    val typ: String,
+    val beginn: String,
+    val ende: String?,
+    val notiz: String,
+    val zone: String,
+    val offenErlaubt: Boolean,
+) {
+    fun editor() = BuchungEditor(
+        id, BuchungsTyp.valueOf(typ), LocalTime.parse(beginn), ende?.let(LocalTime::parse), notiz, ZoneId.of(zone), offenErlaubt,
+    )
+
+    companion object {
+        fun aus(e: BuchungEditor) = BuchungEditorEntwurf(
+            e.id, e.typ.name, e.beginn.toString(), e.ende?.toString(), e.notiz, e.zone.id, e.offenErlaubt,
+        )
+    }
+}
+
 sealed interface Loeschanfrage {
     data class Buchung(val id: String) : Loeschanfrage
     data class Eintrag(val abwesenheit: Abwesenheit) : Loeschanfrage
@@ -117,8 +141,9 @@ class TagViewModel @Inject constructor(
 
     val datum: LocalDate = LocalDate.parse(checkNotNull(savedStateHandle.get<String>(ARG_DATUM)))
 
-    private val editor = MutableStateFlow<BuchungEditor?>(null)
-    private val formular = AbwesenheitFormularSteuerung(viewModelScope, kontoRepository, abwesenheiten)
+    // Offene Formulare überstehen das Beenden des Prozesses
+    private val editor = Entwurf(savedStateHandle, EDITOR, BuchungEditorEntwurf.serializer(), BuchungEditorEntwurf::aus, BuchungEditorEntwurf::editor)
+    private val formular = AbwesenheitFormularSteuerung(viewModelScope, savedStateHandle, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<Loeschanfrage?>(null)
 
     private val konto: StateFlow<Zeitkonto?> = kontoRepository.konto
@@ -126,7 +151,7 @@ class TagViewModel @Inject constructor(
 
     val uiState: StateFlow<TagUiState> = combine(
         konto.filterNotNull(),
-        editor,
+        editor.fluss,
         formular.eingabe,
         loeschen,
     ) { k, e, f, l ->
@@ -182,7 +207,7 @@ class TagViewModel @Inject constructor(
             BuchungsTyp.ARBEIT -> beginn.plusHours(8).plusMinutes(30)
             BuchungsTyp.PAUSE -> beginn.plusMinutes(30)
         }
-        editor.value = BuchungEditor(null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute())
+        editor.wert = BuchungEditor(null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute())
     }
 
     override fun buchungBearbeiten(id: String) {
@@ -194,7 +219,7 @@ class TagViewModel @Inject constructor(
         } else {
             null
         }
-        editor.value = BuchungEditor(
+        editor.wert = BuchungEditor(
             id = b.id,
             typ = b.typ,
             beginn = b.beginnZoned.toLocalTime(),
@@ -205,14 +230,14 @@ class TagViewModel @Inject constructor(
         )
     }
 
-    override fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.update { e -> e?.let(aenderung)?.copy(fehler = null) }
+    override fun editorAendern(aenderung: (BuchungEditor) -> BuchungEditor) = editor.aendern { e -> e?.let(aenderung)?.copy(fehler = null) }
 
     override fun editorSchliessen() {
-        editor.value = null
+        editor.wert = null
     }
 
     override fun editorSpeichern() {
-        val e = editor.value ?: return
+        val e = editor.wert ?: return
         if (e.speichert) return
         val fehler = when {
             e.ende == null && !e.offenErlaubt -> EditorFehler.ENDE_FEHLT
@@ -220,18 +245,18 @@ class TagViewModel @Inject constructor(
             else -> null
         }
         if (fehler != null) {
-            editor.update { it?.copy(fehler = fehler) }
+            editor.aendern { it?.copy(fehler = fehler) }
             return
         }
         val beginn = datum.atTime(e.beginn).atZone(e.zone).toInstant()
         val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) datum.plusDays(1) else datum).atTime(t).atZone(e.zone).toInstant() }
         // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon
-        editor.value = e.copy(speichert = true)
+        editor.wert = e.copy(speichert = true)
         viewModelScope.launch {
             val buchung = Zeitbuchung(e.id ?: ids.neu(), beginn, ende, e.zone, e.typ, e.notiz.trim().ifEmpty { null })
             when (buchungen.korrigieren(buchung)) {
-                Korrektur.OK -> editor.value = null
-                Korrektur.BEREITS_OFFEN -> editor.update { it?.copy(fehler = EditorFehler.BEREITS_OFFEN, speichert = false) }
+                Korrektur.OK -> editor.wert = null
+                Korrektur.BEREITS_OFFEN -> editor.aendern { it?.copy(fehler = EditorFehler.BEREITS_OFFEN, speichert = false) }
             }
         }
     }
@@ -276,5 +301,6 @@ class TagViewModel @Inject constructor(
 
     companion object {
         const val ARG_DATUM = "datum"
+        private const val EDITOR = "buchung_editor"
     }
 }
