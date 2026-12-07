@@ -89,6 +89,7 @@ import de.dsadm.zeitkonto.ui.common.Abschnitt
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.Kennzahl
+import de.dsadm.zeitkonto.ui.common.minusNurVomLaufendenTag
 import de.dsadm.zeitkonto.ui.common.saldoFarbe
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -251,16 +252,17 @@ private fun Kopf(state: HeuteUiState, onSaldo: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        state.saldoGesamt?.let { SaldoChip(it, onSaldo) }
+        state.saldoGesamt?.let { SaldoChip(it, if (state.tagLaeuftNoch) state.tagessaldo else null, onSaldo) }
     }
 }
 
 @Composable
-private fun SaldoChip(saldo: Duration, onClick: () -> Unit) {
+private fun SaldoChip(saldo: Duration, laufenderTag: Duration?, onClick: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     val (grund, schrift) = when {
+        // Kommt das Minus nur vom laufenden Tag, ist es noch offen: neutral statt rot
+        saldo.isZero || minusNurVomLaufendenTag(saldo, laufenderTag) -> farben.surfaceContainerHighest to farben.onSurface
         saldo.isNegative -> farben.errorContainer to farben.onErrorContainer
-        saldo.isZero -> farben.surfaceContainerHighest to farben.onSurface
         else -> farben.tertiaryContainer to farben.onTertiaryContainer
     }
     val hinweis = stringResource(R.string.heute_zum_zeitkonto)

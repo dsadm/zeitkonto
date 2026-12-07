@@ -68,7 +68,10 @@ data class ZeitkontoUiState(
      * noch kein Defizit, sondern offene Restzeit.
      */
     val tagOffen: Boolean = false,
-)
+) {
+    /** Saldo des heutigen Tages, solange er läuft; sonst `null`. */
+    val laufenderTag: Duration? get() = if (tagOffen) saldo - saldoVortag else null
+}
 
 @HiltViewModel
 class ZeitkontoViewModel @Inject constructor(

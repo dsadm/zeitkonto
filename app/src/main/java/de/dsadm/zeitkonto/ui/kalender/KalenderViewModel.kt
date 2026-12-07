@@ -50,6 +50,8 @@ data class KalenderTag(
     val ist: Duration? = null,
     /** Tagessoll; auch für künftige Tage. */
     val soll: Duration = Duration.ZERO,
+    /** Heute und noch nicht abgeschlossen: ein Minus ist „noch offen“, keine Wertung. */
+    val laeuft: Boolean = false,
 )
 
 data class KalenderUiState(
@@ -62,6 +64,8 @@ data class KalenderUiState(
     val feiertage: List<Pair<LocalDate, FeiertagArt>> = emptyList(),
     /** Der angezeigte Monat enthält heute („Heute“-Knopf dann überflüssig). */
     val aktuellerMonat: Boolean = true,
+    /** Saldo des heutigen Tages, wenn er in diesem Monat liegt und noch läuft; sonst `null`. */
+    val laufenderTag: Duration? = null,
 ) {
     val saldoMonat: Duration get() = istMonat - sollMonat
 }
@@ -96,6 +100,7 @@ class KalenderViewModel @Inject constructor(
         val gewertet = konto.zeitraum(start, ende, jetzt, zone)
         val gewerteteTage = gewertet.tage.associateBy { it.datum }
         val monat = gewertet.teil(m.atDay(1), m.atEndOfMonth())
+        val heuteLaeuft = konto.heute(jetzt, zone).laeuftNoch
         val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map { d ->
             val g = gewerteteTage[d]
             val t = g ?: konto.tag(d)
@@ -119,6 +124,7 @@ class KalenderViewModel @Inject constructor(
                 pause = t.arbeitszeit.pauseGesamt,
                 ist = g?.ist,
                 soll = t.soll.soll,
+                laeuft = d == heute && heuteLaeuft,
             )
         }.toList()
         val feiertage = konto.sollRechner.let { r ->
@@ -133,6 +139,7 @@ class KalenderViewModel @Inject constructor(
             istMonat = monat.ist,
             feiertage = feiertage,
             aktuellerMonat = m == YearMonth.from(heute),
+            laufenderTag = gewerteteTage[heute]?.saldo?.takeIf { heuteLaeuft && YearMonth.from(heute) == m },
         )
     }
 }

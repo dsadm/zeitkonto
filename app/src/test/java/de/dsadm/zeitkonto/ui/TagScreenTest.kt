@@ -2,6 +2,9 @@ package de.dsadm.zeitkonto.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -41,5 +44,36 @@ class TagScreenTest : ViewModelTestBasis() {
         compose.onNodeWithTag("editor_loeschen").performClick()
         compose.onNodeWithTag("loeschen_ok").performClick()
         assertThat(vm.uiState.warteAuf { it.buchungen.isEmpty() }.buchungen).isEmpty()
+    }
+
+    @Test
+    fun `Heute zeigt die Tagesansicht waehrend der Arbeit die Restzeit statt eines roten Minus`() {
+        zeit.aktuell = um(25, 11, 30)
+        blockierend { buchungen.speichern(Zeitbuchung("a1", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-25")), konto, buchungen, abwesenheiten, konfig, zeit, ids)
+            .verwaltet()
+        val s = vm.uiState.warteAuf { !it.laden && it.buchungen.size == 1 }
+        assertThat(s.laeuftNoch).isTrue()
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            ZeitkontoTheme { TagScreen(state, vm) }
+        }
+        compose.onNode(hasText("4:30") and hasAnyAncestor(hasTestTag("noch_offen")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("saldo").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Nach dem Gehen wertet die Tagesansicht das Minus`() {
+        zeit.aktuell = um(25, 13)
+        blockierend { buchungen.speichern(Zeitbuchung("a1", um(25, 8), um(25, 12), BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-25")), konto, buchungen, abwesenheiten, konfig, zeit, ids)
+            .verwaltet()
+        assertThat(vm.uiState.warteAuf { !it.laden && it.buchungen.size == 1 }.laeuftNoch).isFalse()
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            ZeitkontoTheme { TagScreen(state, vm) }
+        }
+        compose.onNode(hasText("-4:00") and hasAnyAncestor(hasTestTag("saldo")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("noch_offen").assertDoesNotExist()
     }
 }

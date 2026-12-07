@@ -195,7 +195,7 @@ private fun Monatssumme(state: KalenderUiState) {
                     stringResource(R.string.kal_saldo),
                     Formatierung.dauer(state.saldoMonat, vorzeichen = true),
                     Modifier.weight(1f).testTag("monatssaldo"),
-                    farbe = saldoFarbe(state.saldoMonat),
+                    farbe = saldoFarbe(state.saldoMonat, state.laufenderTag),
                 )
             }
         }
@@ -286,7 +286,8 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
                         zelle != null -> zelle.second
-                        it.isNegative -> LocalZusatzFarben.current.negativ
+                        // Heute ist ein Minus noch offen, keine Wertung
+                        it.isNegative && !tag.laeuft -> LocalZusatzFarben.current.negativ
                         else -> farben.onSurfaceVariant
                     },
                     maxLines = 1,
@@ -337,7 +338,7 @@ private fun TagDetail(tag: KalenderTag, onOeffnen: () -> Unit) {
                                 Formatierung.dauer(it, vorzeichen = true),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = saldoFarbe(it),
+                                color = saldoFarbe(it, if (tag.laeuft) it else null),
                             )
                         }
                     }

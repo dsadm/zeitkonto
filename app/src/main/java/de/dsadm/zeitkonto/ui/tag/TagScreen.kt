@@ -269,12 +269,21 @@ private fun TagesKarte(state: TagUiState, onHomeoffice: (Boolean) -> Unit) {
                 val az = state.arbeitszeit
                 val pause = az.pauseGestempelt + az.unterbrechungen + az.pauseAutomatisch
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Kennzahl(
-                        stringResource(R.string.heute_tagessaldo_label),
-                        Formatierung.dauer(state.saldo, vorzeichen = true),
-                        Modifier.weight(1f).testTag("saldo"),
-                        farbe = saldoFarbe(state.saldo),
-                    )
+                    // Wie auf Heute: solange der Tag läuft, ist ein Minus die Restzeit, keine Wertung
+                    if (state.laeuftNoch && state.saldo.isNegative) {
+                        Kennzahl(
+                            stringResource(R.string.heute_noch_offen_label),
+                            Formatierung.dauer(state.saldo.negated()),
+                            Modifier.weight(1f).testTag("noch_offen"),
+                        )
+                    } else {
+                        Kennzahl(
+                            stringResource(R.string.heute_tagessaldo_label),
+                            Formatierung.dauer(state.saldo, vorzeichen = true),
+                            Modifier.weight(1f).testTag("saldo"),
+                            farbe = saldoFarbe(state.saldo),
+                        )
+                    }
                     if (pause > Duration.ZERO) {
                         Kennzahl(
                             stringResource(R.string.tag_pause_label),

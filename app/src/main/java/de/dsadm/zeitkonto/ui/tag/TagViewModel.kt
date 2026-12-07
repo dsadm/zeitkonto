@@ -87,6 +87,8 @@ data class TagUiState(
     val soll: Duration = Duration.ZERO,
     val ist: Duration = Duration.ZERO,
     val saldo: Duration = Duration.ZERO,
+    /** Heute und noch nicht abgeschlossen: ein Minus ist dann „noch offen“, keine Wertung. */
+    val laeuftNoch: Boolean = false,
     val feiertag: FeiertagArt? = null,
     val arbeitszeit: Arbeitszeit = Arbeitszeit.LEER,
     val buchungen: List<TagBuchung> = emptyList(),
@@ -143,6 +145,7 @@ class TagViewModel @Inject constructor(
             soll = t.soll.soll,
             ist = t.ist,
             saldo = t.saldo,
+            laeuftNoch = datum == zeit.heute() && konto.heute(zeit.jetzt(), zeit.zone()).laeuftNoch,
             feiertag = t.soll.feiertag?.art,
             arbeitszeit = t.arbeitszeit,
             buchungen = tagesBuchungen(d).map { b ->

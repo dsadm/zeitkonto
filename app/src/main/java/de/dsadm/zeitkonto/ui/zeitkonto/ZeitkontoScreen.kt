@@ -63,6 +63,7 @@ import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Abschnitt
 import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.minusNurVomLaufendenTag
 import de.dsadm.zeitkonto.ui.common.saldoFarbe
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
 import de.dsadm.zeitkonto.ui.theme.AbschnittStil
@@ -126,7 +127,7 @@ fun ZeitkontoScreen(
             item { Text(stringResource(R.string.zk_keine_wochen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (state.wochen.size >= 2) {
-            item { WochenDiagramm(state.wochen.take(DIAGRAMM_WOCHEN).reversed()) }
+            item { WochenDiagramm(state.wochen.take(DIAGRAMM_WOCHEN).reversed(), state.tagOffen) }
         }
         items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, state.tagOffen, onTag) }
     }
@@ -163,7 +164,7 @@ private fun SaldoKarte(state: ZeitkontoUiState, onGleittagPlanen: () -> Unit) {
                 Text(
                     Formatierung.dauer(state.saldo, vorzeichen = true),
                     style = MaterialTheme.typography.displayLarge,
-                    color = saldoFarbe(state.saldo),
+                    color = saldoFarbe(state.saldo, state.laufenderTag),
                     modifier = Modifier.alignByBaseline().testTag("saldo"),
                 )
                 Text(
@@ -246,6 +247,8 @@ private fun SaldoSkala(state: ZeitkontoUiState, modifier: Modifier = Modifier) {
     val z = LocalZusatzFarben.current
     val farben = MaterialTheme.colorScheme
     val saldo = state.saldo.toMinutes().toFloat()
+    // Ein Minus, das nur vom laufenden Tag kommt, ist noch offen: neutral statt in der Minusfarbe
+    val minus = if (minusNurVomLaufendenTag(state.saldo, state.laufenderTag)) farben.outline else z.negativ
     val bleibt = if (state.geplanteGleittage > 0) state.saldoNachPlanung.toMinutes().toFloat() else saldo
     val grenze = state.obergrenze?.takeIf { !it.isZero && !it.isNegative }?.toMinutes()?.toFloat()
     val unten = minOf(0f, saldo, bleibt)
@@ -257,10 +260,10 @@ private fun SaldoSkala(state: ZeitkontoUiState, modifier: Modifier = Modifier) {
             add(Strecke(0f, minOf(bleibt, grenze ?: bleibt), z.positiv, false))
             if (grenze != null && bleibt > grenze) add(Strecke(grenze, bleibt, farben.error, false))
         }
-        if (saldo < 0f) add(Strecke(saldo, 0f, z.negativ, false))
+        if (saldo < 0f) add(Strecke(saldo, 0f, minus, false))
         // Schraffiert, was verplant ist: von „bleibt“ bis zum Saldo – unter 0 in der Minusfarbe
         if (saldo > bleibt) {
-            if (bleibt < 0f) add(Strecke(bleibt, minOf(0f, saldo), z.negativ, true))
+            if (bleibt < 0f) add(Strecke(bleibt, minOf(0f, saldo), minus, true))
             if (saldo > 0f) add(Strecke(maxOf(0f, bleibt), saldo, z.positiv, true))
         }
     }
@@ -367,7 +370,7 @@ private fun LegendenEintrag(farbe: Color?, schraffiert: Boolean, text: @Composab
  * schraffiert, weil sie noch nicht fertig ist. Rein grafisch – die Wochenliste darunter trägt die Zahlen.
  */
 @Composable
-private fun WochenDiagramm(wochen: List<WocheZeile>) {
+private fun WochenDiagramm(wochen: List<WocheZeile>, tagOffen: Boolean) {
     val z = LocalZusatzFarben.current
     val farben = MaterialTheme.colorScheme
     val beschreibung = pluralStringResource(R.plurals.zk_wochen_diagramm, wochen.size, wochen.size)
@@ -396,7 +399,11 @@ private fun WochenDiagramm(wochen: List<WocheZeile>) {
                     val x0 = i * spalte + (spalte - breite) / 2
                     val hoehe = kotlin.math.abs(m) * skala
                     if (hoehe < 1f) return@forEachIndexed
-                    val farbe = if (m < 0) z.negativ else z.positiv
+                    val farbe = when {
+                        m >= 0 -> z.positiv
+                        minusNurVomLaufendenTag(w.saldo, laufenderTag(w, tagOffen)) -> achse
+                        else -> z.negativ
+                    }
                     val oben = if (m < 0) y0 else y0 - hoehe
                     if (w.aktuell) {
                         clipPath(Path().apply { addRoundRect(RoundRect(x0, oben, x0 + breite, oben + hoehe, rund)) }) {
@@ -451,7 +458,7 @@ private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate)
                 Text(
                     Formatierung.dauer(woche.saldo, vorzeichen = true),
                     style = MaterialTheme.typography.titleMedium,
-                    color = saldoFarbe(woche.saldo),
+                    color = saldoFarbe(woche.saldo, laufenderTag(woche, tagOffen)),
                     modifier = Modifier.padding(end = 8.dp),
                 )
                 Icon(
@@ -473,6 +480,10 @@ private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate)
         }
     }
 }
+
+/** Saldo des heutigen Tages, wenn [woche] ihn enthält und er noch läuft – er ist immer der letzte bisher gewertete Tag. */
+private fun laufenderTag(woche: WocheZeile, tagOffen: Boolean): Duration? =
+    if (tagOffen && woche.aktuell) woche.tage.lastOrNull()?.saldo else null
 
 @Composable
 private fun TagesZeile(tag: TagZeile, laeuft: Boolean, onClick: () -> Unit) {

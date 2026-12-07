@@ -249,6 +249,21 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
         val heute = s.wochen.flatten().first { it.heute }
         assertThat(heute.saldo).isEqualTo(Duration.ofMinutes(-270)) // 3:30 – 8:00
         assertThat(heute.offeneBuchung).isTrue()
+        // Der Tag läuft noch: sein Minus ist offen, auch für die Monatssumme
+        assertThat(heute.laeuft).isTrue()
+        assertThat(s.laufenderTag).isEqualTo(Duration.ofMinutes(-270))
+        assertThat(s.wochen.flatten().filter { it.laeuft }).containsExactly(heute)
+    }
+
+    @Test
+    fun `Nach dem Gehen ist der heutige Tag gewertet`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 12), BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 13)
+        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
+        val heute = s.wochen.flatten().first { it.heute }
+        assertThat(heute.saldo).isEqualTo(Duration.ofHours(-4))
+        assertThat(heute.laeuft).isFalse()
+        assertThat(s.laufenderTag).isNull()
     }
 }
 

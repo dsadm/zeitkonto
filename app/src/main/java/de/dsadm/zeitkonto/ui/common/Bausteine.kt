@@ -93,6 +93,19 @@ fun saldoFarbe(saldo: Duration): Color {
     }
 }
 
+/**
+ * Ein Minus, das allein vom noch offenen heutigen Tag kommt: Der Tag läuft noch (oder hat noch nicht begonnen),
+ * das Minus ist „noch offen“ und keine Wertung. [laufenderTag] ist der Saldo des heutigen Tages, solange er
+ * läuft, sonst `null`. War die Summe schon ohne den heutigen Tag im Minus, bleibt sie eine echte Wertung.
+ */
+fun minusNurVomLaufendenTag(saldo: Duration, laufenderTag: Duration?): Boolean =
+    laufenderTag != null && saldo.isNegative && !(saldo - laufenderTag).isNegative
+
+/** Wie [saldoFarbe], aber neutral, solange das Minus nur vom laufenden Tag kommt. */
+@Composable
+fun saldoFarbe(saldo: Duration, laufenderTag: Duration?): Color =
+    if (minusNurVomLaufendenTag(saldo, laufenderTag)) MaterialTheme.colorScheme.onSurfaceVariant else saldoFarbe(saldo)
+
 /** Kurze Beschriftung über einem Wert (z. B. „Tagessaldo“ über „-3:48“). */
 @Composable
 fun Kennzahl(label: String, wert: String, modifier: Modifier = Modifier, farbe: Color = Color.Unspecified, zentriert: Boolean = false) {
