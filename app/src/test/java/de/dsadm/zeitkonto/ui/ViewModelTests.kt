@@ -512,6 +512,46 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Urlaub ueber den Jahreswechsel bleibt beim Bearbeiten und Loeschen vollstaendig`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.abwesenheitEintragen()
+        vm.formularAendern { it.copy(von = LocalDate.of(2026, 12, 28), bis = LocalDate.of(2027, 1, 5), notiz = "Ski") }
+        vm.uiState.warteAuf { it.formular?.vorschau != null }
+        vm.formularSpeichern()
+
+        // Im Dezember wird der ganze Block mit seinem vollen Zeitraum gezeigt
+        val dezember = vm.uiState.warteAuf { it.bloecke.isNotEmpty() && it.formular == null }.bloecke.single()
+        assertThat(dezember.von).isEqualTo(LocalDate.of(2026, 12, 28))
+        assertThat(dezember.bis).isEqualTo(LocalDate.of(2027, 1, 5))
+        val tage = dezember.anzahlTage
+
+        // Nur die Notiz ändern: Die Januartage bleiben erhalten
+        vm.bearbeiten(dezember)
+        val f = vm.uiState.warteAuf { it.formular?.vorschau != null }.formular!!
+        assertThat(f.bis).isEqualTo(LocalDate.of(2027, 1, 5))
+        vm.formularAendern { it.copy(notiz = "Berge") }
+        vm.formularSpeichern()
+        val geaendert = vm.uiState.warteAuf { it.formular == null && it.bloecke.singleOrNull()?.notiz == "Berge" }.bloecke.single()
+        assertThat(geaendert.anzahlTage).isEqualTo(tage)
+
+        // Auch im Folgejahr erscheint derselbe vollständige Block
+        vm.folgejahr()
+        val januar = vm.uiState.warteAuf { it.jahr == 2027 && it.bloecke.isNotEmpty() }.bloecke.single()
+        assertThat(januar.schluessel).isEqualTo(geaendert.schluessel)
+        assertThat(januar.von).isEqualTo(LocalDate.of(2026, 12, 28))
+        assertThat(januar.anzahlTage).isEqualTo(tage)
+
+        // Löschen nennt den ganzen Zeitraum und entfernt ihn in beiden Jahren
+        vm.loeschenAnfragen(januar)
+        assertThat(vm.uiState.warteAuf { it.loeschenBestaetigen != null }.loeschenBestaetigen?.von).isEqualTo(LocalDate.of(2026, 12, 28))
+        vm.loeschenBestaetigen()
+        vm.uiState.warteAuf { it.bloecke.isEmpty() && it.loeschenBestaetigen == null }
+        vm.vorjahr()
+        assertThat(vm.uiState.warteAuf { it.jahr == 2026 }.bloecke).isEmpty()
+    }
+
+    @Test
     fun `Uebersicht zeigt Urlaub und Gleittage, weitere Arten nur wenn eingetragen`() {
         val leer = vm().uiState.warteAuf { !it.laden }
         assertThat(leer.uebersicht.map { it.typ }).containsExactly(AbwesenheitsTyp.URLAUB, AbwesenheitsTyp.GLEITTAG).inOrder()

@@ -97,9 +97,12 @@ class UrlaubViewModel @Inject constructor(
     private fun berechne(k: Zeitkonto, jahr: Int): UrlaubUiState {
         val heute = zeit.heute()
         val daten = k.daten
+        // Erst gruppieren, dann nach Jahr wählen: Ein Block über den Jahreswechsel erscheint in
+        // beiden Jahren vollständig. Bearbeiten und Löschen betreffen immer den ganzen Block,
+        // also muss auch die Anzeige den ganzen Zeitraum nennen.
         val bloecke = daten.abwesenheiten
-            .filter { it.datum.year == jahr }
             .groupBy { it.blockId ?: it.id }
+            .filterValues { liste -> liste.any { it.datum.year == jahr } }
             .map { (schluessel, liste) ->
                 val sortiert = liste.sortedBy { it.datum }
                 val erster = sortiert.first()
