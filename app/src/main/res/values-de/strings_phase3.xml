@@ -46,7 +46,7 @@
     <string name="einr_startsaldo">Startsaldo</string>
     <string name="einr_startsaldo_hinweis">z. B. 12:30 oder -3:15</string>
     <string name="einr_zusammenfassung_titel">Zusammenfassung</string>
-    <string name="einr_zusammenfassung_hinweis">Für die Erinnerung „Ausstempeln vergessen?“ fragt die App nach der Erlaubnis für Benachrichtigungen.</string>
+    <string name="einr_zusammenfassung_hinweis">Die Erinnerungen „Ausstempeln vergessen?“ und „Heute noch keine Zeit erfasst“ sind eingeschaltet. Dafür fragt Android gleich nach der Erlaubnis für Benachrichtigungen; abschalten lassen sie sich in den Einstellungen.</string>
     <string name="einr_fehler_vorhanden">Bitte die markierten Angaben in den vorherigen Schritten prüfen.</string>
 
     <!-- Einstellungen -->

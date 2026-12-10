@@ -46,7 +46,7 @@
     <string name="einr_startsaldo">Opening balance</string>
     <string name="einr_startsaldo_hinweis">e.g. 12:30 or -3:15</string>
     <string name="einr_zusammenfassung_titel">Summary</string>
-    <string name="einr_zusammenfassung_hinweis">For the “Forgot to clock out?” reminder, the app asks for permission to send notifications.</string>
+    <string name="einr_zusammenfassung_hinweis">The reminders “Forgot to clock out?” and “No time recorded today” are on. Android will ask for permission to send notifications next; you can turn them off in Settings.</string>
     <string name="einr_fehler_vorhanden">Please check the highlighted entries in the previous steps.</string>
 
     <!-- Settings -->

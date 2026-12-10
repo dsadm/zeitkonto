@@ -33,7 +33,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        verarbeite(intent)
+        // Nur beim ersten Start: Nach Drehen oder Prozessende ist die Anforderung schon im ViewModel
+        // (SavedStateHandle) – das Intent trüge sie sonst erneut herein, auch nach „Später“.
+        if (savedInstanceState == null) verarbeite(intent)
         val authentifizierer = BiometrieAuthentifizierer(this)
         setContent {
             ZeitkontoTheme {

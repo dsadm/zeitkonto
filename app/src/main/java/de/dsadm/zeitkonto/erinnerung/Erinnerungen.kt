@@ -266,10 +266,22 @@ class Benachrichtigungen @Inject constructor(
         return true
     }
 
+    /** Nimmt Erinnerungen zurück, deren Anlass sich erledigt hat (ausgestempelt, Zeit erfasst). */
+    fun aufraeumen(daten: KontoDaten, heute: LocalDate) {
+        val manager = NotificationManagerCompat.from(context)
+        ueberholt(daten, heute).forEach { manager.cancel(it) }
+    }
+
     companion object {
         const val KANAL_ERINNERUNG = "erinnerung"
         const val ID_VERGESSEN = 1
         const val ID_EINTRAG_FEHLT = 2
+
+        /** Ids der Erinnerungen, die beim Datenstand [daten] nicht mehr zutreffen. */
+        fun ueberholt(daten: KontoDaten, heute: LocalDate): List<Int> = buildList {
+            if (!Erinnerung.erinnernNoetig(daten.buchungen.filter { it.offen })) add(ID_VERGESSEN)
+            if (daten.buchungen.any { it.datum == heute } || daten.abwesenheiten.any { it.datum == heute }) add(ID_EINTRAG_FEHLT)
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -39,6 +39,7 @@ data class VergessenDialog(
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
+    private val handle: SavedStateHandle,
     konfiguration: KonfigurationRepository,
     kontoRepository: KontoRepository,
     private val buchungen: ZeitbuchungRepository,
@@ -50,10 +51,11 @@ class MainViewModel @Inject constructor(
         if (e != null) AppZustand.BEREIT else AppZustand.EINRICHTUNG
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppZustand.LADEN)
 
+    // Beide überstehen das Beenden des Prozesses: sonst käme nach „Später“ die Abfrage wieder
     /** Über die Benachrichtigung geöffnet: auch heutige offene Buchungen anbieten. */
-    private val korrekturAngefordert = MutableStateFlow(false)
+    private val korrekturAngefordert = handle.getStateFlow(KORREKTUR, false)
     /** In dieser Sitzung mit „Später“ verworfene Buchungen. */
-    private val verworfen = MutableStateFlow<Set<String>>(emptySet())
+    private val verworfen = handle.getStateFlow(VERWORFEN, arrayListOf<String>())
     private val fehler = MutableStateFlow(false)
 
     val vergessen: StateFlow<VergessenDialog?> = combine(
@@ -61,7 +63,7 @@ class MainViewModel @Inject constructor(
     ) { konto, angefordert, weg, f -> kandidat(konto, angefordert, weg)?.copy(fehler = f) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private fun kandidat(konto: Zeitkonto, angefordert: Boolean, weg: Set<String>): VergessenDialog? {
+    private fun kandidat(konto: Zeitkonto, angefordert: Boolean, weg: List<String>): VergessenDialog? {
         val jetzt = zeit.jetzt()
         val heute = zeit.heute()
         val offen = konto.daten.buchungen
@@ -78,12 +80,12 @@ class MainViewModel @Inject constructor(
     }
 
     fun korrekturAnfordern() {
-        korrekturAngefordert.value = true
+        handle[KORREKTUR] = true
     }
 
     fun vergessenSpaeter() {
         val d = vergessen.value ?: return
-        verworfen.update { it + d.buchungId }
+        handle[VERWORFEN] = ArrayList(verworfen.value + d.buchungId)
         fehler.value = false
     }
 
@@ -103,5 +105,10 @@ class MainViewModel @Inject constructor(
         }
         fehler.value = false
         viewModelScope.launch { buchungen.beenden(d.buchungId, ende) }
+    }
+
+    private companion object {
+        const val KORREKTUR = "korrektur_angefordert"
+        const val VERWORFEN = "verworfen"
     }
 }

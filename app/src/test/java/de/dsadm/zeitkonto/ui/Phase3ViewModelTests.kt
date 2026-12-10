@@ -189,7 +189,7 @@ class EinrichtungVorbelegungTest : ViewModelTestBasis() {
 
 @RunWith(RobolectricTestRunner::class)
 class MainViewModelTest : ViewModelTestBasis() {
-    private fun vm() = MainViewModel(konfig, konto, buchungen, zeit).verwaltet()
+    private fun vm(handle: SavedStateHandle = SavedStateHandle()) = MainViewModel(handle, konfig, konto, buchungen, zeit).verwaltet()
 
     @Test
     fun `Zustand bereit nach Einrichtung`() {
@@ -241,6 +241,23 @@ class MainViewModelTest : ViewModelTestBasis() {
         assertThat(vm.vergessen.warteAuf { it?.fehler == true }?.fehler).isTrue()
         vm.vergessenSpaeter()
         assertThat(vm.vergessen.warteAuf { it == null }).isNull()
+    }
+
+    @Test
+    fun `Nach Spaeter und Prozessende kommt die Abfrage nicht wieder`() {
+        blockierend { buchungen.speichern(Zeitbuchung("heute", um(25, 7), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 9)
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.korrekturAnfordern()
+        vorher.vergessen.warteAuf { it != null }
+        vorher.vergessenSpaeter()
+        vorher.vergessen.warteAuf { it == null }
+
+        // Neues ViewModel mit demselben gespeicherten Zustand (wie nach dem Prozessende)
+        val nachher = vm(handle)
+        nachher.zustand.warteAuf { it == AppZustand.BEREIT }
+        assertThat(nachher.vergessen.warteAuf { true }).isNull()
     }
 }
 

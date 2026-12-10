@@ -19,6 +19,7 @@ import de.dsadm.zeitkonto.data.BERLIN
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.ui.ViewModelTestBasis
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -74,6 +75,34 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
         val info = geplant().single()
         assertThat(info.state).isEqualTo(WorkInfo.State.ENQUEUED)
         assertThat(info.initialDelayMillis).isEqualTo(Duration.ofHours(24).toMillis())
+    }
+
+    @Test
+    fun `Ausstempeln nimmt die Erinnerung zurueck`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 20)
+        runBlocking { worker().doWork() }
+        assertThat(benachrichtigungen()).hasSize(1)
+
+        // Noch offen: bleibt stehen
+        benachrichtigungen.aufraeumen(runBlocking { konto.kontoDaten.first { it != null }!! }, zeit.heute())
+        assertThat(benachrichtigungen()).hasSize(1)
+
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 20, 5), BERLIN, BuchungsTyp.ARBEIT)) }
+        val daten = runBlocking { konto.kontoDaten.first { d -> d?.buchungen?.none { it.offen } == true }!! }
+        benachrichtigungen.aufraeumen(daten, zeit.heute())
+        assertThat(benachrichtigungen()).isEmpty()
+    }
+
+    @Test
+    fun `Erfasste Zeit nimmt den Hinweis Eintrag fehlt zurueck`() {
+        assertThat(benachrichtigungen.eintragFehlt()).isTrue()
+        assertThat(benachrichtigungen()).hasSize(1)
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 12), BERLIN, BuchungsTyp.ARBEIT)) }
+        val daten = runBlocking { konto.kontoDaten.first { d -> d?.buchungen?.isNotEmpty() == true }!! }
+        assertThat(Benachrichtigungen.ueberholt(daten, zeit.heute())).contains(Benachrichtigungen.ID_EINTRAG_FEHLT)
+        benachrichtigungen.aufraeumen(daten, zeit.heute())
+        assertThat(benachrichtigungen()).isEmpty()
     }
 
     @Test

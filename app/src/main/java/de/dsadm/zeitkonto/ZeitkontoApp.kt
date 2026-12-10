@@ -9,6 +9,7 @@ import de.dsadm.zeitkonto.data.backup.AutoBackupEinstellung
 import de.dsadm.zeitkonto.data.backup.SicherungPreferences
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.KontoRepository
+import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.di.AppScope
 import de.dsadm.zeitkonto.erinnerung.Benachrichtigungen
 import de.dsadm.zeitkonto.erinnerung.EintragErinnerungPlaner
@@ -36,6 +37,7 @@ class ZeitkontoApp : Application(), Configuration.Provider {
     @Inject lateinit var sicherungPlaner: SicherungPlaner
     @Inject lateinit var konto: KontoRepository
     @Inject lateinit var schnellzugriff: SchnellzugriffAktualisierer
+    @Inject lateinit var zeit: Zeitgeber
     @Inject @AppScope lateinit var appScope: CoroutineScope
 
     override val workManagerConfiguration: Configuration
@@ -73,6 +75,10 @@ class ZeitkontoApp : Application(), Configuration.Provider {
             konto.kontoDaten.filterNotNull().drop(1).collect {
                 sicherungPlaner.nachAenderung(sicherungPrefs.konfig.first())
             }
+        }
+        // Erledigte Erinnerungen aus der Leiste nehmen (ausgestempelt per App, Widget oder Kachel; Zeit erfasst)
+        appScope.launch {
+            konto.kontoDaten.filterNotNull().collect { benachrichtigungen.aufraeumen(it, zeit.heute()) }
         }
         // Widget und Kachel bei Start und nach jeder Datenänderung (auch Einrichtung, Wiederherstellung) aktualisieren
         appScope.launch {
