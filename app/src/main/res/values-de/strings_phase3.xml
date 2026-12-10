@@ -124,6 +124,8 @@
     <string name="tag_ende">Ende: %1$s</string>
     <string name="tag_beginn_titel">Beginn</string>
     <string name="tag_ende_titel">Ende</string>
+    <string name="tag_beginn_folgetag">Beginn am Folgetag</string>
+    <string name="tag_beginn_folgetag_hinweis">Nach Mitternacht, in der Nachtschicht</string>
     <string name="tag_folgetag">(Folgetag)</string>
     <string name="tag_offen_lassen">Offen lassen (noch eingestempelt)</string>
     <string name="tag_hinweis_mitternacht">Das Ende liegt am Folgetag; die Buchung zählt zum Tag ihres Beginns.</string>

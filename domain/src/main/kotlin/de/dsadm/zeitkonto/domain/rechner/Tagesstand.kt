@@ -19,7 +19,7 @@ import java.time.ZonedDateTime
 data class Tagesstand(
     val datum: LocalDate,
     val tag: TagesErgebnis,
-    /** Buchungen, die heute begonnen haben, nach Beginn sortiert. */
+    /** Buchungen, die zu heute zählen, nach Beginn sortiert. */
     val buchungen: List<Zeitbuchung>,
     val status: StempelStatus,
     /** Beginn der laufenden Arbeit bzw. der laufenden Pause. */
@@ -43,7 +43,7 @@ data class Tagesstand(
             val heute = jetzt.atZone(zone).toLocalDate()
             val tag = konto.tag(heute, jetzt)
             val vergessene = Stempeln.vergesseneBuchungen(alleBuchungen, heute)
-            val heutige = alleBuchungen.filter { it.datum == heute }.sortedBy { it.beginn }
+            val heutige = konto.buchungen(heute).sortedBy { it.beginn }
             val status = if (vergessene.isEmpty()) Stempeln.status(heutige) else StempelStatus.NICHT_ANWESEND
             val laufend = when (status) {
                 StempelStatus.IN_PAUSE -> heutige.lastOrNull { it.offen && it.typ == BuchungsTyp.PAUSE }

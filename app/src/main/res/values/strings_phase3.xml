@@ -124,6 +124,8 @@
     <string name="tag_ende">End: %1$s</string>
     <string name="tag_beginn_titel">Start</string>
     <string name="tag_ende_titel">End</string>
+    <string name="tag_beginn_folgetag">Starts on the next day</string>
+    <string name="tag_beginn_folgetag_hinweis">After midnight, within the night shift</string>
     <string name="tag_folgetag">(next day)</string>
     <string name="tag_offen_lassen">Leave open (still clocked in)</string>
     <string name="tag_hinweis_mitternacht">The end is on the next day; the entry counts towards the day it started.</string>

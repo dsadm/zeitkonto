@@ -17,7 +17,6 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.Arbeitszeit
-import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
@@ -48,6 +47,8 @@ data class TagBuchung(
     val typ: BuchungsTyp,
     val beginn: LocalTime,
     val ende: LocalTime?,
+    /** Beginn liegt am Folgetag (Pause nach Mitternacht in einer Nachtschicht). */
+    val beginnFolgetag: Boolean = false,
     /** Ende liegt am Folgetag (Buchung über Mitternacht). */
     val endeFolgetag: Boolean,
     val dauer: Duration,
@@ -74,9 +75,16 @@ data class BuchungEditor(
     val speichert: Boolean = false,
     /** Etwas wurde geändert: Schließen fragt erst nach. */
     val geaendert: Boolean = false,
+    /** Pause beginnt nach Mitternacht innerhalb einer Nachtschicht dieses Tages. */
+    val beginnFolgetag: Boolean = false,
+    /** An diesem Tag geht eine Schicht über Mitternacht: Für Pausen gibt es dann „Beginn am Folgetag“. */
+    val folgetagMoeglich: Boolean = false,
 ) {
-    /** Ende vor Beginn bedeutet: Ende am Folgetag. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
+    /** Ende vor Beginn bedeutet: Ende einen Tag nach dem Beginn. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
     val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
+
+    /** Der Schalter „Beginn am Folgetag“ wird angeboten. */
+    val beginnFolgetagWaehlbar: Boolean get() = typ == BuchungsTyp.PAUSE && (folgetagMoeglich || beginnFolgetag)
 
     /** Ende in derselben Minute wie der Beginn. */
     val endeGleichBeginn: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES) == beginn.truncatedTo(ChronoUnit.MINUTES)
@@ -93,15 +101,18 @@ internal data class BuchungEditorEntwurf(
     val zone: String,
     val offenErlaubt: Boolean,
     val geaendert: Boolean = false,
+    val beginnFolgetag: Boolean = false,
+    val folgetagMoeglich: Boolean = false,
 ) {
     fun editor() = BuchungEditor(
         id, BuchungsTyp.valueOf(typ), LocalTime.parse(beginn), ende?.let(LocalTime::parse), notiz, ZoneId.of(zone), offenErlaubt,
-        geaendert = geaendert,
+        geaendert = geaendert, beginnFolgetag = beginnFolgetag, folgetagMoeglich = folgetagMoeglich,
     )
 
     companion object {
         fun aus(e: BuchungEditor) = BuchungEditorEntwurf(
             e.id, e.typ.name, e.beginn.toString(), e.ende?.toString(), e.notiz, e.zone.id, e.offenErlaubt, e.geaendert,
+            e.beginnFolgetag, e.folgetagMoeglich,
         )
     }
 }
@@ -165,7 +176,12 @@ class TagViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TagUiState())
 
-    private fun tagesBuchungen(d: KontoDaten) = d.buchungen.filter { it.datum == datum }.sortedBy { it.beginn }
+    private fun tagesBuchungen(k: Zeitkonto) = k.buchungen(datum).sortedBy { it.beginn }
+
+    /** Eine Arbeitsbuchung dieses Tages endet am Folgetag (Nachtschicht). */
+    private fun nachtschicht(k: Zeitkonto) = k.buchungen(datum).any { b ->
+        b.typ == BuchungsTyp.ARBEIT && b.endeZoned?.toLocalDate()?.isAfter(b.datum) == true
+    }
 
     private fun berechne(konto: Zeitkonto): TagUiState {
         val d = konto.daten
@@ -179,7 +195,7 @@ class TagViewModel @Inject constructor(
             laeuftNoch = datum == zeit.heute() && konto.heute(zeit.jetzt(), zeit.zone()).laeuftNoch,
             feiertag = t.soll.feiertag?.art,
             arbeitszeit = t.arbeitszeit,
-            buchungen = tagesBuchungen(d).map { b ->
+            buchungen = tagesBuchungen(konto).map { b ->
                 val beginn = b.beginnZoned.toLocalDateTime()
                 val ende = b.endeZoned?.toLocalDateTime()
                 TagBuchung(
@@ -187,7 +203,8 @@ class TagViewModel @Inject constructor(
                     typ = b.typ,
                     beginn = beginn.toLocalTime(),
                     ende = ende?.toLocalTime(),
-                    endeFolgetag = ende != null && ende.toLocalDate().isAfter(beginn.toLocalDate()),
+                    beginnFolgetag = beginn.toLocalDate().isAfter(datum),
+                    endeFolgetag = ende != null && ende.toLocalDate().isAfter(datum),
                     dauer = b.ende?.let { Duration.between(b.beginn, it) } ?: Duration.ZERO,
                     notiz = b.notiz,
                 )
@@ -211,7 +228,11 @@ class TagViewModel @Inject constructor(
             BuchungsTyp.ARBEIT -> beginn.plusHours(8).plusMinutes(30)
             BuchungsTyp.PAUSE -> beginn.plusMinutes(30)
         }
-        editor.wert = BuchungEditor(null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute())
+        val k = konto.value
+        editor.wert = BuchungEditor(
+            null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute(),
+            folgetagMoeglich = k != null && nachtschicht(k),
+        )
     }
 
     override fun buchungBearbeiten(id: String) {
@@ -231,6 +252,8 @@ class TagViewModel @Inject constructor(
             notiz = b.notiz.orEmpty(),
             zone = b.zeitzone,
             offenErlaubt = datum == zeit.heute(),
+            beginnFolgetag = b.beginnZoned.toLocalDate().isAfter(datum),
+            folgetagMoeglich = nachtschicht(k),
         )
     }
 
@@ -252,8 +275,9 @@ class TagViewModel @Inject constructor(
             editor.aendern { it?.copy(fehler = fehler) }
             return
         }
-        val beginn = datum.atTime(e.beginn).atZone(e.zone).toInstant()
-        val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) datum.plusDays(1) else datum).atTime(t).atZone(e.zone).toInstant() }
+        val beginnTag = if (e.beginnFolgetag && e.typ == BuchungsTyp.PAUSE) datum.plusDays(1) else datum
+        val beginn = beginnTag.atTime(e.beginn).atZone(e.zone).toInstant()
+        val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) beginnTag.plusDays(1) else beginnTag).atTime(t).atZone(e.zone).toInstant() }
         // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon
         editor.wert = e.copy(speichert = true)
         viewModelScope.launch {

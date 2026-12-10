@@ -116,7 +116,7 @@ class Zeitkonto(val daten: KontoDaten) {
     val sollRechner = SollRechner(daten.einstellungen, daten.modelle)
     private val tagesRechner = TagesRechner(daten.einstellungen, sollRechner)
 
-    private val buchungenJeTag = daten.buchungen.groupBy { it.datum }
+    private val buchungenJeTag = Tageszuordnung.jeTag(daten.buchungen)
     private val abwesenheitenJeTag = daten.abwesenheiten.groupBy { it.datum }
     private val homeofficeTage = daten.tagesinfos.filter { it.homeoffice }.map { it.datum }.toSet()
 
@@ -138,7 +138,7 @@ class Zeitkonto(val daten: KontoDaten) {
         jetzt = jetzt,
     )
 
-    /** Buchungen, die an [datum] begonnen haben. */
+    /** Buchungen, die zu [datum] zählen (siehe [Tageszuordnung]). */
     fun buchungen(datum: LocalDate): List<Zeitbuchung> = buchungenJeTag[datum].orEmpty()
 
     /**

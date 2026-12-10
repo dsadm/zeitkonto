@@ -75,8 +75,10 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
     | 9:40 | 9:00 |
     | 10:00 | 9:15 |
 - **Warnung** bei mehr als 10 h Arbeitszeit am Tag.
-- **Tageszuordnung:** Eine Buchung zählt zu dem Tag, an dem sie beginnt. Dauern werden über UTC-Instants
-  berechnet, Tage mit Zeitumstellung (23 h / 25 h) sind korrekt.
+- **Tageszuordnung:** Eine Buchung zählt zu dem Tag, an dem sie beginnt. Ausnahme Nachtschicht: Eine
+  Pause nach Mitternacht, die in einer Arbeitsbuchung des Vortags liegt, zählt zur Schicht (im Editor:
+  „Beginn am Folgetag“). Dauern werden über UTC-Instants berechnet, Tage mit Zeitumstellung
+  (23 h / 25 h) sind korrekt.
 - **Offene Buchungen** über Mitternacht laufen nicht automatisch weiter und zählen für vergangene
   Tage 0. Sie werden gemeldet:
   - abends zur eingestellten Uhrzeit per Benachrichtigung (Default 20:00, über WorkManager, auch

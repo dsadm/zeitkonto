@@ -385,6 +385,40 @@ class TagViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Pause nach Mitternacht in der Nachtschicht erfassen`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        blockierend { buchungen.speichern(Zeitbuchung("schicht", um(24, 22), um(25, 6), BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = vm("2026-11-24")
+        vm.uiState.warteAuf { it.buchungen.size == 1 }
+        vm.buchungNeu(BuchungsTyp.PAUSE)
+        val e = vm.uiState.warteAuf { it.editor != null }.editor!!
+        assertThat(e.beginnFolgetagWaehlbar).isTrue()
+        vm.editorAendern { it.copy(beginn = LocalTime.of(1, 0), ende = LocalTime.of(2, 0), beginnFolgetag = true) }
+        vm.editorSpeichern()
+
+        val s = vm.uiState.warteAuf { it.buchungen.size == 2 && it.editor == null }
+        val pause = s.buchungen.single { it.typ == BuchungsTyp.PAUSE }
+        assertThat(pause.beginnFolgetag).isTrue()
+        assertThat(pause.endeFolgetag).isTrue()
+        assertThat(s.ist).isEqualTo(Duration.ofHours(7))
+        assertThat(runBlocking { buchungen.alle.first().single { it.id != "schicht" }.beginn }).isEqualTo(um(25, 1))
+
+        // Beim Bearbeiten ist der Schalter gesetzt; der Folgetag zeigt die Pause nicht
+        vm.buchungBearbeiten(pause.id)
+        assertThat(vm.uiState.warteAuf { it.editor != null }.editor?.beginnFolgetag).isTrue()
+        vm.editorSchliessen()
+        assertThat(vm("2026-11-25").uiState.warteAuf { !it.laden }.buchungen).isEmpty()
+    }
+
+    @Test
+    fun `Ohne Nachtschicht gibt es keinen Folgetag-Beginn`() {
+        val vm = vm("2026-11-24")
+        vm.uiState.warteAuf { !it.laden }
+        vm.buchungNeu(BuchungsTyp.PAUSE)
+        assertThat(vm.uiState.warteAuf { it.editor != null }.editor?.beginnFolgetagWaehlbar).isFalse()
+    }
+
+    @Test
     fun `Vergessene Buchung bekommt einen Vorschlag fuer das Ende`() {
         modellAb(LocalDate.of(2026, 11, 1))
         blockierend {

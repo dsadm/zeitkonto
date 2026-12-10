@@ -58,6 +58,7 @@ import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitDialog
 import de.dsadm.zeitkonto.ui.bezeichnung
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.Schalter
 import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.common.VollbildDialog
 import de.dsadm.zeitkonto.ui.heute.HinweisKarte
@@ -179,7 +180,15 @@ private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
         speichernAktiv = !e.speichert,
     ) {
         OutlinedButton(onClick = { zeitWahl = ZeitFeld.BEGINN }, modifier = Modifier.fillMaxWidth().testTag("beginn")) {
-            Text(stringResource(R.string.tag_beginn, Formatierung.uhrzeit(e.beginn)))
+            val text = Formatierung.uhrzeit(e.beginn) + if (e.beginnFolgetag) " " + stringResource(R.string.tag_folgetag) else ""
+            Text(stringResource(R.string.tag_beginn, text))
+        }
+        if (e.beginnFolgetagWaehlbar) {
+            Box(Modifier.testTag("beginn_folgetag")) {
+                Schalter(R.string.tag_beginn_folgetag, R.string.tag_beginn_folgetag_hinweis, e.beginnFolgetag) { an ->
+                    aktionen.editorAendern { it.copy(beginnFolgetag = an) }
+                }
+            }
         }
         OutlinedButton(onClick = { zeitWahl = ZeitFeld.ENDE }, modifier = Modifier.fillMaxWidth().testTag("ende")) {
             val text = e.ende?.let { Formatierung.uhrzeit(it) + if (e.endeFolgetag) " " + stringResource(R.string.tag_folgetag) else "" }
@@ -329,6 +338,7 @@ private fun LeerText(text: String) {
 
 @Composable
 private fun BuchungsZeile(b: TagBuchung, onClick: () -> Unit) {
+    val beginn = Formatierung.uhrzeit(b.beginn) + if (b.beginnFolgetag) " (+1)" else ""
     val ende = b.ende?.let { Formatierung.uhrzeit(it) + if (b.endeFolgetag) " (+1)" else "" } ?: stringResource(R.string.tag_offen)
     val typ = stringResource(if (b.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause)
     Row(
@@ -345,7 +355,7 @@ private fun BuchungsZeile(b: TagBuchung, onClick: () -> Unit) {
             modifier = Modifier.size(20.dp),
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(b.beginn), ende), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.buchung_zeitraum, beginn, ende), style = MaterialTheme.typography.bodyLarge)
             Text(
                 listOfNotNull(typ, b.notiz).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
