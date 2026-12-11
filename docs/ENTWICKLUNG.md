@@ -109,7 +109,7 @@ Unter Windows: `gradlew.bat` statt `./gradlew`.
   - Pausenregel, Höchstarbeitszeit, Obergrenze
   - Startsaldo, Stichtag
   - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf
-- **DataStore:** Uhrzeit und Schalter der Erinnerung, Android Auto Backup an/aus, Einrichtung abgeschlossen.
+- **DataStore:** Uhrzeit und Schalter der Erinnerungen, Android Auto Backup an/aus, App-Sperre. Ob die App eingerichtet ist, ergibt sich aus der Einstellungen-Zeile in Room.
 
 ## Datenbank-Migrationen
 

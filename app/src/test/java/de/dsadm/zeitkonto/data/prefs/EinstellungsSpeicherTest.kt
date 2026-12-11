@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -26,6 +27,19 @@ class EinstellungsSpeicherTest {
 
     @After
     fun aufraeumen() = scope.cancel()
+
+    @Test
+    fun `Erinnerung an-aus und Uhrzeit werden unabhaengig gespeichert`() = runBlocking {
+        val prefs = AppPreferences(einstellungsSpeicher(scope = scope) { File(ordner.root, "e.preferences_pb") })
+        // Gleichzeitig wie zwei schnelle Eingaben: keine überschreibt die andere mit einem alten Wert
+        kotlinx.coroutines.coroutineScope {
+            launch { prefs.setzeErinnerungAktiv(false) }
+            launch { prefs.setzeErinnerungUhrzeit(java.time.LocalTime.of(19, 30)) }
+        }
+        val e = prefs.einstellungen.first()
+        assertThat(e.erinnerungAktiv).isFalse()
+        assertThat(e.erinnerungUhrzeit).isEqualTo(java.time.LocalTime.of(19, 30))
+    }
 
     /** Kein gültiges Protobuf: Feld 1 kündigt 80 Bytes an, es folgt nur eines. */
     private fun kaputteDatei(name: String): File = ordner.newFile(name).apply { writeBytes(byteArrayOf(0x0A, 0x50, 0x01)) }

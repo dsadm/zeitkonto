@@ -13,6 +13,7 @@ import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -25,7 +26,7 @@ import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import javax.inject.Inject
 
-enum class AppZustand { LADEN, EINRICHTUNG, BEREIT }
+enum class AppZustand { LADEN, EINRICHTUNG, BEREIT, LESEFEHLER }
 
 /** Dialog „Ausstempeln vergessen?“ für eine offene Arbeitsbuchung. */
 data class VergessenDialog(
@@ -47,9 +48,13 @@ class MainViewModel @Inject constructor(
 ) : ViewModel() {
 
     /** Eingerichtet ist die App, sobald Einstellungen gespeichert sind (Einrichtung oder Wiederherstellung). */
-    val zustand: StateFlow<AppZustand> = konfiguration.einstellungen.map { e ->
-        if (e != null) AppZustand.BEREIT else AppZustand.EINRICHTUNG
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AppZustand.LADEN)
+    val zustand: StateFlow<AppZustand> = combine(
+        konfiguration.einstellungen
+            .map { e -> if (e != null) AppZustand.BEREIT else AppZustand.EINRICHTUNG }
+            .catch { emit(AppZustand.LESEFEHLER) },
+        kontoRepository.lesefehler,
+    ) { z, fehler -> if (fehler) AppZustand.LESEFEHLER else z }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppZustand.LADEN)
 
     // Beide überstehen das Beenden des Prozesses: sonst käme nach „Später“ die Abfrage wieder
     /** Über die Benachrichtigung geöffnet: auch heutige offene Buchungen anbieten. */

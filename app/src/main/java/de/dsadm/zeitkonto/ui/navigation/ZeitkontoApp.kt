@@ -1,5 +1,10 @@
 package de.dsadm.zeitkonto.ui.navigation
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -125,10 +130,27 @@ fun ZeitkontoApp(
         AppZustand.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         // Nach Abschluss wechselt der Zustand automatisch auf BEREIT
         AppZustand.EINRICHTUNG -> EinrichtungRoute(onFertig = {})
+        AppZustand.LESEFEHLER -> Lesefehler()
         AppZustand.BEREIT -> {
             HauptNavigation()
             vergessen?.let { VergessenAbfrage(it, onVergessenBeenden, onVergessenSpaeter) }
         }
+    }
+}
+
+/** Die Datenbank ließ sich nicht lesen: erklären statt abstürzen. */
+@Composable
+private fun Lesefehler() {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            stringResource(R.string.lesefehler_titel),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.lesefehler_text), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

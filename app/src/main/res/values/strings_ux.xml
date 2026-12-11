@@ -131,4 +131,6 @@
         <item quantity="one">Entitlement %2$d: %1$s day</item>
         <item quantity="other">Entitlement %2$d: %1$s days</item>
     </plurals>
+    <string name="lesefehler_titel">The data could not be read.</string>
+    <string name="lesefehler_text">Your entries have not been deleted. Please update the app – a newer version usually reads them again.</string>
 </resources>

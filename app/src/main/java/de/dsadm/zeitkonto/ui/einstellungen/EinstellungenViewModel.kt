@@ -198,7 +198,7 @@ class EinstellungenViewModel @Inject constructor(
 
     // Erinnerung
     override fun setzeErinnerungAktiv(an: Boolean) {
-        viewModelScope.launch { prefs.setzeErinnerung(uiState.value.app.erinnerungUhrzeit, an) }
+        viewModelScope.launch { prefs.setzeErinnerungAktiv(an) }
     }
 
     override fun setzeEintragErinnerungAktiv(an: Boolean) {
@@ -210,7 +210,7 @@ class EinstellungenViewModel @Inject constructor(
     }
 
     override fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
-        viewModelScope.launch { prefs.setzeErinnerung(uhrzeit, uiState.value.app.erinnerungAktiv) }
+        viewModelScope.launch { prefs.setzeErinnerungUhrzeit(uhrzeit) }
     }
 
     // Arbeitszeitmodelle

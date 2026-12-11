@@ -1,11 +1,16 @@
 package de.dsadm.zeitkonto.data.repository
 
+import android.util.Log
 import de.dsadm.zeitkonto.di.AppScope
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,6 +26,14 @@ class KontoRepository @Inject constructor(
     abwesenheiten: AbwesenheitRepository,
     @AppScope scope: CoroutineScope,
 ) {
+    private val fehler = MutableStateFlow(false)
+
+    /**
+     * Die Datenbank ließ sich nicht lesen (z. B. ein unbekannter Wert nach einem Downgrade).
+     * [konto] liefert dann nichts mehr, statt dass der Fehler im App-Scope die App beendet.
+     */
+    val lesefehler: StateFlow<Boolean> = fehler.asStateFlow()
+
     /*
      * Einmal geteilt statt kalt: Sonst startet jeder Abnehmer (App, MainViewModel, jeder Screen)
      * eigene Room-Abfragen über alle Tabellen und mappt alle Buchungen neu – auch beim Öffnen
@@ -43,6 +56,10 @@ class KontoRepository @Inject constructor(
      * abgeschlossene Tage nur einmal gerechnet werden.
      */
     val konto: Flow<Zeitkonto?> = frisch.map { it?.let(::Zeitkonto) }
+        .catch { e ->
+            Log.e(TAG, "Datenbank nicht lesbar", e)
+            fehler.value = true
+        }
         .shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
 
     /** Die Rohdaten hinter [konto], für Abnehmer, die nicht rechnen. */
@@ -55,4 +72,8 @@ class KontoRepository @Inject constructor(
     suspend fun aktuellesKonto(): Zeitkonto? = frisch.first()?.let(::Zeitkonto)
 
     suspend fun aktuell(): KontoDaten? = aktuellesKonto()?.daten
+
+    private companion object {
+        const val TAG = "KontoRepository"
+    }
 }

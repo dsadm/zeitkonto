@@ -20,7 +20,6 @@ data class AppEinstellungen(
     val eintragErinnerungAktiv: Boolean = true,
     /** Android Auto Backup einbeziehen (Phase 4). */
     val androidAutoBackup: Boolean = true,
-    /** Einrichtungsassistent wurde abgeschlossen. */
     /** App nur nach Geräteanmeldung (Fingerabdruck/PIN) öffnen. */
     val appSperre: Boolean = false,
 )
@@ -54,6 +53,14 @@ class AppPreferences @Inject constructor(
             it[Keys.ERINNERUNG_MINUTE_DES_TAGES] = uhrzeit.hour * 60 + uhrzeit.minute
             it[Keys.ERINNERUNG_AKTIV] = aktiv
         }
+    }
+
+    suspend fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
+        dataStore.edit { it[Keys.ERINNERUNG_MINUTE_DES_TAGES] = uhrzeit.hour * 60 + uhrzeit.minute }
+    }
+
+    suspend fun setzeErinnerungAktiv(aktiv: Boolean) {
+        dataStore.edit { it[Keys.ERINNERUNG_AKTIV] = aktiv }
     }
 
     suspend fun setzeEintragErinnerung(aktiv: Boolean) {

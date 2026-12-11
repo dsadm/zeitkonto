@@ -131,4 +131,6 @@
         <item quantity="one">Anspruch %2$d: %1$s Tag</item>
         <item quantity="other">Anspruch %2$d: %1$s Tage</item>
     </plurals>
+    <string name="lesefehler_titel">Die Daten lassen sich nicht lesen.</string>
+    <string name="lesefehler_text">Deine Einträge sind nicht gelöscht. Bitte aktualisiere die App – eine neuere Version liest sie in der Regel wieder.</string>
 </resources>

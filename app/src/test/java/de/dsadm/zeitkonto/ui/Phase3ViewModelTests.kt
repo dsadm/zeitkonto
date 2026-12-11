@@ -197,6 +197,20 @@ class MainViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Unlesbare Datenbank meldet Lesefehler statt abzustuerzen`() {
+        val vm = vm()
+        vm.zustand.warteAuf { it == AppZustand.BEREIT }
+        // Wie nach einem Downgrade: ein Buchungstyp, den diese Version nicht kennt
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO zeitbuchung (id, beginn, ende, zeitzone, typ, notiz, created_at, updated_at, deleted_at) " +
+                "VALUES ('x', 0, 1000, 'Europe/Berlin', 'UNBEKANNT', NULL, 0, 0, NULL)",
+        )
+        db.invalidationTracker.refreshVersionsAsync()
+        assertThat(vm.zustand.warteAuf { it == AppZustand.LESEFEHLER }).isEqualTo(AppZustand.LESEFEHLER)
+        assertThat(konto.lesefehler.value).isTrue()
+    }
+
+    @Test
     fun `Vergessene Buchung vom Vortag mit Vorschlag beenden`() {
         modellAb(LocalDate.of(2026, 11, 1))
         blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
