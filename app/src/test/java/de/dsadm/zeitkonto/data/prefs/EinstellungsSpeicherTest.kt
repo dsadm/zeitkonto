@@ -1,6 +1,9 @@
 package de.dsadm.zeitkonto.data.prefs
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import de.dsadm.zeitkonto.data.backup.SicherungKonfig
@@ -9,9 +12,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +37,9 @@ class EinstellungsSpeicherTest {
 
     @Test
     fun `Erinnerungen werden unabhaengig gespeichert`() = runBlocking {
-        val prefs = AppPreferences(einstellungsSpeicher(scope = scope) { File(ordner.root, "e.preferences_pb") })
+        // Im Arbeitsspeicher: Unter Windows ersetzt File.renameTo keine vorhandene Datei, ein zweites
+        // Schreiben in dieselbe Datei scheitert dort (auf Android nicht)
+        val prefs = AppPreferences(SpeicherImArbeitsspeicher())
         // Gleichzeitig wie zwei schnelle Eingaben: keine überschreibt die andere mit einem alten Wert
         kotlinx.coroutines.coroutineScope {
             launch { prefs.setzeErinnerungAktiv(false) }
@@ -39,6 +48,15 @@ class EinstellungsSpeicherTest {
         val e = prefs.einstellungen.first()
         assertThat(e.erinnerungAktiv).isFalse()
         assertThat(e.eintragErinnerungAktiv).isFalse()
+    }
+
+    /** Schreibt wie DataStore nacheinander, jede Änderung sieht den Stand der vorigen. */
+    private class SpeicherImArbeitsspeicher : DataStore<Preferences> {
+        private val sperre = Mutex()
+        private val zustand = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = zustand
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+            sperre.withLock { transform(zustand.value).also { zustand.value = it } }
     }
 
     /** Kein gültiges Protobuf: Feld 1 kündigt 80 Bytes an, es folgt nur eines. */
