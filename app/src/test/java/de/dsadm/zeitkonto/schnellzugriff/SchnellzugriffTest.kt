@@ -170,8 +170,17 @@ class SchnellzugriffTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Kleines Widget zeigt nur Status und Kommen`() {
+    fun `Flaches Widget zeigt nur den Knopf`() {
+        // Eine Zeile hoch: Titel und Knopf passen nicht beide – der Knopf darf nicht abgeschnitten werden
         rendern(status(), DpSize(120.dp, 60.dp)) {
+            onNode(hasText("Nicht anwesend")).assertDoesNotExist()
+            onNode(hasTextEqualTo("Kommen")).assertExists()
+        }
+    }
+
+    @Test
+    fun `Kleines Widget zeigt nur Status und Kommen`() {
+        rendern(status(), DpSize(120.dp, 100.dp)) {
             onNode(hasText("Nicht anwesend")).assertExists()
             onNode(hasTextEqualTo("Kommen")).assertExists()
             onNode(hasTextEqualTo("Pause")).assertDoesNotExist()

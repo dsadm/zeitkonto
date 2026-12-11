@@ -51,7 +51,7 @@ import androidx.glance.material3.ColorProviders
 
 /** Homescreen-Widget: Status, Zeit heute, Saldo, Kommen/Gehen und Pause. */
 class ZeitkontoWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(KLEIN, MITTEL))
+    override val sizeMode = SizeMode.Responsive(setOf(FLACH, KLEIN, MITTEL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val aktionen = SchnellzugriffEinstieg.aus(context).aktionen()
@@ -65,7 +65,10 @@ class ZeitkontoWidget : GlanceAppWidget() {
     companion object {
         /** Dieselbe Palette wie die App statt der Wallpaper-Farben. */
         val WIDGET_FARBEN = ColorProviders(light = HellesSchema, dark = DunklesSchema)
-        val KLEIN = DpSize(110.dp, 48.dp)
+        /** Eine Zeile hoch: Für Titel und Knopf reicht der Platz nicht – nur der Knopf (bzw. der Hinweis). */
+        val FLACH = DpSize(110.dp, 48.dp)
+        /** Platz für Titel und Knopf: 12 + 20 + 8 + 40 + 12 dp. */
+        val KLEIN = DpSize(110.dp, 96.dp)
         val MITTEL = DpSize(180.dp, 110.dp)
     }
 }
@@ -115,13 +118,15 @@ object WidgetTexte {
 fun WidgetInhalt(s: SchnellStatus) {
     val c = LocalContext.current
     val gross = LocalSize.current.height >= ZeitkontoWidget.MITTEL.height && LocalSize.current.width >= ZeitkontoWidget.MITTEL.width
+    val flach = LocalSize.current.height < ZeitkontoWidget.KLEIN.height
     val oeffnen = actionStartActivity<MainActivity>()
     Column(
         modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp)
-            .padding(12.dp).clickable(oeffnen),
+            .padding(if (flach) 4.dp else 12.dp).clickable(oeffnen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+        // Flach: Die Beschriftung „Kommen“/„Gehen“ sagt genug über den Status; ohne Knopf bleibt der Hinweis
+        if (!flach || !s.stempelnMoeglich) Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
             Image(
                 provider = ImageProvider(R.drawable.ic_stat_zeitkonto),
                 contentDescription = null,
@@ -143,7 +148,7 @@ fun WidgetInhalt(s: SchnellStatus) {
             Klein(WidgetTexte.saldo(c, s))
         }
         if (s.stempelnMoeglich) {
-            Spacer(GlanceModifier.height(8.dp))
+            if (!flach) Spacer(GlanceModifier.height(8.dp))
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Button(
                     text = WidgetTexte.kommenGehen(c, s),

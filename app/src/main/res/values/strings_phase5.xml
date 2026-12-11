@@ -7,6 +7,7 @@
     <string name="schnell_anwesend_seit">At work since %1$s</string>
     <string name="schnell_pause_seit">On break since %1$s</string>
     <string name="schnell_nicht_anwesend">Not at work</string>
+    <string name="widget_vorschau_heute">Today 0:00 of 8:00</string>
     <string name="schnell_heute">Today %1$s of %2$s (as of %3$s)</string>
     <string name="schnell_gehen_um">Target reached at %1$s</string>
     <string name="schnell_saldo_vortag">Balance until yesterday %1$s</string>

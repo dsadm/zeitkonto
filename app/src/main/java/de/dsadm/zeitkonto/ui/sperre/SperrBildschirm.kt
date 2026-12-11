@@ -1,9 +1,14 @@
 package de.dsadm.zeitkonto.ui.sperre
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
@@ -54,32 +59,37 @@ fun SperrBildschirm(onEntsperrt: () -> Unit, onSperreAusschalten: () -> Unit = {
     }
     LaunchedEffect(eingerichtet) { if (eingerichtet) entsperren() }
     Surface(Modifier.fillMaxSize().testTag("sperre"), color = MaterialTheme.colorScheme.surface) {
-        Column(
-            Modifier.fillMaxSize().padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppLogo()
-            Text(stringResource(R.string.sperre_titel), style = MaterialTheme.typography.titleLarge)
-            Text(
-                stringResource(if (eingerichtet) R.string.sperre_text else R.string.sperre_keine_displaysperre),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = if (eingerichtet) Modifier else Modifier.testTag("keine_displaysperre"),
-            )
-            if (eingerichtet) {
-                Button(onClick = entsperren, modifier = Modifier.height(52.dp).testTag("entsperren")) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.padding(end = ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.sperre_entsperren))
-                }
-            } else {
-                Button(onClick = onDisplaysperreEinrichten, modifier = Modifier.height(52.dp).testTag("displaysperre_einrichten")) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.padding(end = ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.sperre_displaysperre_einrichten))
-                }
-                TextButton(onClick = onSperreAusschalten, modifier = Modifier.testTag("sperre_ausschalten")) {
-                    Text(stringResource(R.string.sperre_ausschalten))
+        // Scrollbar: Im Querformat oder bei großer Schrift blieben die Knöpfe sonst unerreichbar.
+        // Mindestens bildschirmhoch, damit der Inhalt zentriert bleibt, solange er passt.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val hoehe = maxHeight
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = hoehe).safeDrawingPadding().padding(32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AppLogo()
+                Text(stringResource(R.string.sperre_titel), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(if (eingerichtet) R.string.sperre_text else R.string.sperre_keine_displaysperre),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = if (eingerichtet) Modifier else Modifier.testTag("keine_displaysperre"),
+                )
+                if (eingerichtet) {
+                    Button(onClick = entsperren, modifier = Modifier.heightIn(min = 52.dp).testTag("entsperren")) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.padding(end = ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.sperre_entsperren))
+                    }
+                } else {
+                    Button(onClick = onDisplaysperreEinrichten, modifier = Modifier.heightIn(min = 52.dp).testTag("displaysperre_einrichten")) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.padding(end = ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.sperre_displaysperre_einrichten))
+                    }
+                    TextButton(onClick = onSperreAusschalten, modifier = Modifier.testTag("sperre_ausschalten")) {
+                        Text(stringResource(R.string.sperre_ausschalten))
+                    }
                 }
             }
         }

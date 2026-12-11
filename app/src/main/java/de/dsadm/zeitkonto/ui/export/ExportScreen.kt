@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.export
 
+import de.dsadm.zeitkonto.ui.common.fehlerAnsage
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -203,8 +205,13 @@ fun ExportRoute(viewModel: ExportViewModel = hiltViewModel()) {
 
 @Composable
 fun ExportScreen(state: ExportUiState, onJahr: (Int) -> Unit, onMonat: (Long) -> Unit, onExport: (ExportArt) -> Unit) {
+    val scroll = rememberScrollState()
+    // Das Ergebnis steht oben: nach unten gescrollt sähe man sonst nach „PDF“ keine Rückmeldung
+    LaunchedEffect(state.status) {
+        if (state.status != null && state.status != ExportStatus.LAEUFT) scroll.animateScrollTo(0)
+    }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Während eines Exports sind alle Export-Knöpfe gesperrt
@@ -308,7 +315,7 @@ private fun Bericht(
 private fun ExportMeldung(fertig: Boolean) {
     val farben = MaterialTheme.colorScheme
     Card(
-        Modifier.fillMaxWidth().testTag("export_status"),
+        Modifier.fillMaxWidth().testTag("export_status").fehlerAnsage(),
         shape = MaterialTheme.shapes.large,
         colors = if (fertig) {
             CardDefaults.cardColors(containerColor = farben.secondaryContainer, contentColor = farben.onSecondaryContainer)

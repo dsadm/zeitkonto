@@ -7,6 +7,7 @@
     <string name="schnell_anwesend_seit">Anwesend seit %1$s</string>
     <string name="schnell_pause_seit">Pause seit %1$s</string>
     <string name="schnell_nicht_anwesend">Nicht anwesend</string>
+    <string name="widget_vorschau_heute">Heute 0:00 von 8:00</string>
     <string name="schnell_heute">Heute %1$s von %2$s (Stand %3$s)</string>
     <string name="schnell_gehen_um">Soll erreicht um %1$s</string>
     <string name="schnell_saldo_vortag">Saldo bis gestern %1$s</string>

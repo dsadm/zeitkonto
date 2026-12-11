@@ -146,6 +146,7 @@ fun UrlaubScreen(state: UrlaubUiState, aktionen: UrlaubAktionen, modifier: Modif
                         Formatierung.tage(konto.verfallen),
                         Formatierung.datum(konto.verfallsdatum),
                     ),
+                    info = true,
                 )
             }
         }

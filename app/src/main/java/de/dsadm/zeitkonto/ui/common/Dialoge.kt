@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.common
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,6 +100,7 @@ fun TextDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(wert) }
     var fehler by rememberSaveable { mutableStateOf(false) }
+    val speichern = { if (onSpeichern(text)) onSchliessen() else fehler = true }
     AlertDialog(
         onDismissRequest = onSchliessen,
         title = { Text(titel) },
@@ -111,14 +114,16 @@ fun TextDialog(
                     },
                     singleLine = true,
                     isError = fehler,
-                    keyboardOptions = KeyboardOptions(keyboardType = tastatur),
+                    // „Fertig“ auf der Tastatur speichert wie der Knopf
+                    keyboardOptions = KeyboardOptions(keyboardType = tastatur, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { speichern() }),
                     supportingText = { if (fehler) Text(fehlertext, Modifier.fehlerAnsage()) else hinweis?.let { Text(it) } },
                     modifier = Modifier.fillMaxWidth().testTag("texteingabe"),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (onSpeichern(text)) onSchliessen() else fehler = true }, modifier = Modifier.testTag("text_ok")) {
+            TextButton(onClick = speichern, modifier = Modifier.testTag("text_ok")) {
                 Text(stringResource(R.string.speichern))
             }
         },

@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.einrichtung
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.material3.Icon
@@ -165,11 +167,17 @@ fun EinrichtungScreen(state: EinrichtungUiState, aktionen: EinrichtungAktionen) 
 @Composable
 private fun Willkommen() {
     AppLogo()
-    Text(stringResource(R.string.einr_willkommen_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_willkommen_titel)
     Text(stringResource(R.string.einr_willkommen_text))
     Flaeche { Text(stringResource(R.string.ueber_hinweis_privat), modifier = Modifier.padding(16.dp)) }
 }
 
+
+/** Titel eines Schritts – für TalkBack als Überschrift, damit man direkt dorthin springen kann. */
+@Composable
+private fun SchrittTitel(text: Int) {
+    Text(stringResource(text), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+}
 
 @Composable
 private fun Fehler(sichtbar: Boolean, text: Int) {
@@ -179,7 +187,7 @@ private fun Fehler(sichtbar: Boolean, text: Int) {
 @Composable
 private fun Arbeitszeit(state: EinrichtungUiState, aktionen: EinrichtungAktionen) {
     val f = state.formular
-    Text(stringResource(R.string.einr_arbeitszeit_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_arbeitszeit_titel)
     Unterzeile(stringResource(R.string.einr_arbeitstage))
     WochentagAuswahl(f.modell.arbeitstage, aktionen.arbeitstag)
     Fehler(EinrichtungFehler.KEINE_ARBEITSTAGE in state.fehler, R.string.fehler_keine_arbeitstage_gewaehlt)
@@ -191,10 +199,13 @@ private fun Arbeitszeit(state: EinrichtungUiState, aktionen: EinrichtungAktionen
             label = { Text(stringResource(R.string.einr_wochenstunden)) },
             singleLine = true,
             isError = EinrichtungFehler.WOCHENSTUNDEN in state.fehler,
+            // Fehler direkt am Feld wie bei den übrigen Eingaben
+            supportingText = if (EinrichtungFehler.WOCHENSTUNDEN in state.fehler) {
+                { Text(stringResource(R.string.fehler_stunden), Modifier.fehlerAnsage()) }
+            } else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth().testTag("wochenstunden"),
         )
-        Fehler(EinrichtungFehler.WOCHENSTUNDEN in state.fehler, R.string.fehler_stunden)
     } else {
         f.modell.arbeitstage.sorted().forEach { tag ->
             OutlinedTextField(
@@ -225,7 +236,7 @@ private fun Arbeitszeit(state: EinrichtungUiState, aktionen: EinrichtungAktionen
 private fun BundeslandSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktionen) {
     val f = state.formular
     var auswahl by rememberSaveable { mutableStateOf(false) }
-    Text(stringResource(R.string.einr_bundesland_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_bundesland_titel)
     Text(stringResource(R.string.einr_bundesland_text))
     OutlinedButton(onClick = { auswahl = true }, modifier = Modifier.fillMaxWidth().testTag("bundesland")) {
         Text(stringResource(f.bundesland.bezeichnung))
@@ -253,7 +264,7 @@ private fun BundeslandSchritt(state: EinrichtungUiState, aktionen: EinrichtungAk
 private fun UrlaubSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktionen) {
     val f = state.formular
     var datumWahl by rememberSaveable { mutableStateOf(false) }
-    Text(stringResource(R.string.einr_urlaub_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_urlaub_titel)
     TageFeld(
         f.urlaubsanspruchText, R.string.einr_urlaubsanspruch, EinrichtungFehler.URLAUBSANSPRUCH in state.fehler, R.string.einr_urlaubsanspruch_hinweis,
     ) { t -> aktionen.aendern { it.copy(urlaubsanspruchText = t) } }
@@ -322,7 +333,7 @@ private fun TageFeld(
 private fun ZeitkontoSchritt(state: EinrichtungUiState, aktionen: EinrichtungAktionen) {
     val f = state.formular
     var datumWahl by rememberSaveable { mutableStateOf(false) }
-    Text(stringResource(R.string.einr_zeitkonto_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_zeitkonto_titel)
     Text(stringResource(R.string.einr_stichtag_text))
     OutlinedButton(onClick = { datumWahl = true }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.einr_stichtag, Formatierung.datum(f.stichtag)))
@@ -358,7 +369,7 @@ private fun ZeitkontoSchritt(state: EinrichtungUiState, aktionen: EinrichtungAkt
 private fun Zusammenfassung(state: EinrichtungUiState, onAendern: (EinrichtungSchritt) -> Unit) {
     val f = state.formular
     val v = state.vorschau
-    Text(stringResource(R.string.einr_zusammenfassung_titel), style = MaterialTheme.typography.titleLarge)
+    SchrittTitel(R.string.einr_zusammenfassung_titel)
     Text(stringResource(R.string.einr_zusammenfassung_aendern), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     // Gruppiert nach Schritten; Tippen auf eine Gruppe öffnet den Schritt, „Weiter“ führt zurück hierher
     val gruppen = listOf(

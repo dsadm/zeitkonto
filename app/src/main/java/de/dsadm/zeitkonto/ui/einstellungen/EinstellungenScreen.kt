@@ -669,7 +669,7 @@ fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (Mod
         Switch(eingabe.individuell, onCheckedChange = null)
     }
     if (!eingabe.individuell) {
-        Feld(eingabe.wochenstundenText, R.string.einr_wochenstunden, Modifier.fillMaxWidth(), fehler = fehler) {
+        Feld(eingabe.wochenstundenText, R.string.einr_wochenstunden, Modifier.fillMaxWidth(), fehler = fehler, fehlertext = R.string.fehler_modell) {
             onAendern(eingabe.copy(wochenstundenText = it))
         }
     } else {
@@ -684,7 +684,10 @@ fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (Mod
             )
         }
     }
-    if (fehler) Text(stringResource(R.string.fehler_modell), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
+    // Bei Stunden je Tag betrifft der Fehler mehrere Felder: dann gemeinsam darunter
+    if (fehler && eingabe.individuell) {
+        Text(stringResource(R.string.fehler_modell), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
+    }
 }
 
 /** Schalter für regionale Feiertage – nur die für das Bundesland relevanten; Untertitel ist der Zustand. */
@@ -727,6 +730,8 @@ private fun Feld(
     modifier: Modifier,
     tastatur: KeyboardType = KeyboardType.Text,
     fehler: Boolean = false,
+    /** Fehlertext direkt unter dem Feld (nur wenn [fehler]). */
+    fehlertext: Int? = null,
     onAendern: (String) -> Unit,
 ) {
     OutlinedTextField(
@@ -735,6 +740,9 @@ private fun Feld(
         label = { Text(stringResource(label)) },
         singleLine = true,
         isError = fehler,
+        supportingText = if (fehler && fehlertext != null) {
+            { Text(stringResource(fehlertext), Modifier.fehlerAnsage()) }
+        } else null,
         keyboardOptions = KeyboardOptions(keyboardType = tastatur),
         modifier = modifier,
     )

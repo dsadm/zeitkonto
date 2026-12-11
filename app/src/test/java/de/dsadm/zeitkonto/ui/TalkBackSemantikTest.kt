@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -123,5 +125,22 @@ class TalkBackSemantikTest {
         compose.onNodeWithTag("text_ok").performClick()
         compose.onNode(hasText("Bitte eine Zahl eingeben"), useUnmergedTree = true)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun `Fertig auf der Tastatur speichert den Eingabedialog`() {
+        var gespeichert: String? = null
+        // Wie in der App: Schließen entfernt den Dialog (sonst blinkt der Cursor endlos und Compose wird nie idle)
+        var offen by mutableStateOf(true)
+        compose.setContent {
+            ZeitkontoTheme {
+                if (offen) TextDialog("Anspruch", "30", fehlertext = "Fehler", onSpeichern = { gespeichert = it; true }, onSchliessen = { offen = false })
+            }
+        }
+        compose.onNodeWithTag("texteingabe").performTextReplacement("28")
+        compose.onNodeWithTag("texteingabe").performImeAction()
+        compose.waitForIdle()
+        assertThat(gespeichert).isEqualTo("28")
+        assertThat(offen).isFalse()
     }
 }

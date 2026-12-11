@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.heute
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -197,7 +199,7 @@ fun HeuteScreen(
                 item { HinweisKarte(stringResource(R.string.heute_warnung_hoechst, Formatierung.dauer(state.maxTagesarbeitszeit))) }
             }
             if (TagesWarnung.ARBEIT_AN_ABWESENHEITSTAG in state.warnungen) {
-                item { HinweisKarte(stringResource(R.string.heute_warnung_abwesenheit)) }
+                item { HinweisKarte(stringResource(R.string.heute_warnung_abwesenheit), info = true) }
             }
             item { TagesRing(state) }
             item {
@@ -624,21 +626,27 @@ private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen
     }
 }
 
+/**
+ * Hinweis über dem Inhalt. Rot ([info] = false) nur für Probleme, die etwas verlangen (vergessen,
+ * Höchstarbeitszeit, Obergrenze); reine Informationen erscheinen neutral.
+ */
 @Composable
-fun HinweisKarte(text: String, modifier: Modifier = Modifier, aktion: Pair<String, () -> Unit>? = null) {
+fun HinweisKarte(text: String, modifier: Modifier = Modifier, aktion: Pair<String, () -> Unit>? = null, info: Boolean = false) {
+    val farben = MaterialTheme.colorScheme
+    val (flaeche, inhalt) = if (info) farben.secondaryContainer to farben.onSecondaryContainer else farben.errorContainer to farben.onErrorContainer
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
+        colors = CardDefaults.cardColors(containerColor = flaeche, contentColor = inhalt),
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Warning, contentDescription = null)
+            Icon(if (info) Icons.Outlined.Info else Icons.Outlined.Warning, contentDescription = null)
             Column(Modifier.weight(1f)) {
                 Text(text, style = MaterialTheme.typography.bodyMedium)
-                aktion?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
+                // Knopf in der Inhaltsfarbe: primary auf errorContainer erreicht nur 4,05:1
+                aktion?.let { (label, onClick) ->
+                    TextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = inhalt)) { Text(label) }
+                }
             }
         }
     }
