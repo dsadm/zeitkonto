@@ -12,11 +12,13 @@ import java.time.ZonedDateTime
  * Stand des laufenden Tages, wie ihn Heute, Widget/Kachel und Zeitkonto zeigen.
  * Erzeugt über [Zeitkonto.heute].
  *
- * Eine offene Buchung von einem Vortag („Ausstempeln vergessen“) zählt nicht als Anwesenheit
- * heute: [status] ist dann [StempelStatus.NICHT_ANWESEND], und Stempeln ist gesperrt, bis die
- * Buchung korrigiert ist ([stempelnMoeglich]).
+ * Läuft eine Schicht vom Vortag noch (Nachtschicht), ist das ihr Tag, bis sie endet.
+ * Eine vergessene offene Buchung ([Stempeln.vergesseneBuchungen]) zählt nicht als Anwesenheit:
+ * [status] ist dann [StempelStatus.NICHT_ANWESEND]. Kommen ist nur nach ihrer Korrektur möglich
+ * ([stempelnMoeglich] = direkt, ohne Rückfrage).
  */
 data class Tagesstand(
+    /** Heute oder – solange sie läuft – der Tag einer Schicht vom Vortag. */
     val datum: LocalDate,
     val tag: TagesErgebnis,
     /** Buchungen, die zu heute zählen, nach Beginn sortiert. */
@@ -26,8 +28,10 @@ data class Tagesstand(
     val seit: Instant?,
     /** Wann das Soll (abzüglich Gutschrift) erreicht ist, wenn die laufende Arbeit weiterläuft. */
     val gehenUm: ZonedDateTime?,
-    /** Beginntage offener Buchungen von Vortagen. */
+    /** Beginntage vergessener offener Buchungen. */
     val vergesseneTage: List<LocalDate>,
+    /** Die vergessene Arbeitsbuchung, deren Ende vor dem nächsten Kommen erfragt wird. */
+    val vergesseneArbeit: Zeitbuchung? = null,
 ) {
     val vergessen: Boolean get() = vergesseneTage.isNotEmpty()
     val stempelnMoeglich: Boolean get() = !vergessen
@@ -40,30 +44,34 @@ data class Tagesstand(
 
     internal companion object {
         fun berechne(konto: Zeitkonto, alleBuchungen: List<Zeitbuchung>, jetzt: Instant, zone: ZoneId): Tagesstand {
-            val heute = jetzt.atZone(zone).toLocalDate()
-            val tag = konto.tag(heute, jetzt)
-            val vergessene = Stempeln.vergesseneBuchungen(alleBuchungen, heute)
-            val heutige = konto.buchungen(heute).sortedBy { it.beginn }
-            val status = if (vergessene.isEmpty()) Stempeln.status(heutige) else StempelStatus.NICHT_ANWESEND
+            val datum = konto.laufendeSchicht(jetzt)?.datum ?: jetzt.atZone(zone).toLocalDate()
+            val tag = konto.tag(datum, jetzt)
+            val vergessene = Stempeln.vergesseneBuchungen(alleBuchungen, jetzt, konto.grenze)
+            val vergesseneIds = vergessene.map { it.id }.toSet()
+            val buchungen = konto.buchungen(datum).sortedBy { it.beginn }
+            // Vergessene Buchungen laufen nicht mehr: weder Anwesenheit noch Prognose
+            val aktive = buchungen.filter { it.id !in vergesseneIds }
+            val status = Stempeln.status(aktive)
             val laufend = when (status) {
-                StempelStatus.IN_PAUSE -> heutige.lastOrNull { it.offen && it.typ == BuchungsTyp.PAUSE }
-                StempelStatus.ARBEITET -> heutige.lastOrNull { it.offen && it.typ == BuchungsTyp.ARBEIT }
+                StempelStatus.IN_PAUSE -> aktive.lastOrNull { it.offen && it.typ == BuchungsTyp.PAUSE }
+                StempelStatus.ARBEITET -> aktive.lastOrNull { it.offen && it.typ == BuchungsTyp.ARBEIT }
                 StempelStatus.NICHT_ANWESEND -> null
             }
             val gehen = if (status == StempelStatus.ARBEITET) {
                 val restSoll = (tag.soll.soll - tag.gutschrift).coerceAtLeast(Duration.ZERO)
-                Stempeln.voraussichtlichesGehen(jetzt, zone, heutige, restSoll, konto.einstellungen.pausenRegel)
+                Stempeln.voraussichtlichesGehen(jetzt, zone, aktive, restSoll, konto.einstellungen.pausenRegel)
             } else {
                 null
             }
             return Tagesstand(
-                datum = heute,
+                datum = datum,
                 tag = tag,
-                buchungen = heutige,
+                buchungen = buchungen,
                 status = status,
                 seit = laufend?.beginn,
                 gehenUm = gehen,
                 vergesseneTage = vergessene.map { it.datum }.distinct().sorted(),
+                vergesseneArbeit = vergessene.filter { it.typ == BuchungsTyp.ARBEIT }.minByOrNull { it.beginn },
             )
         }
     }

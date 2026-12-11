@@ -75,7 +75,6 @@
     <string name="einr_zur_uebersicht">To summary</string>
     <string name="einr_aendern">Change</string>
     <string name="einr_zusammenfassung_aendern">Please check. Tap a section to change it.</string>
-    <string name="heute_erst_korrigieren">First end the entry from %1$s</string>
     <!-- Suggested export file names (without year/month and extension) -->
     <string name="exp_datei_homeoffice">home-office</string>
     <string name="exp_datei_arbeitszeiten">working-hours</string>

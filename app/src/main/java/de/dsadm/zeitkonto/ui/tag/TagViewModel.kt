@@ -178,21 +178,24 @@ class TagViewModel @Inject constructor(
 
     private fun tagesBuchungen(k: Zeitkonto) = k.buchungen(datum).sortedBy { it.beginn }
 
-    /** Eine Arbeitsbuchung dieses Tages endet am Folgetag (Nachtschicht). */
+    /** Eine Arbeitsbuchung dieses Tages endet am Folgetag oder läuft noch (Nachtschicht). */
     private fun nachtschicht(k: Zeitkonto) = k.buchungen(datum).any { b ->
-        b.typ == BuchungsTyp.ARBEIT && b.endeZoned?.toLocalDate()?.isAfter(b.datum) == true
+        b.typ == BuchungsTyp.ARBEIT && (b.offen || b.endeZoned?.toLocalDate()?.isAfter(b.datum) == true)
     }
+
+    /** Offene Buchungen sind heute erlaubt und am Tag einer noch laufenden Schicht. */
+    private fun offenErlaubt(k: Zeitkonto?) = k?.laeuft(datum, zeit.jetzt(), zeit.zone()) ?: (datum == zeit.heute())
 
     private fun berechne(konto: Zeitkonto): TagUiState {
         val d = konto.daten
-        val t = konto.tag(datum, if (datum == zeit.heute()) zeit.jetzt() else null)
+        val t = konto.tag(datum, zeit.jetzt(), zeit.zone())
         return TagUiState(
             laden = false,
             datum = datum,
             soll = t.soll.soll,
             ist = t.ist,
             saldo = t.saldo,
-            laeuftNoch = datum == zeit.heute() && konto.heute(zeit.jetzt(), zeit.zone()).laeuftNoch,
+            laeuftNoch = konto.heute(zeit.jetzt(), zeit.zone()).let { it.datum == datum && it.laeuftNoch },
             feiertag = t.soll.feiertag?.art,
             arbeitszeit = t.arbeitszeit,
             buchungen = tagesBuchungen(konto).map { b ->
@@ -230,7 +233,7 @@ class TagViewModel @Inject constructor(
         }
         val k = konto.value
         editor.wert = BuchungEditor(
-            null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = datum == zeit.heute(),
+            null, typ, beginn, ende, zone = zeit.zone(), offenErlaubt = offenErlaubt(k),
             folgetagMoeglich = k != null && nachtschicht(k),
         )
     }
@@ -238,8 +241,8 @@ class TagViewModel @Inject constructor(
     override fun buchungBearbeiten(id: String) {
         val k = konto.value ?: return
         val b = k.daten.buchungen.firstOrNull { it.id == id } ?: return
-        // Vergessene (offene) Buchung eines vergangenen Tages: Ende vorschlagen
-        val vorschlag = if (b.offen && b.typ == BuchungsTyp.ARBEIT && datum != zeit.heute()) {
+        // Vergessene offene Arbeitsbuchung: Ende vorschlagen
+        val vorschlag = if (b.typ == BuchungsTyp.ARBEIT && k.vergesseneBuchungen(zeit.jetzt()).any { it.id == b.id }) {
             k.vorgeschlagenesEnde(b).atZone(b.zeitzone).toLocalTime()
         } else {
             null
@@ -251,7 +254,7 @@ class TagViewModel @Inject constructor(
             ende = b.endeZoned?.toLocalTime() ?: vorschlag,
             notiz = b.notiz.orEmpty(),
             zone = b.zeitzone,
-            offenErlaubt = datum == zeit.heute(),
+            offenErlaubt = offenErlaubt(k),
             beginnFolgetag = b.beginnZoned.toLocalDate().isAfter(datum),
             folgetagMoeglich = nachtschicht(k),
         )

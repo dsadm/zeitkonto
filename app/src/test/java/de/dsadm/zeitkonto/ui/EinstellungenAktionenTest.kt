@@ -63,7 +63,6 @@ class AufzeichnendeEinstellungen : EinstellungenAktionen {
     override fun setzeErinnerungAktiv(an: Boolean) { merke("erinnerung $an") }
     override fun setzeEintragErinnerungAktiv(an: Boolean) { merke("eintragErinnerung $an") }
     override fun setzeAppSperre(an: Boolean) { merke("sperre $an") }
-    override fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) { merke("uhrzeit $uhrzeit") }
     override fun neuesModell() { merke("neuesModell") }
     override fun modellFormularAendern(aenderung: (ModellFormular) -> ModellFormular) { merke("modellAendern") }
     override fun modellFormularSchliessen() { merke("modellSchliessen") }
@@ -115,7 +114,7 @@ class EinstellungenAktionenTest {
     }
 
     @Test
-    fun `Untertitel zeigen den Zustand, Erinnerungszeile oeffnet die Uhrzeit`() {
+    fun `Untertitel zeigen den Zustand`() {
         val aktionen = AufzeichnendeEinstellungen()
         compose.setContent { ZeitkontoTheme { Surface { EinstellungenScreen(state, aktionen, onErinnerungAn = {}) } } }
 
@@ -125,10 +124,6 @@ class EinstellungenAktionenTest {
         // Schalter aus → „Aus“ statt Beschreibung; Erklärung im Footer
         compose.onNodeWithText("Ausstempel-Erinnerung").assertIsDisplayed()
         compose.onNodeWithText("stempeln Widget und Kachel weiter", substring = true).assertIsDisplayed()
-        // links tippen öffnet die Uhrzeit, ohne den Schalter umzulegen
-        compose.onNodeWithTag("erinnerung").performClick()
-        compose.onNodeWithText("Uhrzeit der Erinnerung").assertIsDisplayed()
-        compose.runOnIdle { assertThat(aktionen.aufrufe).isEmpty() }
     }
 
     @Test
@@ -164,7 +159,7 @@ class EinstellungenAktionenTest {
     }
 
     @Test
-    fun `Blockierte Benachrichtigungen - Hinweis statt Uhrzeit, Tippen fuehrt zu den Einstellungen`() {
+    fun `Blockierte Benachrichtigungen - Hinweis statt Zeitpunkt, Tippen fuehrt zu den Einstellungen`() {
         val aktionen = AufzeichnendeEinstellungen()
         var erlauben = 0
         var blockiert by mutableStateOf(true)
@@ -178,7 +173,7 @@ class EinstellungenAktionenTest {
         }
         val hinweis = t(R.string.einst_benachrichtigungen_blockiert)
         compose.onAllNodesWithText(hinweis).assertCountEquals(2)
-        compose.onNodeWithText("20:00", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("nach dem Kommen", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("erinnerung").performClick()
         compose.onNodeWithTag("eintrag_erinnerung").performClick()
         compose.runOnIdle {
@@ -189,7 +184,8 @@ class EinstellungenAktionenTest {
         // Nach dem Erlauben (Rückkehr in die App) verschwindet der Hinweis
         blockiert = false
         compose.onNodeWithText(hinweis).assertDoesNotExist()
-        compose.onNodeWithText("20:00", substring = true).assertIsDisplayed()
+        // Zeitpunkt: Höchstarbeitszeit (10 h) plus 2 h
+        compose.onNodeWithText("12:00 Std. nach dem Kommen").assertIsDisplayed()
     }
 
     @Test

@@ -23,10 +23,10 @@
     <string name="einst_wert_manuell">%1$s · manuell</string>
     <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), tippe ihn an.</string>
     <string name="einst_genommen_wert">%1$s vor dem Stichtag</string>
-    <string name="einst_erinnerung_um">Täglich um %1$s</string>
+    <string name="einst_erinnerung_nach">%1$s Std. nach dem Kommen</string>
     <string name="einst_app_sperre_kurz">Fingerabdruck oder PIN</string>
     <string name="einst_sprache">Sprache</string>
-    <string name="einst_allgemein_fuss">Die Ausstempel-Erinnerung kommt nur, wenn du abends noch eingestempelt bist. Mit App-Sperre stempeln Widget und Kachel weiter.</string>
+    <string name="einst_allgemein_fuss">Die Ausstempel-Erinnerung kommt, wenn du nach Höchstarbeitszeit plus 2 Std. noch eingestempelt bist – auch über Mitternacht. Mit App-Sperre stempeln Widget und Kachel weiter.</string>
     <string name="einst_urlaub_fuss">Das Eintrittsdatum brauchst du nur, wenn du im laufenden Jahr angefangen hast.</string>
     <string name="einst_sicherung_status">%1$s · zuletzt %2$s</string>
     <string name="einst_sicherung_status_keine">%1$s · noch keine Sicherung</string>

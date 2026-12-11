@@ -19,6 +19,7 @@ import de.dsadm.zeitkonto.ui.tag.EditorFehler
 import de.dsadm.zeitkonto.ui.tag.TagViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -208,6 +209,16 @@ class MainViewModelTest : ViewModelTestBasis() {
         db.invalidationTracker.refreshVersionsAsync()
         assertThat(vm.zustand.warteAuf { it == AppZustand.LESEFEHLER }).isEqualTo(AppZustand.LESEFEHLER)
         assertThat(konto.lesefehler.value).isTrue()
+    }
+
+    @Test
+    fun `Laufende Nachtschicht fragt nicht nach dem Ausstempeln`() {
+        blockierend { buchungen.speichern(Zeitbuchung("nacht", um(25, 22), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(26, 6)
+        val vm = vm()
+        vm.zustand.warteAuf { it == AppZustand.BEREIT }
+        // Der Dialog entsteht aus dem Datenstand; kurz warten, ob er doch kommt
+        assertThat(runBlocking { withTimeoutOrNull(1_000) { vm.vergessen.first { it != null } } }).isNull()
     }
 
     @Test
@@ -664,12 +675,12 @@ class EinstellungenViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Erinnerungszeit setzen schaltet sie ein, Ausschalten behaelt die Uhrzeit`() {
+    fun `Ausstempel-Erinnerung aus- und wieder einschalten`() {
         val vm = vm()
-        vm.uiState.warteAuf { !it.laden }
-        vm.setzeErinnerungUhrzeit(LocalTime.of(21, 15))
-        assertThat(vm.uiState.warteAuf { it.app.erinnerungUhrzeit == LocalTime.of(21, 15) }.app.erinnerungAktiv).isTrue()
+        assertThat(vm.uiState.warteAuf { !it.laden }.app.erinnerungAktiv).isTrue()
         vm.setzeErinnerungAktiv(false)
-        assertThat(vm.uiState.warteAuf { !it.app.erinnerungAktiv }.app.erinnerungUhrzeit).isEqualTo(LocalTime.of(21, 15))
+        vm.uiState.warteAuf { !it.app.erinnerungAktiv }
+        vm.setzeErinnerungAktiv(true)
+        vm.uiState.warteAuf { it.app.erinnerungAktiv }
     }
 }

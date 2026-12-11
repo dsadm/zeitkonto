@@ -76,6 +76,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.zeitkonto.BuildConfig
 import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.domain.model.Bundesland
 import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
@@ -98,7 +99,6 @@ import de.dsadm.zeitkonto.ui.common.Flaeche
 import de.dsadm.zeitkonto.ui.common.Formatierung
 import de.dsadm.zeitkonto.ui.common.ModellEingabe
 import de.dsadm.zeitkonto.ui.common.TextDialog
-import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.sperre.LocalAuthentifizierer
@@ -126,7 +126,7 @@ import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 /** Welcher Bearbeitungsdialog offen ist (reiner UI-Zustand). */
 internal enum class Dialog {
     BUNDESLAND, SONDERTAG, PAUSENSTUFEN, MAX_ARBEITSZEIT, STICHTAG, STARTSALDO, OBERGRENZE,
-    URLAUBSANSPRUCH, EINTRITT, VERFALL, VORLAUF, ERINNERUNG_UHRZEIT,
+    URLAUBSANSPRUCH, EINTRITT, VERFALL, VORLAUF,
 }
 
 @Composable
@@ -235,18 +235,22 @@ fun EinstellungenScreen(
             val blockiertText = stringResource(R.string.einst_benachrichtigungen_blockiert)
             val fehlerFarbe = MaterialTheme.colorScheme.error
             // Eingeschaltet, aber Benachrichtigungen blockiert: Hinweis statt Zustand, Tippen führt zu den Android-Einstellungen
-            val erinnerungBlockiert = state.app.erinnerungAktiv && benachrichtigungenBlockiert
-            SchalterZeile(
-                R.string.einst_erinnerung,
-                when {
-                    erinnerungBlockiert -> blockiertText
-                    state.app.erinnerungAktiv -> stringResource(R.string.einst_erinnerung_um, Formatierung.uhrzeit(state.app.erinnerungUhrzeit))
-                    else -> aus
-                },
-                state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive, Modifier.testTag("erinnerung"),
-                zustandFarbe = if (erinnerungBlockiert) fehlerFarbe else Color.Unspecified,
-                onAendern = { an -> if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false) },
-            ) { if (erinnerungBlockiert) onBenachrichtigungenErlauben() else dialog = Dialog.ERINNERUNG_UHRZEIT }
+            if (state.app.erinnerungAktiv && benachrichtigungenBlockiert) {
+                SchalterZeile(
+                    R.string.einst_erinnerung, blockiertText, true, Icons.Outlined.NotificationsActive, Modifier.testTag("erinnerung"),
+                    zustandFarbe = fehlerFarbe,
+                    onAendern = { an -> if (!an) aktionen.setzeErinnerungAktiv(false) },
+                    onClick = onBenachrichtigungenErlauben,
+                )
+            } else {
+                // Zeitpunkt: so lange, wie eine Arbeitsbuchung offen sein darf (Höchstarbeitszeit plus Puffer)
+                val nach = state.einstellungen?.let { Formatierung.dauer(Stempeln.grenze(it)) }
+                Schalter(
+                    R.string.einst_erinnerung,
+                    if (state.app.erinnerungAktiv && nach != null) stringResource(R.string.einst_erinnerung_nach, nach) else aus,
+                    state.app.erinnerungAktiv, Icons.Outlined.NotificationsActive,
+                ) { an -> if (an) onErinnerungAn() else aktionen.setzeErinnerungAktiv(false) }
+            }
             Trenner()
             if (state.app.eintragErinnerungAktiv && benachrichtigungenBlockiert) {
                 SchalterZeile(
@@ -597,10 +601,6 @@ private fun EinstellungenDialog(
             stringResource(R.string.einst_vorlauf), e.verfallHinweisVorlaufTage.toString(),
             fehlertext = stringResource(R.string.fehler_zahl), tastatur = KeyboardType.Number,
             onSpeichern = aktionen::setzeVorlauf, onSchliessen = schliessen,
-        )
-        Dialog.ERINNERUNG_UHRZEIT -> UhrzeitDialog(
-            stringResource(R.string.einst_erinnerung_uhrzeit), state.app.erinnerungUhrzeit,
-            { aktionen.setzeErinnerungUhrzeit(it); schliessen() }, schliessen,
         )
     }
 }

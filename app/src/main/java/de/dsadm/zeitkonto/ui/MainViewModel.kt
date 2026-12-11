@@ -9,6 +9,7 @@ import de.dsadm.zeitkonto.data.repository.KontoRepository
 import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,7 +37,30 @@ data class VergessenDialog(
     val vorschlag: LocalTime,
     val zone: ZoneId,
     val fehler: Boolean = false,
-)
+) {
+    /**
+     * Das Ende zu [uhrzeit] (liegt sie vor dem Beginn: am Folgetag); `null`, wenn es in der Zukunft
+     * oder in der Minute des Beginns läge.
+     */
+    fun ende(uhrzeit: LocalTime, jetzt: Instant): Instant? {
+        // Gestempelt wird sekundengenau, die Auswahl liefert volle Minuten → auf Minuten vergleichen
+        val beginnMinute = beginn.truncatedTo(ChronoUnit.MINUTES)
+        val tag = if (uhrzeit.isAfter(beginnMinute)) datum else datum.plusDays(1)
+        val ende = tag.atTime(uhrzeit).atZone(zone).toInstant()
+        return ende.takeUnless { it.isAfter(jetzt) || uhrzeit.truncatedTo(ChronoUnit.MINUTES) == beginnMinute }
+    }
+
+    companion object {
+        /** Abfrage zur vergessenen Arbeitsbuchung [offen], mit dem Vorschlag aus dem [konto]. */
+        fun zu(offen: Zeitbuchung, konto: Zeitkonto, jetzt: Instant) = VergessenDialog(
+            buchungId = offen.id,
+            datum = offen.datum,
+            beginn = offen.beginnZoned.toLocalTime(),
+            vorschlag = minOf(konto.vorgeschlagenesEnde(offen), jetzt).atZone(offen.zeitzone).toLocalTime(),
+            zone = offen.zeitzone,
+        )
+    }
+}
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -70,18 +94,12 @@ class MainViewModel @Inject constructor(
 
     private fun kandidat(konto: Zeitkonto, angefordert: Boolean, weg: List<String>): VergessenDialog? {
         val jetzt = zeit.jetzt()
-        val heute = zeit.heute()
+        // Eine laufende Schicht (auch über Mitternacht) ist nicht vergessen – außer über die Benachrichtigung geöffnet
+        val vergessen = konto.vergesseneBuchungen(jetzt).map { it.id }.toSet()
         val offen = konto.daten.buchungen
-            .filter { it.offen && it.typ == BuchungsTyp.ARBEIT && it.id !in weg && (angefordert || it.datum.isBefore(heute)) }
+            .filter { it.offen && it.typ == BuchungsTyp.ARBEIT && it.id !in weg && (angefordert || it.id in vergessen) }
             .minByOrNull { it.beginn } ?: return null
-        val vorschlag = minOf(konto.vorgeschlagenesEnde(offen), jetzt)
-        return VergessenDialog(
-            buchungId = offen.id,
-            datum = offen.datum,
-            beginn = offen.beginnZoned.toLocalTime(),
-            vorschlag = vorschlag.atZone(offen.zeitzone).toLocalTime(),
-            zone = offen.zeitzone,
-        )
+        return VergessenDialog.zu(offen, konto, jetzt)
     }
 
     fun korrekturAnfordern() {
@@ -100,11 +118,8 @@ class MainViewModel @Inject constructor(
      */
     fun vergessenBeenden(uhrzeit: LocalTime) {
         val d = vergessen.value ?: return
-        // Gestempelt wird sekundengenau, die Auswahl liefert volle Minuten → auf Minuten vergleichen
-        val beginnMinute = d.beginn.truncatedTo(ChronoUnit.MINUTES)
-        val tag = if (uhrzeit.isAfter(beginnMinute)) d.datum else d.datum.plusDays(1)
-        val ende: Instant = tag.atTime(uhrzeit).atZone(d.zone).toInstant()
-        if (ende.isAfter(zeit.jetzt()) || uhrzeit.truncatedTo(ChronoUnit.MINUTES) == beginnMinute) {
+        val ende = d.ende(uhrzeit, zeit.jetzt())
+        if (ende == null) {
             fehler.value = true
             return
         }

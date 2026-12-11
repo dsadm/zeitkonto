@@ -1,11 +1,11 @@
 package de.dsadm.zeitkonto.domain.rechner
 
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
+import de.dsadm.zeitkonto.domain.model.Einstellungen
 import de.dsadm.zeitkonto.domain.model.PausenRegel
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -21,9 +21,34 @@ object Stempeln {
         }
     }
 
-    /** Offene Buchungen, die vor [heute] begonnen haben („Ausstempeln vergessen?“). */
-    fun vergesseneBuchungen(buchungen: List<Zeitbuchung>, heute: LocalDate): List<Zeitbuchung> =
-        buchungen.filter { it.offen && it.datum.isBefore(heute) }
+    /** Puffer über der Höchstarbeitszeit, bis eine offene Arbeitsbuchung als vergessen gilt. */
+    val PUFFER: Duration = Duration.ofHours(2)
+
+    /**
+     * So lange darf eine Arbeitsbuchung offen sein, auch über Mitternacht (Nachtschicht): die
+     * Höchstarbeitszeit plus [PUFFER]. Danach gilt sie als „Ausstempeln vergessen“.
+     */
+    fun grenze(einstellungen: Einstellungen): Duration = einstellungen.maxTagesarbeitszeit.plus(PUFFER)
+
+    private fun Zeitbuchung.ueberGrenze(jetzt: Instant, grenze: Duration) = !jetzt.isBefore(beginn.plus(grenze))
+
+    /** Die laufende Arbeitsbuchung: offen und noch innerhalb der [grenze]; auch vom Vortag (Nachtschicht). */
+    fun laufendeSchicht(buchungen: List<Zeitbuchung>, jetzt: Instant, grenze: Duration): Zeitbuchung? =
+        buchungen.filter { it.offen && it.typ == BuchungsTyp.ARBEIT && !it.ueberGrenze(jetzt, grenze) }.maxByOrNull { it.beginn }
+
+    /**
+     * Offene Buchungen, die als „Ausstempeln vergessen?“ gelten: Arbeitsbuchungen, deren Beginn
+     * mindestens [grenze] zurückliegt, und offene Pausen ohne laufende Arbeit.
+     */
+    fun vergesseneBuchungen(buchungen: List<Zeitbuchung>, jetzt: Instant, grenze: Duration): List<Zeitbuchung> {
+        val laeuft = laufendeSchicht(buchungen, jetzt, grenze) != null
+        return buchungen.filter { b ->
+            b.offen && when (b.typ) {
+                BuchungsTyp.ARBEIT -> b.ueberGrenze(jetzt, grenze)
+                BuchungsTyp.PAUSE -> !laeuft
+            }
+        }
+    }
 
     /**
      * Voraussichtliche Gehen-Zeit, zu der die Nettoarbeitszeit der [buchungen] eines Tages das

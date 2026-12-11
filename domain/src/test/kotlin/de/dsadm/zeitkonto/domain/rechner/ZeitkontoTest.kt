@@ -354,9 +354,16 @@ class StempelnTest {
     }
 
     @Test
-    fun `Ausstempeln vergessen - offene Buchung vom Vortag`() {
+    fun `Ausstempeln vergessen - offene Buchung ueber der Grenze`() {
         val alt = buchung(d("2026-11-24"), "08:00", null)
         val heute = buchung(tag, "08:00", null)
-        assertEquals(listOf(alt), Stempeln.vergesseneBuchungen(listOf(alt, heute), tag))
+        assertEquals(listOf(alt), Stempeln.vergesseneBuchungen(listOf(alt, heute), um("12:00"), h(12)))
+        // Die heutige gilt erst ab 20:00 als vergessen
+        assertEquals(listOf(alt, heute), Stempeln.vergesseneBuchungen(listOf(alt, heute), um("20:00"), h(12)))
+    }
+
+    @Test
+    fun `Grenze ist Hoechstarbeitszeit plus zwei Stunden`() {
+        assertEquals(h(12), Stempeln.grenze(TestDaten.einstellungen()))
     }
 }

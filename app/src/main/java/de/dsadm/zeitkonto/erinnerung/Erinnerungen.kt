@@ -26,41 +26,50 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.KontoRepository
-import de.dsadm.zeitkonto.data.repository.ZeitbuchungRepository
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
 import de.dsadm.zeitkonto.domain.rechner.EintragErinnerung
 import de.dsadm.zeitkonto.domain.rechner.Erinnerung
 import de.dsadm.zeitkonto.domain.rechner.KontoDaten
+import de.dsadm.zeitkonto.domain.rechner.Stempeln
 import de.dsadm.zeitkonto.ui.MainActivity
 import kotlinx.coroutines.flow.first
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Plant die tägliche Erinnerung „Ausstempeln vergessen?“ über WorkManager (übersteht Neustarts). */
+/**
+ * Plant die Erinnerung „Ausstempeln vergessen?“ über WorkManager (übersteht Neustarts): wenn die
+ * offene Arbeitsbuchung als vergessen gilt (Höchstarbeitszeit plus Puffer nach dem Kommen) und
+ * danach alle 24 h, solange sie offen bleibt. So passt der Zeitpunkt auch zu Spät- und Nachtschicht.
+ */
 @Singleton
 class ErinnerungPlaner @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val zeit: Zeitgeber,
 ) {
+    /** Ab wann erinnert wird; `null` = gar nicht (abgeschaltet, nicht eingerichtet, nichts offen). */
+    fun faellig(daten: KontoDaten?, aktiv: Boolean): Instant? =
+        if (!aktiv || daten == null) null else Erinnerung.faellig(daten.buchungen, Stempeln.grenze(daten.einstellungen))
+
     /**
-     * Plant die nächste Erinnerung. Ein heute fälliger oder gerade laufender Auftrag bleibt stehen
-     * (er plant nach seinem Lauf selbst neu) – sonst würde ein App-Start kurz nach der Uhrzeit die
-     * heutige Erinnerung auf morgen verschieben. [nachLauf] setzt der Auftrag selbst.
+     * Plant die nächste Erinnerung ab [faellig]. Ein heute fälliger oder gerade laufender Auftrag
+     * bleibt stehen (er plant nach seinem Lauf selbst neu) – sonst würde ein App-Start kurz nach
+     * dem Termin die Erinnerung um einen Tag verschieben. [nachLauf] setzt der Auftrag selbst.
      */
-    fun planen(uhrzeit: LocalTime, aktiv: Boolean, nachLauf: Boolean = false) {
+    fun planen(faellig: Instant?, nachLauf: Boolean = false) {
         val workManager = WorkManager.getInstance(context)
-        if (!aktiv) {
+        if (faellig == null) {
             workManager.cancelUniqueWork(ARBEIT_NAME)
             return
         }
         val jetzt = zeit.jetzt().atZone(zeit.zone())
         if (!nachLauf && workManager.faelligOderLaufend(ARBEIT_NAME, jetzt)) return
-        val ziel = Erinnerung.naechsterZeitpunkt(jetzt, uhrzeit)
+        val ziel = Erinnerung.naechsterZeitpunkt(faellig, jetzt.toInstant()).atZone(jetzt.zone)
         val verzoegerung = Duration.between(jetzt, ziel)
         val anfrage = OneTimeWorkRequestBuilder<ErinnerungWorker>()
             .setInitialDelay(verzoegerung.toMillis(), TimeUnit.MILLISECONDS)
@@ -75,22 +84,24 @@ class ErinnerungPlaner @Inject constructor(
     }
 }
 
-/** Zeigt die Benachrichtigung, wenn noch eine Arbeitsbuchung offen ist, und plant den nächsten Tag. */
+/** Zeigt die Benachrichtigung, wenn eine Arbeitsbuchung als vergessen gilt, und plant den nächsten Termin. */
 @HiltWorker
 class ErinnerungWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val buchungen: ZeitbuchungRepository,
+    private val konto: KontoRepository,
     private val prefs: AppPreferences,
     private val planer: ErinnerungPlaner,
     private val benachrichtigungen: Benachrichtigungen,
+    private val zeit: Zeitgeber,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val einstellungen = prefs.einstellungen.first()
-        if (einstellungen.erinnerungAktiv && Erinnerung.erinnernNoetig(buchungen.offene.first())) {
+        val aktiv = prefs.einstellungen.first().erinnerungAktiv
+        val daten = konto.aktuell()
+        if (aktiv && daten != null && Erinnerung.erinnernNoetig(daten.buchungen, zeit.jetzt(), Stempeln.grenze(daten.einstellungen))) {
             benachrichtigungen.ausstempelnVergessen()
         }
-        planer.planen(einstellungen.erinnerungUhrzeit, einstellungen.erinnerungAktiv, nachLauf = true)
+        planer.planen(planer.faellig(daten, aktiv), nachLauf = true)
         return Result.success()
     }
 }
@@ -267,9 +278,9 @@ class Benachrichtigungen @Inject constructor(
     }
 
     /** Nimmt Erinnerungen zurück, deren Anlass sich erledigt hat (ausgestempelt, Zeit erfasst). */
-    fun aufraeumen(daten: KontoDaten, heute: LocalDate) {
+    fun aufraeumen(daten: KontoDaten, jetzt: Instant, zone: ZoneId) {
         val manager = NotificationManagerCompat.from(context)
-        ueberholt(daten, heute).forEach { manager.cancel(it) }
+        ueberholt(daten, jetzt, zone).forEach { manager.cancel(it) }
     }
 
     companion object {
@@ -278,8 +289,9 @@ class Benachrichtigungen @Inject constructor(
         const val ID_EINTRAG_FEHLT = 2
 
         /** Ids der Erinnerungen, die beim Datenstand [daten] nicht mehr zutreffen. */
-        fun ueberholt(daten: KontoDaten, heute: LocalDate): List<Int> = buildList {
-            if (!Erinnerung.erinnernNoetig(daten.buchungen.filter { it.offen })) add(ID_VERGESSEN)
+        fun ueberholt(daten: KontoDaten, jetzt: Instant, zone: ZoneId): List<Int> = buildList {
+            val heute = jetzt.atZone(zone).toLocalDate()
+            if (!Erinnerung.erinnernNoetig(daten.buchungen, jetzt, Stempeln.grenze(daten.einstellungen))) add(ID_VERGESSEN)
             if (daten.buchungen.any { it.datum == heute } || daten.abwesenheiten.any { it.datum == heute }) add(ID_EINTRAG_FEHLT)
         }
     }

@@ -121,6 +121,7 @@ data class EinstellungenDto(
 /** Übertragbare App-Einstellungen; gerätespezifische Werte (Sicherungsziel, Zugangsdaten) fehlen bewusst. */
 @Serializable
 data class AppEinstellungenDto(
+    /** Nicht mehr verwendet (die Erinnerung richtet sich nach dem Kommen); bleibt für ältere Versionen lesbar. */
     val erinnerungMinuteDesTages: Int = 20 * 60,
     val erinnerungAktiv: Boolean = true,
     val eintragErinnerungAktiv: Boolean = true,

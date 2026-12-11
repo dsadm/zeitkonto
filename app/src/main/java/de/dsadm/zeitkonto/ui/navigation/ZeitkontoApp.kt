@@ -299,8 +299,9 @@ private object Uebergaenge {
         else slideOutHorizontally(tween(DETAIL_MS, easing = kurven)) { if (vonRechts) -it else it }
 }
 
+/** „Ausstempeln vergessen?“ mit Vorschlag für das Ende; [abbrechen] ersetzt „Später“ (z. B. vor dem Kommen). */
 @Composable
-private fun VergessenAbfrage(d: VergessenDialog, onBeenden: (LocalTime) -> Unit, onSpaeter: () -> Unit) {
+fun VergessenAbfrage(d: VergessenDialog, onBeenden: (LocalTime) -> Unit, onSpaeter: () -> Unit, abbrechen: String? = null) {
     var uhrzeitWahl by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onSpaeter,
@@ -320,7 +321,7 @@ private fun VergessenAbfrage(d: VergessenDialog, onBeenden: (LocalTime) -> Unit,
                 Text(stringResource(R.string.vergessen_uebernehmen, Formatierung.uhrzeit(d.vorschlag)))
             }
         },
-        dismissButton = { TextButton(onClick = onSpaeter) { Text(stringResource(R.string.vergessen_spaeter)) } },
+        dismissButton = { TextButton(onClick = onSpaeter) { Text(abbrechen ?: stringResource(R.string.vergessen_spaeter)) } },
     )
     if (uhrzeitWahl) {
         UhrzeitDialog(stringResource(R.string.tag_ende_titel), d.vorschlag, { t ->

@@ -194,8 +194,9 @@ class ScreenTests {
     }
 
     @Test
-    fun `Heute mit vergessener Buchung zeigt Korrigieren statt Stempeln`() {
+    fun `Heute mit vergessener Buchung zeigt Hinweis und Kommen`() {
         var korrigiert: LocalDate? = null
+        var gekommen = false
         compose.setContent {
             ZeitkontoTheme {
                 HeuteScreen(
@@ -205,13 +206,15 @@ class ScreenTests {
                         soll = Duration.ofHours(8),
                         vergesseneTage = listOf(LocalDate.of(2026, 11, 27)),
                     ),
-                    onKommen = {}, onPause = {}, onGehen = {}, onHomeoffice = {},
+                    onKommen = { gekommen = true }, onPause = {}, onGehen = {}, onHomeoffice = {},
                     onKorrigieren = { korrigiert = it },
                 )
             }
         }
-        compose.onNodeWithTag("kommen").assertDoesNotExist()
-        compose.onNodeWithTag("erst_korrigieren").performClick()
+        // Kommen bleibt möglich (das ViewModel fragt vorher nach dem Ende), der Hinweis führt zum Tag
+        compose.onNodeWithTag("kommen").performClick()
+        compose.onNodeWithText("Korrigieren", substring = true, ignoreCase = true).performClick()
+        assertTrue(gekommen)
         assertTrue(korrigiert == LocalDate.of(2026, 11, 27))
     }
 

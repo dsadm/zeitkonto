@@ -116,7 +116,10 @@ class Zeitkonto(val daten: KontoDaten) {
     val sollRechner = SollRechner(daten.einstellungen, daten.modelle)
     private val tagesRechner = TagesRechner(daten.einstellungen, sollRechner)
 
-    private val buchungenJeTag = Tageszuordnung.jeTag(daten.buchungen)
+    /** Wie lange eine Arbeitsbuchung offen sein darf, bevor sie als vergessen gilt ([Stempeln.grenze]). */
+    val grenze: Duration = Stempeln.grenze(daten.einstellungen)
+
+    private val buchungenJeTag = Tageszuordnung.jeTag(daten.buchungen, grenze)
     private val abwesenheitenJeTag = daten.abwesenheiten.groupBy { it.datum }
     private val homeofficeTage = daten.tagesinfos.filter { it.homeoffice }.map { it.datum }.toSet()
 
@@ -138,21 +141,39 @@ class Zeitkonto(val daten: KontoDaten) {
         jetzt = jetzt,
     )
 
+    /** Die zu [jetzt] laufende Arbeitsbuchung, auch vom Vortag (Nachtschicht); siehe [Stempeln.laufendeSchicht]. */
+    fun laufendeSchicht(jetzt: Instant): Zeitbuchung? = Stempeln.laufendeSchicht(daten.buchungen, jetzt, grenze)
+
+    /** Offene Buchungen, die zu [jetzt] als „Ausstempeln vergessen?“ gelten. */
+    fun vergesseneBuchungen(jetzt: Instant): List<Zeitbuchung> = Stempeln.vergesseneBuchungen(daten.buchungen, jetzt, grenze)
+
+    /**
+     * Wird [datum] live gerechnet? Heute und der Tag einer laufenden Schicht: Ihre offene Buchung
+     * zählt bis [jetzt]. Alle anderen Tage sind abgeschlossen.
+     */
+    fun laeuft(datum: LocalDate, jetzt: Instant, zone: ZoneId): Boolean =
+        datum == jetzt.atZone(zone).toLocalDate() || datum == laufendeSchicht(jetzt)?.datum
+
+    /** Bewertet [datum] – live bis [jetzt], wenn der Tag noch läuft ([laeuft]). */
+    fun tag(datum: LocalDate, jetzt: Instant, zone: ZoneId): TagesErgebnis =
+        tag(datum, if (laeuft(datum, jetzt, zone)) jetzt else null)
+
     /** Buchungen, die zu [datum] zählen (siehe [Tageszuordnung]). */
     fun buchungen(datum: LocalDate): List<Zeitbuchung> = buchungenJeTag[datum].orEmpty()
 
     /**
      * Die gewerteten Tage zwischen [von] und [bis]: ab Stichtag (außer [abStichtag] ist `false`)
-     * und höchstens bis heute; heute live bis [jetzt].
+     * und höchstens bis heute; heute und der Tag einer laufenden Schicht live bis [jetzt].
      */
     fun zeitraum(von: LocalDate, bis: LocalDate, jetzt: Instant, zone: ZoneId, abStichtag: Boolean = true): Zeitraum {
         val heute = jetzt.atZone(zone).toLocalDate()
         val start = if (abStichtag) maxOf(von, einstellungen.stichtag) else von
         val ende = minOf(bis, heute)
         if (ende.isBefore(start)) return Zeitraum(emptyList())
+        val schichttag = laufendeSchicht(jetzt)?.datum
         return Zeitraum(
             generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }
-                .map { tag(it, if (it == heute) jetzt else null) }
+                .map { tag(it, if (it == heute || it == schichttag) jetzt else null) }
                 .toList(),
         )
     }
@@ -188,11 +209,19 @@ class Zeitkonto(val daten: KontoDaten) {
         return stand(saldo, bis)
     }
 
-    /** Saldo bis gestern plus heute live bis [jetzt]. */
+    /**
+     * Saldo bis gestern plus heute live bis [jetzt]. Läuft eine Schicht vom Vortag noch, zählt ihr
+     * Tag ebenfalls live – sonst fiele der Saldo um Mitternacht.
+     */
     fun saldoJetzt(jetzt: Instant, zone: ZoneId): SaldoStand {
         val heute = jetzt.atZone(zone).toLocalDate()
-        var saldo = saldo(heute.minusDays(1)).saldo
-        if (!heute.isBefore(einstellungen.stichtag)) saldo += tag(heute, jetzt).saldo
+        val ab = minOf(heute, laufendeSchicht(jetzt)?.datum ?: heute)
+        var saldo = saldo(ab.minusDays(1)).saldo
+        var d = maxOf(ab, einstellungen.stichtag)
+        while (!d.isAfter(heute)) {
+            saldo += tag(d, jetzt).saldo
+            d = d.plusDays(1)
+        }
         return stand(saldo, heute)
     }
 

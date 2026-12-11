@@ -47,6 +47,15 @@ class ZeitbuchungRepository @Inject constructor(
         neu(BuchungsTyp.ARBEIT)
     }
 
+    /**
+     * Beendet die vergessene Arbeitsbuchung [vergessen] zum Zeitpunkt [ende] (wie [beenden]) und
+     * stempelt Kommen – in einer Transaktion, damit nie nur eins von beiden geschieht.
+     */
+    suspend fun nachKorrekturKommen(vergessen: String, ende: Instant): StempelErgebnis = db.withTransaction {
+        beenden(vergessen, ende)
+        kommen()
+    }
+
     suspend fun pauseStarten(): StempelErgebnis = db.withTransaction {
         val offen = dao.offene()
         when {

@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
-import java.time.LocalTime
 
 @RunWith(RobolectricTestRunner::class)
 class ErinnerungWorkerTest : ViewModelTestBasis() {
@@ -48,7 +47,7 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
 
     private val fabrik = object : WorkerFactory() {
         override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
-            ErinnerungWorker(appContext, workerParameters, buchungen, prefs, planer, benachrichtigungen)
+            ErinnerungWorker(appContext, workerParameters, konto, prefs, planer, benachrichtigungen, zeit)
     }
 
     private fun worker(): ErinnerungWorker = TestListenableWorkerBuilder<ErinnerungWorker>(context)
@@ -61,6 +60,8 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
     private fun geplant(): List<WorkInfo> =
         WorkManager.getInstance(context).getWorkInfosForUniqueWork(ErinnerungPlaner.ARBEIT_NAME).get()
 
+    // Grenze in den Tests: 10 h Höchstarbeitszeit + 2 h → Kommen um 8:00 ist um 20:00 vergessen
+
     @Test
     fun `Benachrichtigung bei offener Arbeitsbuchung und naechster Termin geplant`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
@@ -71,7 +72,7 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
         val n = benachrichtigungen().single()
         assertThat(n.extras.getString("android.title")).isEqualTo("Ausstempeln vergessen?")
         assertThat(n.contentIntent).isNotNull()
-        // nächster Termin: morgen 20:00 (24 h)
+        // nächster Termin: 24 h später, solange die Buchung offen bleibt
         val info = geplant().single()
         assertThat(info.state).isEqualTo(WorkInfo.State.ENQUEUED)
         assertThat(info.initialDelayMillis).isEqualTo(Duration.ofHours(24).toMillis())
@@ -85,12 +86,12 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
         assertThat(benachrichtigungen()).hasSize(1)
 
         // Noch offen: bleibt stehen
-        benachrichtigungen.aufraeumen(runBlocking { konto.kontoDaten.first { it != null }!! }, zeit.heute())
+        benachrichtigungen.aufraeumen(runBlocking { konto.kontoDaten.first { it != null }!! }, zeit.jetzt(), zeit.zone())
         assertThat(benachrichtigungen()).hasSize(1)
 
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 20, 5), BERLIN, BuchungsTyp.ARBEIT)) }
         val daten = runBlocking { konto.kontoDaten.first { d -> d?.buchungen?.none { it.offen } == true }!! }
-        benachrichtigungen.aufraeumen(daten, zeit.heute())
+        benachrichtigungen.aufraeumen(daten, zeit.jetzt(), zeit.zone())
         assertThat(benachrichtigungen()).isEmpty()
     }
 
@@ -100,17 +101,28 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
         assertThat(benachrichtigungen()).hasSize(1)
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 12), BERLIN, BuchungsTyp.ARBEIT)) }
         val daten = runBlocking { konto.kontoDaten.first { d -> d?.buchungen?.isNotEmpty() == true }!! }
-        assertThat(Benachrichtigungen.ueberholt(daten, zeit.heute())).contains(Benachrichtigungen.ID_EINTRAG_FEHLT)
-        benachrichtigungen.aufraeumen(daten, zeit.heute())
+        assertThat(Benachrichtigungen.ueberholt(daten, zeit.jetzt(), zeit.zone())).contains(Benachrichtigungen.ID_EINTRAG_FEHLT)
+        benachrichtigungen.aufraeumen(daten, zeit.jetzt(), zeit.zone())
         assertThat(benachrichtigungen()).isEmpty()
     }
 
     @Test
     fun `Keine Benachrichtigung ohne offene Buchung`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 16), BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 20)
         runBlocking { worker().doWork() }
         assertThat(benachrichtigungen()).isEmpty()
-        assertThat(geplant()).hasSize(1)
+        assertThat(geplant().none { it.state == WorkInfo.State.ENQUEUED }).isTrue()
+    }
+
+    @Test
+    fun `Keine Benachrichtigung, solange die Nachtschicht laeuft`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 22), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(26, 6)
+        runBlocking { worker().doWork() }
+        assertThat(benachrichtigungen()).isEmpty()
+        // Termin: 12 h nach dem Kommen, also 10:00
+        assertThat(geplant().single { it.state == WorkInfo.State.ENQUEUED }.initialDelayMillis).isEqualTo(Duration.ofHours(4).toMillis())
     }
 
     @Test
@@ -122,36 +134,45 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Faellig ist die Grenze nach dem Kommen, ohne offene Buchung oder abgeschaltet nie`() {
+        blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 22), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        val daten = runBlocking { konto.kontoDaten.first { d -> d?.buchungen?.isNotEmpty() == true } }
+        assertThat(planer.faellig(daten, aktiv = true)).isEqualTo(um(26, 10))
+        assertThat(planer.faellig(daten, aktiv = false)).isNull()
+        assertThat(planer.faellig(null, aktiv = true)).isNull()
+    }
+
+    @Test
     fun `Planer berechnet Verzoegerung und kann abschalten`() {
         zeit.aktuell = um(25, 8)
-        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        planer.planen(um(25, 20))
         assertThat(geplant().single().initialDelayMillis).isEqualTo(Duration.ofHours(12).toMillis())
-        planer.planen(LocalTime.of(7, 30), aktiv = true) // heute schon vorbei -> morgen
+        planer.planen(um(25, 7, 30)) // schon vorbei -> 24 h später
         assertThat(geplant().filter { it.state == WorkInfo.State.ENQUEUED }.single().initialDelayMillis)
             .isEqualTo(Duration.ofMinutes(23 * 60 + 30).toMillis())
-        planer.planen(LocalTime.of(20, 0), aktiv = false)
+        planer.planen(null)
         assertThat(geplant().none { it.state == WorkInfo.State.ENQUEUED }).isTrue()
     }
 
     @Test
     fun `App-Start nach der faelligen Uhrzeit ersetzt den Auftrag nicht`() {
         zeit.aktuell = um(25, 17)
-        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        planer.planen(um(25, 20))
         val auftrag = geplant().single().id
 
         // Der fällige Auftrag startet die App (oder Doze verzögert ihn) – der Start plant erneut
         zeit.aktuell = um(25, 20, 1)
-        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        planer.planen(um(25, 20))
 
         assertThat(geplant().filter { it.state == WorkInfo.State.ENQUEUED }.map { it.id }).containsExactly(auftrag)
     }
 
     @Test
-    fun `Geaenderte Uhrzeit vor der Faelligkeit ersetzt den Auftrag`() {
+    fun `Neuer Termin vor der Faelligkeit ersetzt den Auftrag`() {
         zeit.aktuell = um(25, 17)
-        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        planer.planen(um(25, 20))
         zeit.aktuell = um(25, 18)
-        planer.planen(LocalTime.of(21, 0), aktiv = true)
+        planer.planen(um(25, 21))
 
         assertThat(geplant().filter { it.state == WorkInfo.State.ENQUEUED }.single().initialDelayMillis)
             .isEqualTo(Duration.ofHours(3).toMillis())
@@ -161,7 +182,7 @@ class ErinnerungWorkerTest : ViewModelTestBasis() {
     fun `Laufender Auftrag zeigt die Erinnerung und plant den naechsten Tag`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
         zeit.aktuell = um(25, 17)
-        planer.planen(LocalTime.of(20, 0), aktiv = true)
+        planer.planen(um(25, 20))
         val auftrag = geplant().single().id
 
         zeit.aktuell = um(25, 20)

@@ -37,7 +37,6 @@ import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.MonthDay
 import javax.inject.Inject
 
@@ -207,10 +206,6 @@ class EinstellungenViewModel @Inject constructor(
 
     override fun setzeAppSperre(an: Boolean) {
         viewModelScope.launch { prefs.setzeAppSperre(an) }
-    }
-
-    override fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
-        viewModelScope.launch { prefs.setzeErinnerungUhrzeit(uhrzeit) }
     }
 
     // Arbeitszeitmodelle

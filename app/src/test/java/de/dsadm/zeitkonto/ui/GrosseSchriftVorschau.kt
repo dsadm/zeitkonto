@@ -56,7 +56,8 @@ internal object Beispiele {
         ),
     )
 
-    val heuteVergessen = heute.copy(vergesseneTage = listOf(LocalDate.of(2026, 12, 3)))
+    // Vergessene Buchung zählt nicht als Anwesenheit: Kommen fragt erst nach deren Ende
+    val heuteVergessen = heute.copy(vergesseneTage = listOf(LocalDate.of(2026, 12, 3)), status = StempelStatus.NICHT_ANWESEND, seit = null)
 
     val kalender: KalenderUiState = run {
         val monat = YearMonth.of(2026, 11)

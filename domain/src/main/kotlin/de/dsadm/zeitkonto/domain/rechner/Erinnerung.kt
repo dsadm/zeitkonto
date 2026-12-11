@@ -5,22 +5,28 @@ import de.dsadm.zeitkonto.domain.model.PausenRegel
 import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalTime
-import java.time.ZonedDateTime
 
 object Erinnerung {
     /**
-     * Nächster Zeitpunkt der täglichen Erinnerung „Ausstempeln vergessen?“ – heute, falls die
-     * Uhrzeit noch nicht erreicht ist, sonst morgen. Fällt die Uhrzeit in eine Lücke der
-     * Zeitumstellung, wird sie nach java.time-Regeln nach hinten verschoben.
+     * Ab wann an die offene Arbeitsbuchung erinnert wird: wenn sie als vergessen gilt, also
+     * [grenze] nach ihrem Beginn (siehe [Stempeln.grenze]). `null`, wenn keine offen ist.
      */
-    fun naechsterZeitpunkt(jetzt: ZonedDateTime, uhrzeit: LocalTime): ZonedDateTime {
-        val heute = ZonedDateTime.of(jetzt.toLocalDate(), uhrzeit, jetzt.zone)
-        return if (heute.isAfter(jetzt)) heute else ZonedDateTime.of(jetzt.toLocalDate().plusDays(1), uhrzeit, jetzt.zone)
+    fun faellig(buchungen: List<Zeitbuchung>, grenze: Duration): Instant? =
+        buchungen.filter { it.offen && it.typ == BuchungsTyp.ARBEIT }.minOfOrNull { it.beginn.plus(grenze) }
+
+    /**
+     * Nächster Termin nach [jetzt]: [faellig] selbst oder, solange die Buchung offen bleibt,
+     * jeweils 24 h später.
+     */
+    fun naechsterZeitpunkt(faellig: Instant, jetzt: Instant): Instant {
+        if (faellig.isAfter(jetzt)) return faellig
+        val tage = Duration.between(faellig, jetzt).toDays() + 1
+        return faellig.plus(Duration.ofDays(tage))
     }
 
-    /** Erinnern, wenn eine Arbeitsbuchung offen ist. */
-    fun erinnernNoetig(offeneBuchungen: List<Zeitbuchung>): Boolean = offeneBuchungen.any { it.typ == BuchungsTyp.ARBEIT }
+    /** Erinnern, wenn eine Arbeitsbuchung als vergessen gilt. */
+    fun erinnernNoetig(buchungen: List<Zeitbuchung>, jetzt: Instant, grenze: Duration): Boolean =
+        Stempeln.vergesseneBuchungen(buchungen, jetzt, grenze).any { it.typ == BuchungsTyp.ARBEIT }
 
     /**
      * Vorschlag für das Ende einer vergessenen Arbeitsbuchung: der Zeitpunkt, zu dem das

@@ -55,9 +55,9 @@ class GrosseSchriftTest {
     }
 
     @Test
-    fun `Heute - langer Hinweisknopf bricht um statt abzuschneiden`() {
+    fun `Heute - Hinweis auf vergessene Buchung bricht um statt abzuschneiden`() {
         compose.setContent { MitSchrift(2f) { HeuteScreen(Beispiele.heuteVergessen, {}, {}, {}, {}) } }
-        compose.onNodeWithTag("erst_korrigieren").assertIsDisplayed()
+        compose.onNodeWithTag("kommen").assertIsDisplayed()
         assertThat(abgeschnitteneTexte()).isEmpty()
     }
 

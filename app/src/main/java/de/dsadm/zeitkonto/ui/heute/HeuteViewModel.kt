@@ -16,6 +16,7 @@ import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
 import de.dsadm.zeitkonto.domain.rechner.TagesWarnung
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
+import de.dsadm.zeitkonto.ui.VergessenDialog
 import de.dsadm.zeitkonto.ui.common.ticker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -70,17 +71,17 @@ data class HeuteUiState(
     val zweiteAbwesenheit: AbwesenheitsTyp? = null,
     val warnungen: Set<TagesWarnung> = emptySet(),
     val maxTagesarbeitszeit: Duration = Duration.ofHours(10),
-    /** Offene Buchungen von Vortagen („Ausstempeln vergessen?“) – Beginntage. Sperren das Stempeln. */
+    /** Vergessene offene Buchungen („Ausstempeln vergessen?“) – Beginntage. Kommen fragt erst nach dem Ende. */
     val vergesseneTage: List<LocalDate> = emptyList(),
     /** Gesamtsaldo des Zeitkontos inklusive des laufenden Tages; `null` blendet den Saldo-Chip aus. */
     val saldoGesamt: Duration? = null,
     /** Aktuelle Uhrzeit für die Zeitleiste; `null` = Ende der laufenden Buchung. */
     val uhrzeit: LocalTime? = null,
 ) {
-    val stempelnMoeglich: Boolean get() = vergesseneTage.isEmpty()
-    val kommenMoeglich: Boolean get() = stempelnMoeglich && status == StempelStatus.NICHT_ANWESEND
-    val pauseMoeglich: Boolean get() = stempelnMoeglich && status != StempelStatus.NICHT_ANWESEND
-    val gehenMoeglich: Boolean get() = stempelnMoeglich && status != StempelStatus.NICHT_ANWESEND
+    // Vergessene Buchungen zählen nicht als Anwesenheit: Pause und Gehen betreffen sie nie
+    val kommenMoeglich: Boolean get() = status == StempelStatus.NICHT_ANWESEND
+    val pauseMoeglich: Boolean get() = status != StempelStatus.NICHT_ANWESEND
+    val gehenMoeglich: Boolean get() = status != StempelStatus.NICHT_ANWESEND
 }
 
 enum class HeuteMeldung { BEREITS_ANWESEND, NICHT_ANWESEND, BEREITS_IN_PAUSE, KEINE_PAUSE, RUECKGAENGIG_NICHT_MOEGLICH }
@@ -98,7 +99,7 @@ data class Gestempelt(
 
 @HiltViewModel
 class HeuteViewModel @Inject constructor(
-    kontoRepository: KontoRepository,
+    private val kontoRepository: KontoRepository,
     private val buchungen: ZeitbuchungRepository,
     private val konfiguration: KonfigurationRepository,
     private val zeit: Zeitgeber,
@@ -114,6 +115,11 @@ class HeuteViewModel @Inject constructor(
      */
     private val stempel = MutableStateFlow<Gestempelt?>(null)
     val letzterStempel: StateFlow<Gestempelt?> = stempel.asStateFlow()
+
+    private val frage = MutableStateFlow<VergessenDialog?>(null)
+
+    /** Kommen bei vergessener Buchung: erst deren Ende erfragen, dann beides in einem Schritt. */
+    val kommenFrage: StateFlow<VergessenDialog?> = frage.asStateFlow()
 
     /** Die Bestätigung zu [g] ist verschwunden (abgelaufen, weggewischt oder „Rückgängig“ getippt). */
     fun stempelQuittiert(g: Gestempelt) {
@@ -171,15 +177,57 @@ class HeuteViewModel @Inject constructor(
         )
     }
 
-    fun kommen() = stempeln(StempelArt.KOMMEN) { buchungen.kommen() }
-
-    fun pause() = if (uiState.value.status == StempelStatus.IN_PAUSE) {
-        stempeln(StempelArt.PAUSE_ENDE) { buchungen.pauseBeenden() }
-    } else {
-        stempeln(StempelArt.PAUSE_START) { buchungen.pauseStarten() }
+    fun kommen() {
+        viewModelScope.launch {
+            val konto = kontoRepository.aktuellesKonto() ?: return@launch
+            val jetzt = zeit.jetzt()
+            val vergessen = konto.heute(jetzt, zeit.zone()).vergesseneArbeit
+            if (vergessen != null) {
+                frage.value = VergessenDialog.zu(vergessen, konto, jetzt)
+            } else {
+                stempeln(StempelArt.KOMMEN) { buchungen.kommen() }
+            }
+        }
     }
 
-    fun gehen() = stempeln(StempelArt.GEHEN) { buchungen.gehen() }
+    /** Beendet die vergessene Buchung um [uhrzeit] und stempelt Kommen; ein Ende in der Zukunft wird abgelehnt. */
+    fun kommenNachKorrektur(uhrzeit: LocalTime) {
+        val d = frage.value ?: return
+        val ende = d.ende(uhrzeit, zeit.jetzt())
+        if (ende == null) {
+            frage.value = d.copy(fehler = true)
+            return
+        }
+        frage.value = null
+        stempeln(StempelArt.KOMMEN) { buchungen.nachKorrekturKommen(d.buchungId, ende) }
+    }
+
+    fun kommenAbbrechen() {
+        frage.value = null
+    }
+
+    fun pause() = mitStatus { status ->
+        when (status) {
+            StempelStatus.IN_PAUSE -> stempeln(StempelArt.PAUSE_ENDE) { buchungen.pauseBeenden() }
+            StempelStatus.ARBEITET -> stempeln(StempelArt.PAUSE_START) { buchungen.pauseStarten() }
+            StempelStatus.NICHT_ANWESEND -> meldungenKanal.send(HeuteMeldung.NICHT_ANWESEND)
+        }
+    }
+
+    fun gehen() = mitStatus { status ->
+        if (status == StempelStatus.NICHT_ANWESEND) meldungenKanal.send(HeuteMeldung.NICHT_ANWESEND) else stempeln(StempelArt.GEHEN) { buchungen.gehen() }
+    }
+
+    /**
+     * Führt [aktion] mit dem Status nach frisch gelesenem Datenstand aus. Eine vergessene Buchung
+     * zählt dort nicht als Anwesenheit – Pause und Gehen dürfen sie nicht jetzt beenden.
+     */
+    private fun mitStatus(aktion: suspend (StempelStatus) -> Unit) {
+        viewModelScope.launch {
+            val konto = kontoRepository.aktuellesKonto() ?: return@launch
+            aktion(konto.heute(zeit.jetzt(), zeit.zone()).status)
+        }
+    }
 
     /**
      * Macht einen Stempel rückgängig: neue Buchung entfernen, beendete (samt mit beendeter Pause) wieder öffnen.
@@ -207,8 +255,6 @@ class HeuteViewModel @Inject constructor(
     }
 
     private fun stempeln(art: StempelArt, aktion: suspend () -> StempelErgebnis) {
-        // Vergessene Buchung eines Vortags: erst korrigieren, sonst würde „Gehen“ sie jetzt beenden
-        if (!uiState.value.stempelnMoeglich) return
         viewModelScope.launch {
             val meldung = when (val ergebnis = aktion()) {
                 is StempelErgebnis.Ok -> {

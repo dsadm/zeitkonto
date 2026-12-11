@@ -4,7 +4,6 @@ import de.dsadm.zeitkonto.domain.model.Bundesland
 import de.dsadm.zeitkonto.domain.model.RegionaleFeiertage
 import de.dsadm.zeitkonto.domain.model.Sondertagregel
 import java.time.LocalDate
-import java.time.LocalTime
 
 /**
  * Was der Einstellungen-Screen auslösen kann. Der Screen kennt nur [EinstellungenUiState] und
@@ -38,7 +37,6 @@ interface EinstellungenAktionen {
     fun setzeErinnerungAktiv(an: Boolean)
     fun setzeEintragErinnerungAktiv(an: Boolean)
     fun setzeAppSperre(an: Boolean)
-    fun setzeErinnerungUhrzeit(uhrzeit: LocalTime)
 
     // Arbeitszeitmodelle
     fun neuesModell()

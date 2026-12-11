@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Warning
@@ -84,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.zeitkonto.R
+import de.dsadm.zeitkonto.ui.navigation.VergessenAbfrage
 import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.StempelStatus
@@ -139,6 +139,11 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
         )
         if (r == SnackbarResult.ActionPerformed) viewModel.rueckgaengig(g)
         viewModel.stempelQuittiert(g)
+    }
+    // Kommen bei vergessener Buchung: erst deren Ende, dann Kommen in einem Schritt
+    val frage by viewModel.kommenFrage.collectAsStateWithLifecycle()
+    frage?.let { d ->
+        VergessenAbfrage(d, viewModel::kommenNachKorrektur, viewModel::kommenAbbrechen, abbrechen = stringResource(R.string.abbrechen))
     }
     HeuteScreen(
         state = state,
@@ -240,7 +245,7 @@ fun HeuteScreen(
             }
         }
         StempelKnoepfe(
-            state, onKommen, onPause, onGehen, onKorrigieren,
+            state, onKommen, onPause, onGehen,
             Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         )
     }
@@ -528,22 +533,11 @@ private fun StempelKnoepfe(
     onKommen: () -> Unit,
     onPause: () -> Unit,
     onGehen: () -> Unit,
-    onKorrigieren: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Mindesthöhe statt fester Höhe: bei großer Schrift wächst der Knopf und der Text bricht um
     val hoehe = 64.dp
     val form = RoundedCornerShape(20.dp)
-    // Vergessene Buchung eines Vortags: Stempeln erst nach der Korrektur (wie Widget und Kachel)
-    val vergessen = state.vergesseneTage.firstOrNull()
-    if (vergessen != null) {
-        OutlinedButton(
-            onClick = { onKorrigieren(vergessen) },
-            shape = form,
-            modifier = modifier.fillMaxWidth().heightIn(min = hoehe).testTag("erst_korrigieren"),
-        ) { KnopfInhalt(Icons.Outlined.EditCalendar, stringResource(R.string.heute_erst_korrigieren, Formatierung.datum(vergessen))) }
-        return
-    }
     when (state.status) {
         StempelStatus.NICHT_ANWESEND -> Button(
             onClick = onKommen,

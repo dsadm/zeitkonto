@@ -18,7 +18,6 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -116,7 +115,6 @@ class SicherungsDienst @Inject constructor(
                 jahreskonfigs = db.jahreskonfigDao().alleRoh().map { it.dto() }.sortedBy { it.id },
                 einstellungen = db.einstellungenDao().lade()?.dto(),
                 appEinstellungen = AppEinstellungenDto(
-                    erinnerungMinuteDesTages = app.erinnerungUhrzeit.hour * 60 + app.erinnerungUhrzeit.minute,
                     erinnerungAktiv = app.erinnerungAktiv,
                     eintragErinnerungAktiv = app.eintragErinnerungAktiv,
                 ),
@@ -265,8 +263,7 @@ class SicherungsDienst @Inject constructor(
             db.jahreskonfigDao().leeren(); db.jahreskonfigDao().einfuegen(jahre)
             db.einstellungenDao().leeren(); db.einstellungenDao().einfuegen(listOfNotNull(einstellungen))
         }
-        val m = d.appEinstellungen.erinnerungMinuteDesTages.coerceIn(0, 24 * 60 - 1)
-        appPrefs.setzeErinnerung(LocalTime.of(m / 60, m % 60), d.appEinstellungen.erinnerungAktiv)
+        appPrefs.setzeErinnerungAktiv(d.appEinstellungen.erinnerungAktiv)
         appPrefs.setzeEintragErinnerung(d.appEinstellungen.eintragErinnerungAktiv)
     }
 

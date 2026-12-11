@@ -253,7 +253,7 @@ class HeuteViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
-    fun `Offene Buchung vom Vortag wird gemeldet und sperrt das Stempeln`() {
+    fun `Vergessene Buchung wird gemeldet, Gehen beendet sie nicht`() {
         blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
         val vm = vm()
         val s = vm.uiState.warteAuf { !it.laden }
@@ -262,9 +262,61 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(s.status).isEqualTo(StempelStatus.NICHT_ANWESEND)
         assertThat(s.tagLaeuftNoch).isTrue()
         assertThat(s.gehenMoeglich).isFalse()
-        assertThat(s.kommenMoeglich).isFalse()
+        assertThat(s.kommenMoeglich).isTrue()
         vm.gehen()
+        vm.pause()
         assertThat(runBlocking { buchungen.offene.first() }.single().id).isEqualTo("alt")
+    }
+
+    @Test
+    fun `Kommen bei vergessener Buchung fragt erst nach deren Ende`() {
+        blockierend { buchungen.speichern(Zeitbuchung("alt", um(24, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.kommen()
+        val frage = runBlocking { withTimeout(10_000) { vm.kommenFrage.first { it != null } } }!!
+        assertThat(frage.buchungId).isEqualTo("alt")
+        // Der 24. liegt vor dem Stichtag (ohne Soll): Vorschlag 8 h nach Beginn
+        assertThat(frage.vorschlag).isEqualTo(LocalTime.of(16, 0))
+        // Noch nichts gestempelt
+        assertThat(runBlocking { buchungen.offene.first() }.map { it.id }).containsExactly("alt")
+
+        vm.kommenNachKorrektur(LocalTime.of(9, 0))
+        val offen = runBlocking { withTimeout(10_000) { buchungen.offene.first { l -> l.none { it.id == "alt" } } } }
+        assertThat(offen.single().beginn).isEqualTo(zeit.jetzt())
+        assertThat(runBlocking { buchungen.alle.first() }.single { it.id == "alt" }.ende).isEqualTo(um(24, 9))
+        assertThat(vm.kommenFrage.value).isNull()
+    }
+
+    @Test
+    fun `Kommen-Rueckfrage lehnt ein Ende in der Zukunft ab und laesst sich abbrechen`() {
+        blockierend { buchungen.speichern(Zeitbuchung("alt", um(25, 7), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(25, 19, 30) // 12:30 h nach dem Kommen: vergessen
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.kommen()
+        runBlocking { withTimeout(10_000) { vm.kommenFrage.first { it != null } } }
+        vm.kommenNachKorrektur(LocalTime.of(20, 0))
+        assertThat(vm.kommenFrage.value!!.fehler).isTrue()
+        vm.kommenAbbrechen()
+        assertThat(vm.kommenFrage.value).isNull()
+        assertThat(runBlocking { buchungen.offene.first() }.map { it.id }).containsExactly("alt")
+    }
+
+    @Test
+    fun `Nachtschicht laeuft nach Mitternacht weiter`() {
+        blockierend { buchungen.speichern(Zeitbuchung("nacht", um(25, 22), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(26, 2)
+        val vm = vm()
+        val s = vm.uiState.warteAuf { !it.laden }
+        assertThat(s.datum).isEqualTo(LocalDate.of(2026, 11, 25))
+        assertThat(s.status).isEqualTo(StempelStatus.ARBEITET)
+        assertThat(s.vergesseneTage).isEmpty()
+        assertThat(s.ist).isEqualTo(Duration.ofHours(4))
+        assertThat(s.gehenMoeglich).isTrue()
+        vm.gehen()
+        val geschlossen = runBlocking { withTimeout(10_000) { buchungen.alle.first { l -> l.none { it.offen } } } }
+        assertThat(geschlossen.single().ende).isEqualTo(um(26, 2))
     }
 }
 

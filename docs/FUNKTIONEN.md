@@ -12,7 +12,8 @@ Technik und Build: [ENTWICKLUNG.md](ENTWICKLUNG.md).
     Sekunden lang, höchstens 10 Minuten nach dem Stempeln und nur, solange sich nichts geändert hat,
     etwa durch Stempeln per Widget oder Kachel)
   - Homeoffice als Schalter-Chip, Liste der heutigen Buchungen (Wischen löscht, mit Rückgängig)
-  - Hinweise bei mehr als 10 h und bei offenen Buchungen vom Vortag
+  - Hinweise bei mehr als 10 h und bei vergessenen offenen Buchungen
+  - Nachtschicht: Eine Schicht vom Vortag bleibt bis zum Gehen auf der Seite (Anwesend seit, Prognose, Pause)
 - **Zeitkonto:**
   - Saldo live inklusive heute und Stand Ende gestern, umgerechnet in Gleittage, Obergrenzen-Warnung
   - Wochenübersicht seit dem Stichtag, aufklappbar bis auf Tagesebene (laufende Woche offen)
@@ -37,7 +38,7 @@ Technik und Build: [ENTWICKLUNG.md](ENTWICKLUNG.md).
   - Stichtag, Startsaldo, Obergrenze
   - Urlaubsanspruch, Eintrittsdatum, Verfallsdatum, Hinweisvorlauf; Jahreswerte (Anspruch und
     Übertrag überschreibbar, bereits genommen)
-  - Erinnerung mit Uhrzeit, Abschnitt „Über“
+  - Erinnerungen an/aus, Abschnitt „Über“
 - **Einrichtungsassistent** beim ersten Start:
   - Arbeitstage und Wochenstunden (oder Stunden je Tag), Bundesland, Urlaubsanspruch (anteilig bei
     Eintritt im Jahr), Resturlaub aus dem Vorjahr, bereits genommener Urlaub, Stichtag und Startsaldo
@@ -76,14 +77,19 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
     | 10:00 | 9:15 |
 - **Warnung** bei mehr als 10 h Arbeitszeit am Tag.
 - **Tageszuordnung:** Eine Buchung zählt zu dem Tag, an dem sie beginnt. Ausnahme Nachtschicht: Eine
-  Pause nach Mitternacht, die in einer Arbeitsbuchung des Vortags liegt, zählt zur Schicht (im Editor:
-  „Beginn am Folgetag“). Dauern werden über UTC-Instants berechnet, Tage mit Zeitumstellung
-  (23 h / 25 h) sind korrekt.
-- **Offene Buchungen** über Mitternacht laufen nicht automatisch weiter und zählen für vergangene
-  Tage 0. Sie werden gemeldet:
-  - abends zur eingestellten Uhrzeit per Benachrichtigung (Default 20:00, über WorkManager, auch
-    nach einem Neustart)
+  Pause nach Mitternacht, die in einer Arbeitsbuchung des Vortags liegt, zählt zur Schicht – gestempelt
+  während der laufenden Schicht ebenso wie nachgetragen (im Editor: „Beginn am Folgetag“). Dauern
+  werden über UTC-Instants berechnet, Tage mit Zeitumstellung (23 h / 25 h) sind korrekt.
+- **Stempeln über Mitternacht:** Eine offene Arbeitsbuchung läuft weiter, bis man geht – höchstens
+  bis zur **Grenze** (Höchstarbeitszeit plus 2 h, Default 12 h nach dem Kommen). Bis dahin wird ihr Tag
+  live gerechnet, der Saldo springt um Mitternacht nicht.
+- **Vergessene Buchungen:** Ist die Grenze überschritten, gilt die Buchung als „Ausstempeln
+  vergessen?“ und zählt an vergangenen Tagen bis zur Korrektur 0. Sie wird gemeldet:
+  - per Benachrichtigung zum Zeitpunkt der Grenze und danach alle 24 h, solange sie offen bleibt
+    (über WorkManager, auch nach einem Neustart)
   - beim nächsten App-Start als Dialog „Ausstempeln vergessen?“ mit Korrektur
+  - auf der Heute-Seite als Hinweis; Kommen fragt dann zuerst, wann man gegangen ist, und stempelt
+    nach dem Bestätigen in einem Schritt. Pause und Gehen betreffen eine vergessene Buchung nie.
 - **Vorgeschlagenes Ende** einer vergessenen Buchung: der Zeitpunkt, an dem das Tagessoll inklusive
   Pausenregel erreicht war. Es ist frei änderbar, darf aber nicht in der Zukunft liegen. Eine
   ebenfalls offen gebliebene Pause erhält die Mindestpause der Pausenregel.
@@ -237,7 +243,7 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
     Gerät wird zuerst entsperrt. Langes Drücken öffnet die App.
   - Aktiv, solange man anwesend ist; der Untertitel zeigt „Seit 07:30“ bzw. „Pause seit …“.
 - **Keine Abkürzung an den Regeln vorbei:** Vor der Einrichtung und bei einer vergessenen offenen
-  Buchung vom Vortag stempeln Widget und Kachel nicht, sondern öffnen die App.
+  Buchung stempeln Widget und Kachel nicht, sondern öffnen die App (dort fragt Kommen nach dem Ende).
 - **Aktualisierung:** sofort nach jeder Datenänderung (auch in der App, bei Import und
   Wiederherstellung), sonst alle 30 Minuten. Angezeigt werden bevorzugt Werte, die nicht veralten;
   die Arbeitszeit von heute trägt ihren Stand mit.

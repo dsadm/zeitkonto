@@ -48,12 +48,13 @@ class ZeitkontoApp : Application(), Configuration.Provider {
         benachrichtigungen.kanalAnlegen()
         // Android-Backup: Agenten-Schalter an die (evtl. vom alten Gerät übernommene) Einstellung angleichen
         appScope.launch { autoBackup.abgleichen() }
-        // Erinnerung bei jedem Start und jeder Änderung von Uhrzeit/Schalter neu planen.
+        // Ausstempel-Erinnerung bei jedem Start, jedem Kommen/Gehen und jeder Änderung des Schalters neu planen
         appScope.launch {
-            prefs.einstellungen
-                .map { it.erinnerungUhrzeit to it.erinnerungAktiv }
+            combine(konto.kontoDaten, prefs.einstellungen.map { it.erinnerungAktiv }.distinctUntilChanged()) { daten, aktiv ->
+                planer.faellig(daten, aktiv)
+            }
                 .distinctUntilChanged()
-                .collect { (uhrzeit, aktiv) -> planer.planen(uhrzeit, aktiv) }
+                .collect { planer.planen(it) }
         }
         // Erinnerung „Heute noch keine Zeit erfasst“: nach jeder Datenänderung neu planen (gelernte Uhrzeit)
         appScope.launch {
@@ -78,7 +79,7 @@ class ZeitkontoApp : Application(), Configuration.Provider {
         }
         // Erledigte Erinnerungen aus der Leiste nehmen (ausgestempelt per App, Widget oder Kachel; Zeit erfasst)
         appScope.launch {
-            konto.kontoDaten.filterNotNull().collect { benachrichtigungen.aufraeumen(it, zeit.heute()) }
+            konto.kontoDaten.filterNotNull().collect { benachrichtigungen.aufraeumen(it, zeit.jetzt(), zeit.zone()) }
         }
         // Widget und Kachel bei Start und nach jeder Datenänderung (auch Einrichtung, Wiederherstellung) aktualisieren
         appScope.launch {

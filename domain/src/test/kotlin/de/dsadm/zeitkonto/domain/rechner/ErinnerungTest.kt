@@ -8,6 +8,7 @@ import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.PausenRegel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -19,31 +20,33 @@ class ErinnerungTest {
     private val zone = TestDaten.BERLIN
     private fun zdt(text: String): ZonedDateTime = LocalDateTime.parse(text).atZone(zone)
 
+    private val grenze = h(12)
+    private fun um(text: String) = zdt(text).toInstant()
+
     @Test
-    fun `Erinnerung heute, wenn Uhrzeit noch bevorsteht`() {
-        assertEquals(zdt("2026-11-25T20:00"), Erinnerung.naechsterZeitpunkt(zdt("2026-11-25T08:00"), LocalTime.of(20, 0)))
+    fun `Faellig ist die Grenze nach dem Beginn der offenen Arbeitsbuchung`() {
+        val offen = buchung(d("2026-11-25"), "22:00", null)
+        assertEquals(um("2026-11-26T10:00"), Erinnerung.faellig(listOf(offen), grenze))
+        assertNull(Erinnerung.faellig(listOf(buchung(d("2026-11-25"), "08:00", "16:00")), grenze))
+        assertNull(Erinnerung.faellig(listOf(buchung(d("2026-11-25"), "12:00", null, BuchungsTyp.PAUSE)), grenze))
     }
 
     @Test
-    fun `Erinnerung morgen, wenn Uhrzeit erreicht oder vorbei`() {
-        assertEquals(zdt("2026-11-26T20:00"), Erinnerung.naechsterZeitpunkt(zdt("2026-11-25T20:00"), LocalTime.of(20, 0)))
-        assertEquals(zdt("2026-11-26T20:00"), Erinnerung.naechsterZeitpunkt(zdt("2026-11-25T21:30"), LocalTime.of(20, 0)))
+    fun `Naechster Termin - faellig oder je 24 h spaeter`() {
+        val faellig = um("2026-11-26T10:00")
+        assertEquals(faellig, Erinnerung.naechsterZeitpunkt(faellig, um("2026-11-26T08:00")))
+        assertEquals(um("2026-11-27T10:00"), Erinnerung.naechsterZeitpunkt(faellig, faellig))
+        assertEquals(um("2026-11-28T10:00"), Erinnerung.naechsterZeitpunkt(faellig, um("2026-11-27T11:00")))
     }
 
     @Test
-    fun `Zeitumstellung - Abstand ist 23 bzw 25 Stunden`() {
-        val vorMaerz = Erinnerung.naechsterZeitpunkt(zdt("2026-03-28T20:00"), LocalTime.of(20, 0))
-        assertEquals(Duration.ofHours(23), Duration.between(zdt("2026-03-28T20:00"), vorMaerz))
-        val vorOktober = Erinnerung.naechsterZeitpunkt(zdt("2026-10-24T20:00"), LocalTime.of(20, 0))
-        assertEquals(Duration.ofHours(25), Duration.between(zdt("2026-10-24T20:00"), vorOktober))
-    }
-
-    @Test
-    fun `Erinnern nur bei offener Arbeitsbuchung`() {
+    fun `Erinnern erst, wenn die offene Arbeitsbuchung als vergessen gilt`() {
         val tag = d("2026-11-25")
-        assertTrue(Erinnerung.erinnernNoetig(listOf(buchung(tag, "08:00", null))))
-        assertFalse(Erinnerung.erinnernNoetig(listOf(buchung(tag, "12:00", null, BuchungsTyp.PAUSE))))
-        assertFalse(Erinnerung.erinnernNoetig(emptyList()))
+        val offen = listOf(buchung(tag, "22:00", null))
+        assertFalse(Erinnerung.erinnernNoetig(offen, um("2026-11-26T06:00"), grenze))
+        assertTrue(Erinnerung.erinnernNoetig(offen, um("2026-11-26T10:00"), grenze))
+        assertFalse(Erinnerung.erinnernNoetig(listOf(buchung(tag, "12:00", null, BuchungsTyp.PAUSE)), um("2026-11-27T12:00"), grenze))
+        assertFalse(Erinnerung.erinnernNoetig(emptyList(), um("2026-11-27T12:00"), grenze))
     }
 
     @Test

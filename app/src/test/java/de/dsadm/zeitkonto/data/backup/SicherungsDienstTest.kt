@@ -302,14 +302,14 @@ class SicherungsDienstTest : ViewModelTestBasis() {
             db.jahreskonfigDao().einfuegen(listOf(de.dsadm.zeitkonto.data.db.JahreskonfigEntity("j1", 2031, 28.5, 3.5, 1.5, t0, t1, t2)))
         }
         blockierend {
-            prefs.setzeErinnerung(LocalTime.of(19, 47), false)
+            prefs.setzeErinnerungAktiv(false)
             prefs.setzeEintragErinnerung(false)
         }
         fun stand() = runBlocking {
             listOf(
                 db.zeitbuchungDao().alleRoh(), db.abwesenheitDao().alleRoh(), db.tagesinfoDao().alleRoh(),
                 db.arbeitszeitmodellDao().alleRoh(), db.jahreskonfigDao().alleRoh(), db.einstellungenDao().alleRoh(),
-            ) to prefs.einstellungen.first().let { Triple(it.erinnerungUhrzeit, it.erinnerungAktiv, it.eintragErinnerungAktiv) }
+            ) to prefs.einstellungen.first().let { it.erinnerungAktiv to it.eintragErinnerungAktiv }
         }
         val vorher = stand()
 
@@ -317,7 +317,7 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         val bytes = BackupCodec.kodiere(runBlocking { dienst.erstelleDatei() }, null)
         runBlocking {
             db.zeitbuchungDao().leeren(); db.abwesenheitDao().leeren(); db.tagesinfoDao().leeren(); db.jahreskonfigDao().leeren()
-            prefs.setzeErinnerung(LocalTime.of(20, 0), true)
+            prefs.setzeErinnerungAktiv(true)
             prefs.setzeEintragErinnerung(true)
             dienst.importieren(dienst.dekodiere(bytes, null).first)
         }
@@ -337,7 +337,8 @@ class SicherungsDienstTest : ViewModelTestBasis() {
             assertThat(db.zeitbuchungDao().alleRoh()).hasSize(3) // gelöschte bleiben als Historie erhalten
             assertThat(abwesenheiten.alle.first().single().blockId).isEqualTo("block-1")
             assertThat(konfig.jahreskonfigs.first().single().uebertragVorjahr).isEqualTo(3.5)
-            assertThat(prefs.einstellungen.first().erinnerungUhrzeit).isEqualTo(LocalTime.of(20, 30))
+            // Die Uhrzeit der Erinnerung aus älteren Sicherungen wird ignoriert, die Datei bleibt lesbar
+            assertThat(prefs.einstellungen.first().erinnerungAktiv).isTrue()
         }
     }
 }

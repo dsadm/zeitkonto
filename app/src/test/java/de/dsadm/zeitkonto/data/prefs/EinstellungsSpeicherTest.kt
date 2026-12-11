@@ -29,16 +29,16 @@ class EinstellungsSpeicherTest {
     fun aufraeumen() = scope.cancel()
 
     @Test
-    fun `Erinnerung an-aus und Uhrzeit werden unabhaengig gespeichert`() = runBlocking {
+    fun `Erinnerungen werden unabhaengig gespeichert`() = runBlocking {
         val prefs = AppPreferences(einstellungsSpeicher(scope = scope) { File(ordner.root, "e.preferences_pb") })
         // Gleichzeitig wie zwei schnelle Eingaben: keine überschreibt die andere mit einem alten Wert
         kotlinx.coroutines.coroutineScope {
             launch { prefs.setzeErinnerungAktiv(false) }
-            launch { prefs.setzeErinnerungUhrzeit(java.time.LocalTime.of(19, 30)) }
+            launch { prefs.setzeEintragErinnerung(false) }
         }
         val e = prefs.einstellungen.first()
         assertThat(e.erinnerungAktiv).isFalse()
-        assertThat(e.erinnerungUhrzeit).isEqualTo(java.time.LocalTime.of(19, 30))
+        assertThat(e.eintragErinnerungAktiv).isFalse()
     }
 
     /** Kein gültiges Protobuf: Feld 1 kündigt 80 Bytes an, es folgt nur eines. */
@@ -67,10 +67,8 @@ class EinstellungsSpeicherTest {
         val datei = File(ordner.root, "werte.preferences_pb")
         val speicher = einstellungsSpeicher(scope = scope) { datei }
         speicher.edit {
-            it[intPreferencesKey("erinnerung_minute_des_tages")] = 99_999
             it[intPreferencesKey("sicherung_versionen")] = -3
         }
-        assertThat(AppPreferences(speicher).einstellungen.first().erinnerungUhrzeit).isEqualTo(AppEinstellungen().erinnerungUhrzeit)
         assertThat(SicherungPreferences(speicher).konfig.first().versionen).isEqualTo(30)
     }
 }

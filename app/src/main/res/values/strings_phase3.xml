@@ -84,7 +84,6 @@
     <string name="einst_jahr_uebertrag">Carry-over into %1$d</string>
     <string name="einst_jahr_genommen">Already taken %1$d</string>
     <string name="einst_erinnerung">Clock-out reminder</string>
-    <string name="einst_erinnerung_uhrzeit">Reminder time</string>
     <string name="einst_sicherung">Backup and restore</string>
     <string name="einst_export">Export</string>
 

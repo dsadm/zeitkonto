@@ -3,18 +3,15 @@ package de.dsadm.zeitkonto.data.prefs
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Einfache technische/UI-Einstellungen, die nicht in die Berechnung eingehen. */
 data class AppEinstellungen(
-    /** Uhrzeit der Erinnerung „Ausstempeln vergessen?“. */
-    val erinnerungUhrzeit: LocalTime = LocalTime.of(20, 0),
+    /** Erinnerung „Ausstempeln vergessen?“ (Zeitpunkt: Höchstarbeitszeit plus Puffer nach dem Kommen). */
     val erinnerungAktiv: Boolean = true,
     /** Abendliche Erinnerung, wenn an einem Arbeitstag nichts eingetragen ist. */
     val eintragErinnerungAktiv: Boolean = true,
@@ -29,7 +26,6 @@ class AppPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
     private object Keys {
-        val ERINNERUNG_MINUTE_DES_TAGES = intPreferencesKey("erinnerung_minute_des_tages")
         val ERINNERUNG_AKTIV = booleanPreferencesKey("erinnerung_aktiv")
         val EINTRAG_ERINNERUNG_AKTIV = booleanPreferencesKey("eintrag_erinnerung_aktiv")
         val ANDROID_AUTO_BACKUP = booleanPreferencesKey("android_auto_backup")
@@ -39,24 +35,11 @@ class AppPreferences @Inject constructor(
     val einstellungen: Flow<AppEinstellungen> = dataStore.datenOderStandard.map { p ->
         val standard = AppEinstellungen()
         AppEinstellungen(
-            erinnerungUhrzeit = p[Keys.ERINNERUNG_MINUTE_DES_TAGES]
-                ?.takeIf { it in 0 until 24 * 60 }?.let { LocalTime.of(it / 60, it % 60) } ?: standard.erinnerungUhrzeit,
             erinnerungAktiv = p[Keys.ERINNERUNG_AKTIV] ?: standard.erinnerungAktiv,
             eintragErinnerungAktiv = p[Keys.EINTRAG_ERINNERUNG_AKTIV] ?: standard.eintragErinnerungAktiv,
             androidAutoBackup = p[Keys.ANDROID_AUTO_BACKUP] ?: standard.androidAutoBackup,
             appSperre = p[Keys.APP_SPERRE] ?: standard.appSperre,
         )
-    }
-
-    suspend fun setzeErinnerung(uhrzeit: LocalTime, aktiv: Boolean) {
-        dataStore.edit {
-            it[Keys.ERINNERUNG_MINUTE_DES_TAGES] = uhrzeit.hour * 60 + uhrzeit.minute
-            it[Keys.ERINNERUNG_AKTIV] = aktiv
-        }
-    }
-
-    suspend fun setzeErinnerungUhrzeit(uhrzeit: LocalTime) {
-        dataStore.edit { it[Keys.ERINNERUNG_MINUTE_DES_TAGES] = uhrzeit.hour * 60 + uhrzeit.minute }
     }
 
     suspend fun setzeErinnerungAktiv(aktiv: Boolean) {

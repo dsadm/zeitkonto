@@ -23,10 +23,10 @@
     <string name="einst_wert_manuell">%1$s · manual</string>
     <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), tap it.</string>
     <string name="einst_genommen_wert">%1$s before the start date</string>
-    <string name="einst_erinnerung_um">Daily at %1$s</string>
+    <string name="einst_erinnerung_nach">%1$s h after clocking in</string>
     <string name="einst_app_sperre_kurz">Fingerprint or PIN</string>
     <string name="einst_sprache">Language</string>
-    <string name="einst_allgemein_fuss">The clock-out reminder only appears in the evening if you are still clocked in. With the app lock on, the widget and tile keep clocking.</string>
+    <string name="einst_allgemein_fuss">The clock-out reminder appears if you are still clocked in after the maximum working time plus 2 h – also past midnight. With the app lock on, the widget and tile keep clocking.</string>
     <string name="einst_urlaub_fuss">You only need the start date if you joined during the current year.</string>
     <string name="einst_sicherung_status">%1$s · last %2$s</string>
     <string name="einst_sicherung_status_keine">%1$s · no backup yet</string>
