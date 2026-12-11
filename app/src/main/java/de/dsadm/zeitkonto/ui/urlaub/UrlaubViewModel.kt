@@ -73,14 +73,15 @@ data class UrlaubUiState(
 
 @HiltViewModel
 class UrlaubViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val kontoRepository: KontoRepository,
     private val abwesenheiten: AbwesenheitRepository,
     private val konfiguration: KonfigurationRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    private val jahr = MutableStateFlow(zeit.heute().year)
+    /** Gewähltes Jahr; übersteht das Beenden des Prozesses. */
+    private val jahr = savedStateHandle.getStateFlow(JAHR, zeit.heute().year)
     private val formular = AbwesenheitFormularSteuerung(viewModelScope, savedStateHandle, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<AbwesenheitsBlock?>(null)
 
@@ -144,10 +145,12 @@ class UrlaubViewModel @Inject constructor(
     }
 
     fun vorjahr() {
-        if (uiState.value.vorjahrMoeglich) jahr.update { it - 1 }
+        if (uiState.value.vorjahrMoeglich) savedStateHandle[JAHR] = jahr.value - 1
     }
 
-    fun folgejahr() = jahr.update { it + 1 }
+    fun folgejahr() {
+        savedStateHandle[JAHR] = jahr.value + 1
+    }
 
     // Werte des gewählten Jahres, z. B. laut Lohnabrechnung. Texteingaben melden `false` bei ungültiger Eingabe.
 
@@ -215,5 +218,9 @@ class UrlaubViewModel @Inject constructor(
             if (block.istBlock) abwesenheiten.loescheBlock(block.schluessel) else abwesenheiten.loeschen(block.schluessel)
             loeschen.value = null
         }
+    }
+
+    private companion object {
+        const val JAHR = "jahr"
     }
 }

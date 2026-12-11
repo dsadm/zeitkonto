@@ -1,5 +1,8 @@
 package de.dsadm.zeitkonto.ui.kalender
 
+import de.dsadm.zeitkonto.ui.common.ticker
+import kotlinx.coroutines.flow.map
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,14 +14,12 @@ import de.dsadm.zeitkonto.domain.model.BuchungsTyp
 import de.dsadm.zeitkonto.domain.model.Umfang
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -72,22 +73,29 @@ data class KalenderUiState(
 
 @HiltViewModel
 class KalenderViewModel @Inject constructor(
+    private val handle: SavedStateHandle,
     kontoRepository: KontoRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    private val monat = MutableStateFlow(YearMonth.from(zeit.heute()))
+    /** Gewählter Monat; übersteht das Beenden des Prozesses. */
+    private val monat = handle.getStateFlow(MONAT, YearMonth.from(zeit.heute()).toString()).map(YearMonth::parse)
 
+    // Minütlich neu: Ist des laufenden Tages und die Heute-Markierung (auch über Mitternacht)
     val uiState: StateFlow<KalenderUiState> =
-        combine(kontoRepository.konto.filterNotNull(), monat) { konto, m -> berechne(konto, m) }
+        combine(kontoRepository.konto.filterNotNull(), monat, ticker(zeit, 60_000)) { konto, m, _ -> berechne(konto, m) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KalenderUiState())
 
-    fun vorMonat() = monat.update { it.minusMonths(1) }
-    fun naechsterMonat() = monat.update { it.plusMonths(1) }
-    fun heute() {
-        monat.value = YearMonth.from(zeit.heute())
+    private fun setzeMonat(m: YearMonth) {
+        handle[MONAT] = m.toString()
     }
+
+    fun vorMonat() = setzeMonat(aktuell().minusMonths(1))
+    fun naechsterMonat() = setzeMonat(aktuell().plusMonths(1))
+    fun heute() = setzeMonat(YearMonth.from(zeit.heute()))
+
+    private fun aktuell(): YearMonth = handle.get<String>(MONAT)?.let(YearMonth::parse) ?: YearMonth.from(zeit.heute())
 
     private fun berechne(konto: Zeitkonto, m: YearMonth): KalenderUiState {
         val jetzt = zeit.jetzt()
@@ -141,5 +149,9 @@ class KalenderViewModel @Inject constructor(
             aktuellerMonat = m == YearMonth.from(heute),
             laufenderTag = gewerteteTage[heute]?.saldo?.takeIf { heuteLaeuft && YearMonth.from(heute) == m },
         )
+    }
+
+    private companion object {
+        const val MONAT = "monat"
     }
 }

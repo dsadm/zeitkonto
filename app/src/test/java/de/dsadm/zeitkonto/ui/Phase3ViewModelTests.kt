@@ -264,9 +264,22 @@ class MainViewModelTest : ViewModelTestBasis() {
 @RunWith(RobolectricTestRunner::class)
 class KalenderViewModelTest : ViewModelTestBasis() {
     @Test
+    fun `Gewaehlter Monat uebersteht das Prozessende`() {
+        val handle = SavedStateHandle()
+        val vorher = KalenderViewModel(handle, konto, zeit).verwaltet()
+        vorher.uiState.warteAuf { !it.laden }
+        vorher.vorMonat()
+        vorher.uiState.warteAuf { it.monat == java.time.YearMonth.of(2026, 10) }
+        val nachher = KalenderViewModel(handle, konto, zeit).verwaltet()
+        assertThat(nachher.uiState.warteAuf { !it.laden }.monat).isEqualTo(java.time.YearMonth.of(2026, 10))
+        nachher.heute()
+        nachher.uiState.warteAuf { it.monat == java.time.YearMonth.of(2026, 11) && it.aktuellerMonat }
+    }
+
+    @Test
     fun `Monatsraster mit Feiertagen und Abwesenheiten`() {
         blockierend { abwesenheiten.eintragen(LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 27), AbwesenheitsTyp.URLAUB) }
-        val vm = KalenderViewModel(konto, zeit).verwaltet()
+        val vm = KalenderViewModel(SavedStateHandle(), konto, zeit).verwaltet()
         val s = vm.uiState.warteAuf { !it.laden }
         assertThat(s.wochen).hasSize(6)
         assertThat(s.wochen.first().first().datum).isEqualTo(LocalDate.of(2026, 10, 26))
@@ -295,7 +308,7 @@ class KalenderHalbeAbwesenheitenTest : ViewModelTestBasis() {
             abwesenheiten.eintragen(tag, tag, AbwesenheitsTyp.URLAUB, Umfang.HALB)
             abwesenheiten.eintragen(tag, tag, AbwesenheitsTyp.KRANK, Umfang.HALB)
         }
-        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
+        val s = KalenderViewModel(SavedStateHandle(), konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
         val k = s.wochen.flatten().single { it.datum == tag }
         assertThat(k.abwesenheit).isEqualTo(AbwesenheitsTyp.KRANK)
         assertThat(k.abwesenheitHalb).isTrue()
@@ -309,7 +322,7 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
     fun `Heutiger Tag zaehlt die laufende Buchung live`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), null, BERLIN, BuchungsTyp.ARBEIT)) }
         zeit.aktuell = um(25, 11, 30)
-        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
+        val s = KalenderViewModel(SavedStateHandle(), konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
         val heute = s.wochen.flatten().first { it.heute }
         assertThat(heute.saldo).isEqualTo(Duration.ofMinutes(-270)) // 3:30 – 8:00
         assertThat(heute.offeneBuchung).isTrue()
@@ -323,7 +336,7 @@ class KalenderHeuteLiveTest : ViewModelTestBasis() {
     fun `Nach dem Gehen ist der heutige Tag gewertet`() {
         blockierend { buchungen.speichern(Zeitbuchung("b", um(25, 8), um(25, 12), BERLIN, BuchungsTyp.ARBEIT)) }
         zeit.aktuell = um(25, 13)
-        val s = KalenderViewModel(konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
+        val s = KalenderViewModel(SavedStateHandle(), konto, zeit).verwaltet().uiState.warteAuf { !it.laden }
         val heute = s.wochen.flatten().first { it.heute }
         assertThat(heute.saldo).isEqualTo(Duration.ofHours(-4))
         assertThat(heute.laeuft).isFalse()

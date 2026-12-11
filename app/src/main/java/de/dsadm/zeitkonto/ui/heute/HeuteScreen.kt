@@ -118,27 +118,27 @@ fun HeuteRoute(snackbar: SnackbarHostState, onKorrigieren: (LocalDate) -> Unit, 
             snackbar.showSnackbar(resources.getString(text))
         }
     }
-    // Jeder Stempel wird bestätigt und lässt sich zurücknehmen (Schutz vor Fehltipps)
-    LaunchedEffect(viewModel) {
-        viewModel.gestempelt.collect { g ->
-            val text = when (g.art) {
-                StempelArt.KOMMEN -> R.string.heute_gestempelt_kommen
-                StempelArt.PAUSE_START -> R.string.heute_gestempelt_pause_start
-                StempelArt.PAUSE_ENDE -> R.string.heute_gestempelt_pause_ende
-                StempelArt.GEHEN -> R.string.heute_gestempelt_gehen
-            }
-            // Neuer Stempel ersetzt die vorige Bestätigung, statt sich dahinter einzureihen
-            snackbar.currentSnackbarData?.dismiss()
-            launch {
-                val r = snackbar.showSnackbar(
-                    resources.getString(text, Formatierung.uhrzeit(g.uhrzeit)),
-                    actionLabel = resources.getString(R.string.rueckgaengig),
-                    // Mit Aktion wäre der Standard „unbegrenzt“ – ein Tippen Stunden später soll nichts mehr ändern
-                    duration = SnackbarDuration.Long,
-                )
-                if (r == SnackbarResult.ActionPerformed) viewModel.rueckgaengig(g)
-            }
+    // Jeder Stempel wird bestätigt und lässt sich zurücknehmen (Schutz vor Fehltipps). Der Stempel ist
+    // Zustand im ViewModel: Nach dem Drehen erscheint die Bestätigung wieder, bis sie quittiert ist.
+    val letzter by viewModel.letzterStempel.collectAsStateWithLifecycle()
+    LaunchedEffect(letzter) {
+        val g = letzter ?: return@LaunchedEffect
+        val text = when (g.art) {
+            StempelArt.KOMMEN -> R.string.heute_gestempelt_kommen
+            StempelArt.PAUSE_START -> R.string.heute_gestempelt_pause_start
+            StempelArt.PAUSE_ENDE -> R.string.heute_gestempelt_pause_ende
+            StempelArt.GEHEN -> R.string.heute_gestempelt_gehen
         }
+        // Neuer Stempel ersetzt die vorige Bestätigung (der vorige Effekt wird abgebrochen), statt sich dahinter einzureihen
+        snackbar.currentSnackbarData?.dismiss()
+        val r = snackbar.showSnackbar(
+            resources.getString(text, Formatierung.uhrzeit(g.uhrzeit)),
+            actionLabel = resources.getString(R.string.rueckgaengig),
+            // Mit Aktion wäre der Standard „unbegrenzt“ – ein Tippen Stunden später soll nichts mehr ändern
+            duration = SnackbarDuration.Long,
+        )
+        if (r == SnackbarResult.ActionPerformed) viewModel.rueckgaengig(g)
+        viewModel.stempelQuittiert(g)
     }
     HeuteScreen(
         state = state,

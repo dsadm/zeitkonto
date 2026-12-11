@@ -4,6 +4,7 @@ import de.dsadm.zeitkonto.ui.sperre.displaysperreEinrichten
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,9 +42,16 @@ class MainActivity : FragmentActivity() {
                 CompositionLocalProvider(LocalAuthentifizierer provides authentifizierer) {
                     val gesperrt by sperre.gesperrt.collectAsStateWithLifecycle()
                     val sperreAktiv by sperre.aktiv.collectAsStateWithLifecycle()
-                    // Mit aktiver Sperre zeigt die Übersicht der letzten Apps keinen Inhalt
+                    // Mit aktiver Sperre zeigt die Übersicht der letzten Apps keinen Inhalt. Vor Android 13 gibt
+                    // es dafür nur FLAG_SECURE – das sperrt zusätzlich Bildschirmfotos, aber nur bei aktiver Sperre.
                     LaunchedEffect(sperreAktiv) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(sperreAktiv != true)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            setRecentsScreenshotEnabled(sperreAktiv != true)
+                        } else if (sperreAktiv == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
                     }
                     GesperrteApp(
                         gesperrt = gesperrt,

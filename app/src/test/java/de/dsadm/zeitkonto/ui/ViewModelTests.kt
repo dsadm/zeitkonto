@@ -92,16 +92,14 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }
         zeit.aktuell = um(25, 8)
-        vm.kommen()
-        val kommen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        val kommen = vm.stempel { kommen() }
         assertThat(kommen.art).isEqualTo(StempelArt.KOMMEN)
         assertThat(kommen.uhrzeit).isEqualTo(LocalTime.of(8, 0))
         vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
 
         // Versehentliches Gehen kurz danach zurücknehmen: Buchung läuft weiter
         zeit.aktuell = um(25, 8, 5)
-        vm.gehen()
-        val gehen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        val gehen = vm.stempel { gehen() }
         assertThat(gehen.art).isEqualTo(StempelArt.GEHEN)
         vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
         vm.rueckgaengig(gehen)
@@ -113,21 +111,33 @@ class HeuteViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Stempel bleibt bis zur Quittung stehen - Drehen verliert das Rueckgaengig nicht`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        val kommen = vm.stempel { kommen() }
+        // Der Screen wird neu aufgebaut (Drehen): Der Stempel ist weiter da
+        assertThat(vm.letzterStempel.value).isEqualTo(kommen)
+        // Eine veraltete Quittung löscht einen neueren Stempel nicht
+        val gehen = vm.stempel { gehen() }
+        vm.stempelQuittiert(kommen)
+        assertThat(vm.letzterStempel.value).isEqualTo(gehen)
+        vm.stempelQuittiert(gehen)
+        assertThat(vm.letzterStempel.value).isNull()
+    }
+
+    @Test
     fun `Gehen waehrend der Pause rueckgaengig machen setzt die Pause fort`() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }
         zeit.aktuell = um(25, 8)
-        vm.kommen()
-        runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        vm.stempel { kommen() }
         vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
         zeit.aktuell = um(25, 12)
-        vm.pause()
-        runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        vm.stempel { pause() }
         vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
 
         zeit.aktuell = um(25, 12, 10)
-        vm.gehen()
-        val gehen = runBlocking { withTimeout(10_000) { vm.gestempelt.first() } }
+        val gehen = vm.stempel { gehen() }
         vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND }
         vm.rueckgaengig(gehen)
         val s = vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
@@ -135,9 +145,11 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(s.seit).isEqualTo(LocalTime.of(12, 0))
     }
 
+    /** Führt [aktion] aus und wartet auf den neuen Stempel (der vorige bleibt bis zur Quittung stehen). */
     private fun HeuteViewModel.stempel(aktion: HeuteViewModel.() -> Unit): Gestempelt {
+        val vorher = letzterStempel.value
         aktion()
-        return runBlocking { withTimeout(10_000) { gestempelt.first() } }
+        return letzterStempel.warteAuf { it != null && it !== vorher }!!
     }
 
     private fun HeuteViewModel.naechsteMeldung() = runBlocking { withTimeout(10_000) { meldungen.first() } }
@@ -569,6 +581,16 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
         assertThat(s.uebersicht[0].geplant).isEqualTo(1.0)
         assertThat(s.uebersicht[1].geplant).isEqualTo(2.0)
         assertThat(s.uebersicht[2].geplant).isEqualTo(1.0)
+    }
+
+    @Test
+    fun `Gewaehltes Jahr uebersteht das Prozessende`() {
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.uiState.warteAuf { !it.laden }
+        vorher.folgejahr()
+        vorher.uiState.warteAuf { it.jahr == 2027 }
+        assertThat(vm(handle).uiState.warteAuf { !it.laden }.jahr).isEqualTo(2027)
     }
 
     @Test

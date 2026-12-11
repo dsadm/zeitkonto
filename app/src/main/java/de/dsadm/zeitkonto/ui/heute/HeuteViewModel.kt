@@ -22,6 +22,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
@@ -105,8 +107,18 @@ class HeuteViewModel @Inject constructor(
     private val meldungenKanal = Channel<HeuteMeldung>(Channel.BUFFERED)
     val meldungen: Flow<HeuteMeldung> = meldungenKanal.receiveAsFlow()
 
-    private val gestempeltKanal = Channel<Gestempelt>(Channel.BUFFERED)
-    val gestempelt: Flow<Gestempelt> = gestempeltKanal.receiveAsFlow()
+    /**
+     * Letzter Stempel, bis die Bestätigung mit „Rückgängig“ quittiert ist. Als Zustand statt als
+     * Einmal-Ereignis: Nach Drehen oder Theme-Wechsel erscheint die Bestätigung wieder, der Schutz
+     * vor Fehltipps bleibt also erhalten.
+     */
+    private val stempel = MutableStateFlow<Gestempelt?>(null)
+    val letzterStempel: StateFlow<Gestempelt?> = stempel.asStateFlow()
+
+    /** Die Bestätigung zu [g] ist verschwunden (abgelaufen, weggewischt oder „Rückgängig“ getippt). */
+    fun stempelQuittiert(g: Gestempelt) {
+        stempel.compareAndSet(g, null)
+    }
 
     val uiState: StateFlow<HeuteUiState> =
         combine(kontoRepository.konto.filterNotNull(), ticker(zeit)) { konto, jetzt -> berechne(konto, jetzt) }
@@ -201,9 +213,7 @@ class HeuteViewModel @Inject constructor(
             val meldung = when (val ergebnis = aktion()) {
                 is StempelErgebnis.Ok -> {
                     val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
-                    gestempeltKanal.send(
-                        Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet),
-                    )
+                    stempel.value = Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet)
                     null
                 }
                 StempelErgebnis.BereitsAnwesend -> HeuteMeldung.BEREITS_ANWESEND
