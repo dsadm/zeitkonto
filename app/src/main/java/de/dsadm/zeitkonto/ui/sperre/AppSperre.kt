@@ -131,3 +131,14 @@ class BiometrieAuthentifizierer(private val activity: FragmentActivity) : Authen
         fortsetzung.invokeOnCancellation { prompt.cancelAuthentication() }
     }
 }
+
+/** Öffnet die Sicherheitseinstellungen von Android (Displaysperre), notfalls die allgemeinen Einstellungen. */
+fun displaysperreEinrichten(context: Context) {
+    val sicherheit = android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(sicherheit)
+    } catch (_: android.content.ActivityNotFoundException) {
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}

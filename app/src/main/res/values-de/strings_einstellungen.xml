@@ -3,7 +3,7 @@
     <!-- Einstellungen: überarbeitete Gliederung -->
     <string name="einst_abschnitt_daten">Daten</string>
     <string name="einst_abschnitt_pausen">Pausen und Höchstarbeitszeit</string>
-    <string name="einst_abschnitt_benachrichtigung">Allgemein</string>
+    <string name="einst_abschnitt_benachrichtigung">Erinnerungen und Schutz</string>
 
     <string name="einst_modell_status_aktuell">Aktuell · seit %1$s</string>
     <string name="einst_modell_status_geplant">Geplant · ab %1$s</string>

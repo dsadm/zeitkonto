@@ -174,7 +174,7 @@ private fun SaldoKarte(state: ZeitkontoUiState, onGleittagPlanen: () -> Unit) {
                     modifier = Modifier.alignByBaseline().padding(start = 6.dp),
                 )
                 Text(
-                    stringResource(R.string.zk_gleittage, Formatierung.tage(state.gleittage)),
+                    pluralStringResource(R.plurals.zk_gleittage, Formatierung.pluralAnzahl(state.gleittage), Formatierung.tage(state.gleittage)),
                     style = MaterialTheme.typography.titleMedium,
                     color = farben.onSurfaceVariant,
                     modifier = Modifier.alignByBaseline().padding(start = 4.dp),

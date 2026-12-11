@@ -54,7 +54,10 @@
 
     <!-- Time account -->
     <string name="zk_saldo">Balance</string>
-    <string name="zk_gleittage">≈ %1$s flex days</string>
+    <plurals name="zk_gleittage">
+        <item quantity="one">≈ %1$s flex day</item>
+        <item quantity="other">≈ %1$s flex days</item>
+    </plurals>
     <string name="zk_einheit">h</string>
     <string name="zk_heute">%1$s today</string>
     <string name="zk_heute_null">today ±0:00</string>
@@ -78,7 +81,10 @@
     <string name="url_rest">Remaining vacation</string>
     <string name="url_abwesenheiten">Absences</string>
     <string name="url_keine">No absences yet – use “Add” to enter vacation, flex days and more.</string>
-    <string name="url_urlaubstage">%1$s vacation days</string>
+    <plurals name="url_urlaubstage">
+        <item quantity="one">%1$s vacation day</item>
+        <item quantity="other">%1$s vacation days</item>
+    </plurals>
     <string name="url_loeschen_titel">Delete absence?</string>
     <string name="url_loeschen_text">%1$s, %2$s will be deleted.</string>
     <plurals name="tage">
@@ -95,7 +101,10 @@
     <string name="abw_umfang">Extent</string>
     <string name="abw_stunden">Hours (empty = daily target)</string>
     <string name="abw_notiz">Note</string>
-    <string name="abw_vorschau_urlaub">Uses %1$s vacation days</string>
+    <plurals name="abw_vorschau_urlaub">
+        <item quantity="one">Uses %1$s vacation day</item>
+        <item quantity="other">Uses %1$s vacation days</item>
+    </plurals>
     <string name="abw_vorschau_saldo">Effect on the balance: %1$s</string>
     <string name="abw_hinweis_auslassen">Weekends, days off and public holidays are skipped.</string>
     <plurals name="abw_vorschau_tage">

@@ -64,6 +64,18 @@ class TexteUndKontrastTest {
     }
 
     @Test
+    fun `Urlaubstage und Gleittage in Einzahl und Mehrzahl`() {
+        val r = context.resources
+        fun text(id: Int, wert: Double) = r.getQuantityString(id, Formatierung.pluralAnzahl(wert), Formatierung.tage(wert))
+        assertThat(text(R.plurals.url_urlaubstage, 1.0)).isEqualTo("1 Urlaubstag")
+        assertThat(text(R.plurals.url_urlaubstage, 2.5)).isEqualTo("2,5 Urlaubstage")
+        assertThat(text(R.plurals.abw_vorschau_urlaub, 1.0)).isEqualTo("Verbraucht 1 Urlaubstag")
+        // Angezeigt wird gerundet: 0,999 erscheint als „1“ und ist damit Einzahl
+        assertThat(text(R.plurals.zk_gleittage, 0.999)).isEqualTo("≈ 1 Gleittag")
+        assertThat(text(R.plurals.zk_gleittage, 0.5)).isEqualTo("≈ 0,5 Gleittage")
+    }
+
+    @Test
     fun `Verfall-Hinweis sagt bei einem Tag 1 Tag`() {
         val konto = UrlaubsKonto(
             jahr = 2027, anspruch = 30.0, uebertrag = 1.0, verfallsdatum = LocalDate.of(2027, 3, 31),

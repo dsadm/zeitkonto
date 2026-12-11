@@ -182,6 +182,8 @@ object Formatierung {
     /**
      * Menge für `pluralStringResource` bei Tageswerten mit Nachkommastellen: genau 1 ist Singular,
      * alles andere („0,5 Tage“, „1,5 Tage“) Plural – Android-Plurals kennen nur ganze Zahlen.
+     * Verglichen wird der angezeigte (gerundete) Wert: 0,999 erscheint als „1“ und ist damit Singular.
      */
-    fun pluralAnzahl(wert: Double): Int = if (wert == 1.0) 1 else 2
+    fun pluralAnzahl(wert: Double): Int =
+        if (BigDecimal(wert).setScale(2, RoundingMode.HALF_UP).compareTo(BigDecimal.ONE) == 0) 1 else 2
 }

@@ -3,7 +3,7 @@
     <!-- Settings: revised structure -->
     <string name="einst_abschnitt_daten">Data</string>
     <string name="einst_abschnitt_pausen">Breaks and maximum working time</string>
-    <string name="einst_abschnitt_benachrichtigung">General</string>
+    <string name="einst_abschnitt_benachrichtigung">Reminders and protection</string>
 
     <string name="einst_modell_status_aktuell">Current · since %1$s</string>
     <string name="einst_modell_status_geplant">Planned · from %1$s</string>

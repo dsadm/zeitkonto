@@ -54,7 +54,10 @@
 
     <!-- Zeitkonto -->
     <string name="zk_saldo">Saldo</string>
-    <string name="zk_gleittage">≈ %1$s Gleittage</string>
+    <plurals name="zk_gleittage">
+        <item quantity="one">≈ %1$s Gleittag</item>
+        <item quantity="other">≈ %1$s Gleittage</item>
+    </plurals>
     <string name="zk_einheit">Std.</string>
     <string name="zk_heute">%1$s heute</string>
     <string name="zk_heute_null">heute ±0:00</string>
@@ -78,7 +81,10 @@
     <string name="url_rest">Resturlaub</string>
     <string name="url_abwesenheiten">Abwesenheiten</string>
     <string name="url_keine">Noch keine Abwesenheiten – über „Eintragen“ erfasst du Urlaub, Gleittage und mehr.</string>
-    <string name="url_urlaubstage">%1$s Urlaubstage</string>
+    <plurals name="url_urlaubstage">
+        <item quantity="one">%1$s Urlaubstag</item>
+        <item quantity="other">%1$s Urlaubstage</item>
+    </plurals>
     <string name="url_loeschen_titel">Abwesenheit löschen?</string>
     <string name="url_loeschen_text">%1$s, %2$s wird gelöscht.</string>
     <plurals name="tage">
@@ -95,7 +101,10 @@
     <string name="abw_umfang">Umfang</string>
     <string name="abw_stunden">Stunden (leer = Tagessoll)</string>
     <string name="abw_notiz">Notiz</string>
-    <string name="abw_vorschau_urlaub">Verbraucht %1$s Urlaubstage</string>
+    <plurals name="abw_vorschau_urlaub">
+        <item quantity="one">Verbraucht %1$s Urlaubstag</item>
+        <item quantity="other">Verbraucht %1$s Urlaubstage</item>
+    </plurals>
     <string name="abw_vorschau_saldo">Wirkung auf den Saldo: %1$s</string>
     <string name="abw_hinweis_auslassen">Wochenenden, freie Tage und Feiertage werden ausgelassen.</string>
     <plurals name="abw_vorschau_tage">

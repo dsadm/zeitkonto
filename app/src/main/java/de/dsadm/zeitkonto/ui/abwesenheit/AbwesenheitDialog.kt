@@ -176,7 +176,7 @@ private fun Vorschau(formular: AbwesenheitFormular) {
     if (v.arbeitstage > 0) {
         Text(pluralStringResource(R.plurals.abw_vorschau_tage, v.arbeitstage, v.arbeitstage), style = MaterialTheme.typography.titleSmall)
         if (formular.typ == AbwesenheitsTyp.URLAUB) {
-            Text(stringResource(R.string.abw_vorschau_urlaub, Formatierung.tage(v.urlaubstage)))
+            Text(pluralStringResource(R.plurals.abw_vorschau_urlaub, Formatierung.pluralAnzahl(v.urlaubstage), Formatierung.tage(v.urlaubstage)))
         }
         if (formular.typ == AbwesenheitsTyp.GLEITTAG) {
             Text(stringResource(R.string.abw_vorschau_saldo, Formatierung.dauer(v.soll.negated(), vorzeichen = true)))

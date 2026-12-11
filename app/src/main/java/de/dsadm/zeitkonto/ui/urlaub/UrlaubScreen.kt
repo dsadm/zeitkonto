@@ -475,7 +475,7 @@ private fun BlockZeile(block: AbwesenheitsBlock, onBearbeiten: () -> Unit, onLoe
         if (block.umfang == Umfang.HALB) add(stringResource(R.string.umfang_halb))
         // Nur erwähnen, wenn die Urlaubstage von der Tageanzahl abweichen (z. B. halbe Tage, Krank im Urlaub)
         if (block.typ == AbwesenheitsTyp.URLAUB && block.urlaubstage != block.anzahlTage.toDouble()) {
-            add(stringResource(R.string.url_urlaubstage, Formatierung.tage(block.urlaubstage)))
+            add(pluralStringResource(R.plurals.url_urlaubstage, Formatierung.pluralAnzahl(block.urlaubstage), Formatierung.tage(block.urlaubstage)))
         }
         block.notiz?.let(::add)
     }.joinToString(" · ")

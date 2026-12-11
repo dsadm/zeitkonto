@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -101,6 +102,7 @@ import de.dsadm.zeitkonto.ui.common.UhrzeitDialog
 import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
 import de.dsadm.zeitkonto.ui.common.wochentagKurz
 import de.dsadm.zeitkonto.ui.sperre.LocalAuthentifizierer
+import de.dsadm.zeitkonto.ui.sperre.displaysperreEinrichten
 import de.dsadm.zeitkonto.ui.sperre.sperreVerfuegbar
 import de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben
 import kotlinx.coroutines.launch
@@ -137,8 +139,11 @@ fun EinstellungenRoute(
     val context = LocalContext.current
     // Ob Erinnerungen ankommen: geprüft beim Öffnen, nach der Berechtigungsabfrage und bei jeder Rückkehr
     var blockiert by remember { mutableStateOf(benachrichtigungenBlockiert(context)) }
+    // Displaysperre fehlte: nach der Rückkehr aus den Android-Einstellungen neu prüfen
+    var sperreFehlt by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         blockiert = benachrichtigungenBlockiert(context)
+        if (sperreFehlt && sperreVerfuegbar(context)) sperreFehlt = false
         onPauseOrDispose {}
     }
     val berechtigung = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -146,12 +151,12 @@ fun EinstellungenRoute(
     }
     val auth = LocalAuthentifizierer.current
     val scope = rememberCoroutineScope()
-    var sperreFehlt by rememberSaveable { mutableStateOf(false) }
     val sperreTitel = stringResource(R.string.sperre_einschalten_prompt)
     EinstellungenScreen(
         state = state,
         aktionen = viewModel,
         sperreNichtVerfuegbar = sperreFehlt,
+        onDisplaysperreEinrichten = { displaysperreEinrichten(context) },
         benachrichtigungenBlockiert = blockiert,
         onBenachrichtigungenErlauben = { context.startActivity(benachrichtigungsEinstellungen(context)) },
         onAppSperre = { an ->
@@ -192,6 +197,7 @@ fun EinstellungenScreen(
     onAnleitung: () -> Unit = {},
     onAppSperre: (Boolean) -> Unit = aktionen::setzeAppSperre,
     sperreNichtVerfuegbar: Boolean = false,
+    onDisplaysperreEinrichten: () -> Unit = {},
     /** Benachrichtigungen aus oder Kanal stumm: Erinnerungen zeigen dann den Hinweis statt ihres Zustands. */
     benachrichtigungenBlockiert: Boolean = false,
     onBenachrichtigungenErlauben: () -> Unit = {},
@@ -263,12 +269,17 @@ fun EinstellungenScreen(
                 state.app.appSperre, Icons.Outlined.Fingerprint, onAendern = onAppSperre,
             )
             if (sperreNichtVerfuegbar && !state.app.appSperre) {
-                Text(
-                    stringResource(R.string.einst_app_sperre_fehlt),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
-                )
+                Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 4.dp)) {
+                    Text(
+                        stringResource(R.string.einst_app_sperre_fehlt),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fehlerAnsage(),
+                    )
+                    TextButton(onClick = onDisplaysperreEinrichten, modifier = Modifier.testTag("displaysperre_einrichten")) {
+                        Text(stringResource(R.string.sperre_displaysperre_einrichten))
+                    }
+                }
             }
             // Eigene App-Sprache gibt es ab Android 13; die Auswahl übernimmt die Systemseite.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -319,6 +330,13 @@ fun EinstellungenScreen(
                         eingerueckt = true,
                     ) { dialog = Dialog.PAUSENSTUFEN }
                 }
+                Trenner()
+                Zeile(
+                    stringResource(R.string.einst_max_arbeitszeit),
+                    stringResource(R.string.profil_stunden, Formatierung.dauer(e.maxTagesarbeitszeit)),
+                    Icons.Outlined.Timer,
+                    Modifier.testTag("max_arbeitszeit"),
+                ) { dialog = Dialog.MAX_ARBEITSZEIT }
                 Fusszeile(stringResource(R.string.einst_fuss_pausen))
             }
 
