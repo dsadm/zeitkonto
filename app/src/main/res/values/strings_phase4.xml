@@ -7,7 +7,7 @@
     <string name="sich_kein_ziel">No backup destination set up</string>
     <string name="sich_ziel_ordner">Folder: %1$s</string>
     <string name="sich_ziel_webdav">WebDAV: %1$s</string>
-    <string name="sich_ordner_waehlen">Choose folder</string>
+    <string name="sich_ordner_waehlen">Folder</string>
     <string name="sich_webdav">WebDAV</string>
     <string name="sich_ziel_entfernen">Remove destination</string>
     <string name="sich_ziel_entfernen_text">The backup destination will be removed. Files already backed up stay there.</string>
@@ -27,7 +27,10 @@
     <string name="sich_letzte">Last successful backup</string>
     <string name="sich_jetzt">Back up now</string>
     <string name="sich_wiederherstellen">Restore</string>
-    <string name="sich_android_backup">Android Auto Backup</string>
+    <string name="sich_android_backup">Android device backup</string>
+    <string name="sich_verschluesselung_aus_titel">Turn off encryption?</string>
+    <string name="sich_verschluesselung_aus_text">Future backups will be saved without a password. Anyone with access to the backup destination can then read your working times. Existing backups stay encrypted.</string>
+    <string name="sich_verschluesselung_aus_ok">Turn off</string>
     <string name="sich_meldung_gesichert">Backed up: %1$s</string>
     <string name="sich_meldung_unveraendert">No changes since the last backup.</string>
     <string name="sich_meldung_wiederhergestellt">Restore complete.</string>
@@ -64,6 +67,7 @@
     <string name="sich_quelle_ziel">Backup destination</string>
     <string name="sich_fehler_kein_zugriff">No access to the backup folder – please choose it again.</string>
     <string name="sich_fehler_nicht_erreichbar">Server not reachable.</string>
+    <string name="sich_fehler_zertifikat">The server’s certificate is invalid or not trusted (e.g. self-signed). Please set up a valid certificate, for example from Let’s Encrypt.</string>
     <string name="sich_fehler_anmeldung">Login rejected – check user or password.</string>
     <string name="sich_fehler_server">Error from the WebDAV server.</string>
     <string name="sich_fehler_datei">File could not be read or written.</string>

@@ -114,6 +114,7 @@ class SicherungViewModel @Inject constructor(
     private val ordner: OrdnerZugriff,
     private val autoBackup: AutoBackupEinstellung,
     private val fremd: WorkingHoursImport,
+    private val vorgang: SicherungsVorgang,
 ) : ViewModel(), SicherungAktionen {
 
     private val lokal = MutableStateFlow(SicherungUiState())
@@ -122,25 +123,17 @@ class SicherungViewModel @Inject constructor(
     /** Passwort nur im Speicher, solange die Wiederherstellung läuft. */
     private var wiederherstellungsPasswort: CharArray? = null
 
-    val uiState: StateFlow<SicherungUiState> = combine(prefs.konfig, appPrefs.einstellungen, lokal, webdav.fluss) { k, app, l, w ->
-        l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup, webdav = w)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState(laden = true))
+    val uiState: StateFlow<SicherungUiState> =
+        combine(prefs.konfig, appPrefs.einstellungen, lokal, webdav.fluss, vorgang.zustand) { k, app, l, w, v ->
+            l.copy(konfig = k, androidAutoBackup = app.androidAutoBackup, webdav = w, arbeitet = v.laeuft, meldung = v.meldung)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SicherungUiState(laden = true))
 
+    /** Läuft im App-Scope weiter, auch wenn die Seite verlassen wird (siehe [SicherungsVorgang]). */
     private fun arbeiten(block: suspend () -> SicherungMeldung?) {
-        lokal.update { it.copy(arbeitet = true, meldung = null) }
-        viewModelScope.launch {
-            val meldung = try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                SicherungMeldung.Fehler(FehlerInfo.aus(e))
-            }
-            lokal.update { it.copy(arbeitet = false, meldung = meldung) }
-        }
+        vorgang.starten(block)
     }
 
-    override fun meldungGelesen() = lokal.update { it.copy(meldung = null) }
+    override fun meldungGelesen() = vorgang.meldungGelesen()
 
     // --- Ziel ---
 

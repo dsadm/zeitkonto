@@ -7,7 +7,7 @@
     <string name="sich_kein_ziel">Kein Sicherungsziel eingerichtet</string>
     <string name="sich_ziel_ordner">Ordner: %1$s</string>
     <string name="sich_ziel_webdav">WebDAV: %1$s</string>
-    <string name="sich_ordner_waehlen">Ordner wählen</string>
+    <string name="sich_ordner_waehlen">Ordner</string>
     <string name="sich_webdav">WebDAV</string>
     <string name="sich_ziel_entfernen">Ziel entfernen</string>
     <string name="sich_ziel_entfernen_text">Das Sicherungsziel wird entfernt. Bereits gesicherte Dateien bleiben dort erhalten.</string>
@@ -27,7 +27,10 @@
     <string name="sich_letzte">Letzte erfolgreiche Sicherung</string>
     <string name="sich_jetzt">Jetzt sichern</string>
     <string name="sich_wiederherstellen">Wiederherstellen</string>
-    <string name="sich_android_backup">Android Auto Backup</string>
+    <string name="sich_android_backup">Android-Gerätesicherung</string>
+    <string name="sich_verschluesselung_aus_titel">Verschlüsselung ausschalten?</string>
+    <string name="sich_verschluesselung_aus_text">Künftige Sicherungen werden ohne Passwort gespeichert. Wer Zugriff auf das Sicherungsziel hat, kann dann deine Arbeitszeiten lesen. Bisherige Sicherungen bleiben verschlüsselt.</string>
+    <string name="sich_verschluesselung_aus_ok">Ausschalten</string>
     <string name="sich_meldung_gesichert">Gesichert: %1$s</string>
     <string name="sich_meldung_unveraendert">Keine Änderungen seit der letzten Sicherung.</string>
     <string name="sich_meldung_wiederhergestellt">Wiederherstellung abgeschlossen.</string>
@@ -64,6 +67,7 @@
     <string name="sich_quelle_ziel">Sicherungsziel</string>
     <string name="sich_fehler_kein_zugriff">Kein Zugriff auf den Sicherungsordner – bitte erneut wählen.</string>
     <string name="sich_fehler_nicht_erreichbar">Server nicht erreichbar.</string>
+    <string name="sich_fehler_zertifikat">Das Zertifikat des Servers ist ungültig oder nicht vertrauenswürdig (z. B. selbst signiert). Bitte ein gültiges Zertifikat einrichten, etwa von Let’s Encrypt.</string>
     <string name="sich_fehler_anmeldung">Anmeldung abgelehnt – Benutzer oder Passwort prüfen.</string>
     <string name="sich_fehler_server">Fehler vom WebDAV-Server.</string>
     <string name="sich_fehler_datei">Datei konnte nicht gelesen oder geschrieben werden.</string>

@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.ui.common
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -69,11 +70,13 @@ fun Zeile(
     eingerueckt: Boolean = false,
     wertFarbe: Color = Color.Unspecified,
     rechts: (@Composable () -> Unit)? = null,
+    /** `false`: sichtbar gesperrt (blass, nicht antippbar), z. B. während ein Vorgang läuft. */
+    aktiv: Boolean = true,
     onClick: () -> Unit,
 ) {
     val farbe = if (akzent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     ListItem(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(enabled = aktiv, onClick = onClick).alpha(if (aktiv) 1f else 0.38f),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = leitIcon(icon, eingerueckt, if (akzent) farbe else null),
         supportingContent = wert?.let { { Text(it, color = wertFarbe) } },

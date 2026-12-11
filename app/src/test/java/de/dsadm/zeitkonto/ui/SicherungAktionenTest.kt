@@ -112,6 +112,22 @@ class SicherungAktionenTest {
     }
 
     @Test
+    fun `Verschluesselung ausschalten fragt erst nach`() {
+        val k = mitOrdner.konfig.copy(schluesselGeheim = "test:x", schluesselSalt = "s")
+        val aktionen = zeigen(mitOrdner.copy(konfig = k))
+        compose.onNodeWithText(t(R.string.sich_verschluesseln)).performClick()
+        assertThat(aktionen.aufrufe).isEmpty()
+        compose.onNodeWithTag("verschluesselung_aus_ok").performClick()
+        assertThat(aktionen.aufrufe).containsExactly("verschluesselungEntfernen")
+    }
+
+    @Test
+    fun `Import ist waehrend einer Sicherung sichtbar gesperrt`() {
+        zeigen(mitOrdner.copy(arbeitet = true))
+        compose.onNodeWithTag("fremd_import").assertIsNotEnabled()
+    }
+
+    @Test
     fun `Waehrend des Ladens kein kein Ziel`() {
         zeigen(SicherungUiState(laden = true))
         compose.onNodeWithText(t(R.string.sich_kein_ziel)).assertDoesNotExist()

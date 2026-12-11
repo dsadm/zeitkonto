@@ -58,6 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import de.dsadm.zeitkonto.ui.common.Fusszeile
+import de.dsadm.zeitkonto.ui.common.VollbildDialog
+import de.dsadm.zeitkonto.data.backup.SicherungKonfig
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -97,6 +100,7 @@ fun fehlerText(info: FehlerInfo): String {
         when (info.grund) {
             FehlerGrund.KEIN_ZUGRIFF -> R.string.sich_fehler_kein_zugriff
             FehlerGrund.NICHT_ERREICHBAR -> R.string.sich_fehler_nicht_erreichbar
+            FehlerGrund.ZERTIFIKAT -> R.string.sich_fehler_zertifikat
             FehlerGrund.ANMELDUNG -> R.string.sich_fehler_anmeldung
             FehlerGrund.SERVER -> R.string.sich_fehler_server
             FehlerGrund.DATEI -> R.string.sich_fehler_datei
@@ -114,7 +118,7 @@ fun fehlerText(info: FehlerInfo): String {
     return info.detail?.let { "$text ($it)" } ?: text
 }
 
-private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN }
+private enum class SDialog { VERSIONEN, ZIEL_ENTFERNEN, VERSCHLUESSELUNG_AUS }
 
 @Composable
 fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdnerWaehlen: () -> Unit, onImportWaehlen: () -> Unit = {}) {
@@ -177,7 +181,7 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
             )
             Trenner()
             Schalter(R.string.sich_verschluesseln, if (k.verschluesselt) an else aus, k.verschluesselt, Icons.Outlined.Lock) { ein ->
-                if (ein) aktionen.verschluesselungDialog(true) else aktionen.verschluesselungEntfernen()
+                if (ein) aktionen.verschluesselungDialog(true) else dialog = SDialog.VERSCHLUESSELUNG_AUS
             }
             Fusszeile(stringResource(R.string.sich_fuss_automatisch))
         }
@@ -185,12 +189,13 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
         Gruppe(R.string.imp_abschnitt) {
             Zeile(
                 stringResource(R.string.imp_workinghours),
-                stringResource(R.string.imp_hinweis),
-                Icons.Outlined.FileOpen,
-                Modifier.testTag("fremd_import"),
+                icon = Icons.Outlined.FileOpen,
+                modifier = Modifier.testTag("fremd_import"),
                 weiter = true,
-                onClick = { if (!state.arbeitet) onImportWaehlen() },
+                aktiv = !state.arbeitet,
+                onClick = onImportWaehlen,
             )
+            Fusszeile(stringResource(R.string.imp_hinweis))
         }
 
         Gruppe(R.string.sich_abschnitt_android) {
@@ -218,9 +223,20 @@ fun SicherungScreen(state: SicherungUiState, aktionen: SicherungAktionen, onOrdn
             confirmButton = { TextButton(onClick = { aktionen.zielEntfernen(); dialog = null }) { Text(stringResource(R.string.sich_ziel_entfernen_ok)) } },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.abbrechen)) } },
         )
+        SDialog.VERSCHLUESSELUNG_AUS -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.sich_verschluesselung_aus_titel)) },
+            text = { Text(stringResource(R.string.sich_verschluesselung_aus_text)) },
+            confirmButton = {
+                TextButton(onClick = { aktionen.verschluesselungEntfernen(); dialog = null }, modifier = Modifier.testTag("verschluesselung_aus_ok")) {
+                    Text(stringResource(R.string.sich_verschluesselung_aus_ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.abbrechen)) } },
+        )
         null -> Unit
     }
-    state.webdav?.let { WebDavDialog(it, aktionen) }
+    state.webdav?.let { WebDavDialog(it, k, aktionen) }
     if (state.passwortDialog) VerschluesselungDialog(state.passwortFehler, aktionen)
     state.wiederherstellung?.let { WiederherstellungDialog(it, aktionen) }
     state.fremdImport?.let { FremdImportDialog(it, aktionen) }
@@ -238,7 +254,7 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
         is SicherungMeldung.Fehler -> fehlerText(m.info) to true
     }
     Card(
-        Modifier.fillMaxWidth().testTag("meldung"),
+        Modifier.fillMaxWidth().testTag("meldung").fehlerAnsage(),
         shape = MaterialTheme.shapes.large,
         colors = if (fehler) {
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
@@ -255,40 +271,41 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
 }
 
 @Composable
-private fun WebDavDialog(f: WebDavFormular, aktionen: SicherungAktionen) {
+private fun WebDavDialog(f: WebDavFormular, k: SicherungKonfig, aktionen: SicherungAktionen) {
     // Passwörter bewusst nicht saveable: sie landen so nie im gesicherten Zustand der Activity
     val passwort = remember { TextFieldState() }
-    AlertDialog(
-        onDismissRequest = aktionen::webDavSchliessen,
-        title = { Text(stringResource(R.string.sich_webdav)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = f.url, onValueChange = { t -> aktionen.webDavAendern { it.copy(url = t) } },
-                    label = { Text(stringResource(R.string.sich_webdav_url)) }, singleLine = true, isError = f.urlUngueltig,
-                    supportingText = {
-                        if (f.urlUngueltig) Text(stringResource(R.string.sich_fehler_url), Modifier.fehlerAnsage()) else Text(stringResource(R.string.sich_webdav_url_hinweis))
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().testTag("webdav_url"),
-                )
-                OutlinedTextField(
-                    value = f.benutzer, onValueChange = { t -> aktionen.webDavAendern { it.copy(benutzer = t) } },
-                    label = { Text(stringResource(R.string.sich_webdav_benutzer)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                PasswortFeld(passwort, R.string.sich_webdav_passwort)
-                Text(stringResource(R.string.sich_webdav_keystore), style = MaterialTheme.typography.bodySmall)
-                f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage()) }
-                if (f.testet) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(Modifier.padding(4.dp))
-                    Text(stringResource(R.string.sich_webdav_test))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { aktionen.webDavSpeichern(passwort.text.toString()) }, enabled = !f.testet) { Text(stringResource(R.string.sich_webdav_speichern)) }
-        },
-        dismissButton = { TextButton(onClick = aktionen::webDavSchliessen) { Text(stringResource(R.string.abbrechen)) } },
-    )
+    // Vollbild statt AlertDialog: drei Felder und Hinweise brauchen Platz, und Tippen daneben verwirft nichts
+    VollbildDialog(
+        titel = stringResource(R.string.sich_webdav),
+        onSchliessen = aktionen::webDavSchliessen,
+        onSpeichern = { aktionen.webDavSpeichern(passwort.text.toString()) },
+        geaendert = f.url != k.webdavUrl.orEmpty() || f.benutzer != k.webdavBenutzer.orEmpty() || passwort.text.isNotEmpty(),
+        speichernTag = "webdav_speichern",
+        speichernAktiv = !f.testet,
+    ) {
+        OutlinedTextField(
+            value = f.url, onValueChange = { t -> aktionen.webDavAendern { it.copy(url = t) } },
+            label = { Text(stringResource(R.string.sich_webdav_url)) }, singleLine = true, isError = f.urlUngueltig,
+            supportingText = {
+                if (f.urlUngueltig) Text(stringResource(R.string.sich_fehler_url), Modifier.fehlerAnsage()) else Text(stringResource(R.string.sich_webdav_url_hinweis))
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().testTag("webdav_url"),
+        )
+        OutlinedTextField(
+            value = f.benutzer, onValueChange = { t -> aktionen.webDavAendern { it.copy(benutzer = t) } },
+            label = { Text(stringResource(R.string.sich_webdav_benutzer)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        PasswortFeld(passwort, R.string.sich_webdav_passwort)
+        Text(stringResource(R.string.sich_webdav_keystore), style = MaterialTheme.typography.bodySmall)
+        f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage()) }
+        if (f.testet) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircularProgressIndicator(Modifier.padding(4.dp))
+            Text(stringResource(R.string.sich_webdav_test))
+        }
+    }
 }
 
 @Composable
@@ -299,7 +316,7 @@ private fun VerschluesselungDialog(fehler: PasswortFehler?, aktionen: SicherungA
         onDismissRequest = { aktionen.verschluesselungDialog(false) },
         title = { Text(stringResource(R.string.sich_verschluesseln)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.sich_passwort_hinweis))
                 PasswortFeld(pw, R.string.sich_passwort)
                 PasswortFeld(pw2, R.string.sich_passwort_wiederholen)
@@ -330,7 +347,9 @@ private fun WiederherstellungDialog(w: Wiederherstellung, aktionen: SicherungAkt
         onDismissRequest = aktionen::wiederherstellungSchliessen,
         title = { Text(stringResource(if (vorschau != null) R.string.sich_vorschau_titel else R.string.sich_wiederherstellen)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Die Liste scrollt selbst; Vorschau und Passwort scrollen als Ganzes (Tastatur, große Schrift)
+            val scrollen = if (vorschau != null || w.passwortNoetig) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            Column(scrollen, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     w.laedt -> CircularProgressIndicator()
                     vorschau != null -> {

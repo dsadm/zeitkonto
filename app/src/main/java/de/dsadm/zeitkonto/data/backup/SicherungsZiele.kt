@@ -17,6 +17,7 @@ import okhttp3.Response
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.IOException
+import javax.net.ssl.SSLException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -35,7 +36,7 @@ interface SicherungsZiel {
  * Detail ist bewusst technisch und sprachneutral (HTTP-Code, Dateiname, Englisch).
  */
 enum class FehlerGrund {
-    KEIN_ZUGRIFF, NICHT_ERREICHBAR, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS,
+    KEIN_ZUGRIFF, NICHT_ERREICHBAR, ZERTIFIKAT, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS,
     PASSWORT_NOETIG, FALSCHES_PASSWORT, NEUERE_VERSION, UNBEKANNT,
 }
 
@@ -66,6 +67,8 @@ data class FehlerInfo(val grund: FehlerGrund, val detail: String? = null) {
             is FalschesPasswortException -> FehlerInfo(FehlerGrund.FALSCHES_PASSWORT)
             is UngueltigeDateiException -> FehlerInfo(FehlerGrund.DATEI)
             is BackupVersionException -> FehlerInfo(FehlerGrund.NEUERE_VERSION)
+            // Zertifikat ungültig oder nicht vertrauenswürdig: Wiederholen hilft nicht
+            is SSLException -> FehlerInfo(FehlerGrund.ZERTIFIKAT)
             is IOException -> FehlerInfo(FehlerGrund.NICHT_ERREICHBAR)
             else -> FehlerInfo(FehlerGrund.UNBEKANNT)
         }
@@ -200,7 +203,7 @@ class WebDavZiel(
             client.newCall(request).execute().use(block)
         } catch (e: IOException) {
             if (e is SicherungsFehler) throw e
-            throw SicherungsFehler(FehlerGrund.NICHT_ERREICHBAR, cause = e)
+            throw SicherungsFehler(if (e is SSLException) FehlerGrund.ZERTIFIKAT else FehlerGrund.NICHT_ERREICHBAR, cause = e)
         }
     }
 

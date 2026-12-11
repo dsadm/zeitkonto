@@ -45,6 +45,14 @@ class FehlerInfoTest {
     }
 
     @Test
+    fun `Zertifikatsfehler sind kein Netzproblem und werden nicht wiederholt`() {
+        val info = FehlerInfo.aus(javax.net.ssl.SSLHandshakeException("PKIX path building failed"))
+        assertThat(info).isEqualTo(FehlerInfo(FehlerGrund.ZERTIFIKAT))
+        assertThat(info.wiederholbar).isFalse()
+        assertThat(FehlerInfo.ausText(info.alsText())).isEqualTo(info)
+    }
+
+    @Test
     fun `Neue Gruende ueberstehen das Speichern als Text`() {
         val info = FehlerInfo(FehlerGrund.FALSCHES_PASSWORT)
         assertThat(FehlerInfo.ausText(info.alsText())).isEqualTo(info)

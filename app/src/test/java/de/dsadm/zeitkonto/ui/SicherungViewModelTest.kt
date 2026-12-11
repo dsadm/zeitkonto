@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.ui
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import android.content.Context
 import android.content.pm.ProviderInfo
 import android.net.Uri
@@ -31,6 +32,10 @@ import de.dsadm.zeitkonto.domain.model.Zeitbuchung
 import de.dsadm.zeitkonto.ui.sicherung.PasswortFehler
 import de.dsadm.zeitkonto.ui.sicherung.SicherungMeldung
 import de.dsadm.zeitkonto.ui.sicherung.SicherungViewModel
+import de.dsadm.zeitkonto.ui.sicherung.SicherungsVorgang
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import de.dsadm.zeitkonto.ui.sicherung.VorschauFehler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
@@ -56,6 +61,8 @@ abstract class SicherungTestBasis : ViewModelTestBasis() {
     protected lateinit var dienst: SicherungsDienst
     protected lateinit var basis: File
     protected val server = MockWebServer()
+    /** Wie in der App einer für alle ViewModels: überlebt das Verlassen der Seite. */
+    protected val vorgang = SicherungsVorgang(CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     @Before
     fun sicherungEinrichten() {
@@ -71,7 +78,7 @@ abstract class SicherungTestBasis : ViewModelTestBasis() {
 
     protected fun vm(handle: SavedStateHandle = SavedStateHandle()) = SicherungViewModel(
         handle, sPrefs, prefs, dienst, fabrik, geheimnisse, OrdnerZugriff(context), AutoBackupEinstellung(context, prefs),
-        WorkingHoursImport(context, db, dienst, zeit, ids),
+        WorkingHoursImport(context, db, dienst, zeit, ids), vorgang,
     ).verwaltet()
 
     protected fun konfig() = runBlocking { sPrefs.konfig.first() }
@@ -271,6 +278,34 @@ class SicherungViewModelTest : SicherungTestBasis() {
         assertThat(vm.uiState.value.wiederherstellung).isNull()
         val aktiv = runBlocking { db.zeitbuchungDao().alleRoh() }.filter { it.deletedAt == null }.map { it.id }
         assertThat(aktiv).contains("vom-anderen-geraet")
+    }
+
+    @Test
+    fun `Verlassen der Seite bricht die Wiederherstellung nicht ab`() {
+        zielEinrichten()
+        buchung("gesichert")
+        val name = runBlocking { (dienst.sichern(SicherungsAnlass.MANUELL) as SicherungsErgebnis.Gesichert).name }
+        blockierend { buchungen.loeschen("gesichert") }
+
+        // ViewModel in einem eigenen Store, damit es wie beim Zurück-Navigieren beendet werden kann
+        val store = ViewModelStore()
+        val vm = vm()
+        store.put("sicherung", vm)
+        vm.uiState.warteAuf { !it.laden }
+        vm.wiederherstellungOeffnen()
+        val eintrag = vm.uiState.warteAuf { it.wiederherstellung?.liste != null }.wiederherstellung!!.liste!!.single { it.name == name }
+        vm.auswaehlen(eintrag)
+        vm.uiState.warteAuf { it.wiederherstellung?.vorschau != null }
+        vm.wiederherstellen()
+        store.clear() // Zurück: viewModelScope ist beendet
+
+        // Die neu geöffnete Seite zeigt das Ergebnis, die Daten sind vollständig zurück
+        val neu = vm()
+        assertThat(neu.uiState.warteAuf { it.meldung != null }.meldung).isEqualTo(SicherungMeldung.Wiederhergestellt)
+        val aktiv = runBlocking { db.zeitbuchungDao().alleRoh() }.filter { it.deletedAt == null }.map { it.id }
+        assertThat(aktiv).contains("gesichert")
+        neu.meldungGelesen()
+        assertThat(neu.uiState.warteAuf { it.meldung == null }.arbeitet).isFalse()
     }
 
     @Test

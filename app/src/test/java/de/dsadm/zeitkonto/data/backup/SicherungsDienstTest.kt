@@ -258,6 +258,72 @@ class SicherungsDienstTest : ViewModelTestBasis() {
         assertThat(runBlocking { dienst.vorschau(kopie, null) }.anzahlBuchungen).isEqualTo(1) // nur „b“ war aktiv
     }
 
+    /**
+     * Jedes Feld jeder Tabelle übersteht Sichern und Wiederherstellen. Alle Felder sind befüllt (auch
+     * die optionalen, gelöschte Zeilen inklusive): Fehlt ein neues Feld im Backup-Format, schlägt
+     * dieser Test fehl statt dass es beim Wiederherstellen still verloren geht.
+     */
+    @Test
+    fun `Rundreise ueber Sicherung und Wiederherstellung erhaelt alle Felder`() {
+        val t0 = java.time.Instant.parse("2026-03-01T07:15:30Z")
+        val t1 = java.time.Instant.parse("2026-03-02T08:00:00Z")
+        val t2 = java.time.Instant.parse("2026-03-03T09:45:00Z")
+        val tag = java.time.LocalDate.of(2026, 3, 4)
+        runBlocking {
+            db.einstellungenDao().leeren()
+            db.einstellungenDao().einfuegen(
+                listOf(
+                    de.dsadm.zeitkonto.data.db.EinstellungenEntity(
+                        bundesland = Bundesland.BAYERN, mariaeHimmelfahrtBayern = false, augsburgerFriedensfest = true,
+                        fronleichnamSachsenThueringen = true, sondertagregel = de.dsadm.zeitkonto.domain.model.Sondertagregel.GANZER_TAG,
+                        pausenautomatik = false, pause1AbMinuten = 361, pause1Minuten = 31, pause2AbMinuten = 541, pause2Minuten = 46,
+                        maxTagesarbeitszeitMinuten = 599, saldoObergrenzeMinuten = 2400, startsaldoMinuten = -75,
+                        stichtag = tag.minusDays(60), urlaubsanspruchJahr = 27.5, eintrittsdatum = tag.minusDays(90),
+                        verfallMonat = 4, verfallTag = 15, verfallHinweisVorlaufTage = 21, createdAt = t0, updatedAt = t1, deletedAt = null,
+                    ),
+                ),
+            )
+            db.arbeitszeitmodellDao().leeren()
+            db.arbeitszeitmodellDao().einfuegen(
+                listOf(de.dsadm.zeitkonto.data.db.ArbeitszeitmodellEntity("m1", tag.minusDays(60), 481, 482, 483, 484, 300, 60, 30, t0, t1, t2)),
+            )
+            db.zeitbuchungDao().einfuegen(
+                listOf(de.dsadm.zeitkonto.data.db.ZeitbuchungEntity("z1", t0, t1, "America/New_York", BuchungsTyp.PAUSE, "Notiz z", t0, t1, t2)),
+            )
+            db.abwesenheitDao().einfuegen(
+                listOf(
+                    de.dsadm.zeitkonto.data.db.AbwesenheitEntity(
+                        "a1", tag, de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp.DIENSTREISE, de.dsadm.zeitkonto.domain.model.Umfang.HALB,
+                        245, "Notiz a", "block-1", t0, t1, t2,
+                    ),
+                ),
+            )
+            db.tagesinfoDao().einfuegen(listOf(de.dsadm.zeitkonto.data.db.TagesinfoEntity("t1", tag, true, t0, t1, t2)))
+            db.jahreskonfigDao().einfuegen(listOf(de.dsadm.zeitkonto.data.db.JahreskonfigEntity("j1", 2031, 28.5, 3.5, 1.5, t0, t1, t2)))
+        }
+        blockierend {
+            prefs.setzeErinnerung(LocalTime.of(19, 47), false)
+            prefs.setzeEintragErinnerung(false)
+        }
+        fun stand() = runBlocking {
+            listOf(
+                db.zeitbuchungDao().alleRoh(), db.abwesenheitDao().alleRoh(), db.tagesinfoDao().alleRoh(),
+                db.arbeitszeitmodellDao().alleRoh(), db.jahreskonfigDao().alleRoh(), db.einstellungenDao().alleRoh(),
+            ) to prefs.einstellungen.first().let { Triple(it.erinnerungUhrzeit, it.erinnerungAktiv, it.eintragErinnerungAktiv) }
+        }
+        val vorher = stand()
+
+        // Über das Dateiformat (JSON) hin und zurück, dann alles ersetzen
+        val bytes = BackupCodec.kodiere(runBlocking { dienst.erstelleDatei() }, null)
+        runBlocking {
+            db.zeitbuchungDao().leeren(); db.abwesenheitDao().leeren(); db.tagesinfoDao().leeren(); db.jahreskonfigDao().leeren()
+            prefs.setzeErinnerung(LocalTime.of(20, 0), true)
+            prefs.setzeEintragErinnerung(true)
+            dienst.importieren(dienst.dekodiere(bytes, null).first)
+        }
+        assertThat(stand()).isEqualTo(vorher)
+    }
+
     @Test
     fun `Import einer Datei im Schema 1 von einem anderen Geraet`() {
         val text = javaClass.getResource("/backup/backup-schema1.json")!!.readBytes()
