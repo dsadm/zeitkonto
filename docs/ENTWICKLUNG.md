@@ -16,6 +16,10 @@ Fachliches: [FUNKTIONEN.md](FUNKTIONEN.md).
 - `java.time` für alle Zeitberechnungen
 - Gradle Kotlin DSL mit Version Catalog (`gradle/libs.versions.toml`)
 - minSdk 26, compileSdk 37.2, targetSdk 37
+- Zielgeräte sind Telefone (Entscheidung, Issue #32): kein NavigationRail und keine adaptive
+  Breite für Tablets. Die Ausrichtung ist bewusst nicht festgelegt – Android 16 ignoriert das
+  auf großen Bildschirmen ohnehin –, Querformat und große Schrift auf Telefonen müssen
+  funktionieren.
 - Das Domain-Modul wird gegen die JDK-8-API kompiliert (`-Xjdk-release=1.8`). Das entspricht
   `java.time` auf Android 8. Neuere Methoden wie `Duration.toSeconds()` fallen so schon beim
   Kompilieren auf und nicht erst als Absturz auf alten Geräten.
