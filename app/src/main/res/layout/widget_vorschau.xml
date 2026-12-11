@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vorschau in der Widget-Auswahl (Android 12+): statisches Abbild des Widgets im hellen Schema. -->
+<!-- Vorschau in der Widget-Auswahl (Android 12+): statisches Abbild des Widgets im hellen Schema.
+     Wird als RemoteViews dargestellt, ohne AppCompat: android:tint ist hier richtig. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_vorschau_hintergrund"
@@ -19,7 +21,8 @@
             android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_stat_zeitkonto"
-            android:tint="#1E6FBF" />
+            android:tint="#1E6FBF"
+            tools:ignore="UseAppTint" />
 
         <TextView
             android:layout_width="wrap_content"
