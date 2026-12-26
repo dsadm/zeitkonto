@@ -43,7 +43,15 @@ class UngueltigeDateiException(meldung: String) : Exception(meldung)
  * Jede Datei erhält einen neuen zufälligen IV; der Salt gehört zum abgeleiteten Schlüssel.
  */
 object BackupVerschluesselung {
-    const val ITERATIONEN = 310_000
+    /**
+     * Für neu abgeleitete Schlüssel (OWASP-Empfehlung für PBKDF2-HMAC-SHA256). Jede Datei trägt die
+     * Zahl, mit der ihr Schlüssel abgeleitet wurde. Ein schon eingerichteter Schlüssel behält seine
+     * Zahl, bis die Verschlüsselung mit dem Passwort neu eingerichtet wird.
+     */
+    const val ITERATIONEN = 600_000
+
+    /** Bisheriger Wert; gilt für gespeicherte Schlüssel ohne vermerkte Iterationszahl. */
+    const val ITERATIONEN_BISHER = 310_000
 
     /** Obergrenze für die Iterationszahl aus einer Datei; reichlich Luft für künftige Erhöhungen. */
     const val MAX_ITERATIONEN = 5_000_000

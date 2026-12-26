@@ -40,7 +40,9 @@ Nur durch Funktionen, die du selbst auslöst oder einrichtest:
 - **Android-Gerätesicherung:** Standardmäßig nimmt die App ihre Datenbank in die Sicherung von
   Android auf. Ob und wohin Android sichert (z. B. in dein Google-Konto), legst du in den
   Android-Einstellungen fest. In der App lässt sich das unter „Sicherung und Wiederherstellung“
-  abschalten.
+  abschalten. Ab Android 9 enthält die Cloud-Sicherung die Daten nur, wenn die Gerätesicherung
+  Ende-zu-Ende-verschlüsselt ist (also eine Displaysperre eingerichtet ist); die Übertragung von
+  Gerät zu Gerät ist davon nicht betroffen.
 - **Export:** CSV- und PDF-Dateien werden nur dort gespeichert, wo du sie ablegst.
 
 Die Internet-Berechtigung nutzt die App ausschließlich für die WebDAV-Sicherung.
@@ -109,7 +111,9 @@ Only through features you trigger or set up yourself:
   Keystore. Optionally, backups are additionally encrypted with a password (AES-256-GCM).
 - **Android device backup:** By default the app includes its database in Android's backup.
   Whether and where Android backs up (e.g. to your Google account) is controlled in the Android
-  settings. You can turn this off in the app under “Backup and restore”.
+  settings. You can turn this off in the app under “Backup and restore”. From Android 9 on, the
+  cloud backup only includes the data if the device backup is end-to-end encrypted (i.e. a screen
+  lock is set); device-to-device transfer is unaffected.
 - **Export:** CSV and PDF files are saved only where you put them.
 
 The app uses the internet permission solely for WebDAV backups.

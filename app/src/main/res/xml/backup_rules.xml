@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto Backup bis Android 11: Datenbank und App-Einstellungen einschließen;
+<!-- Android Auto Backup bis Android 8.1 (ab Android 9 gilt xml-v28): Datenbank und App-Einstellungen einschließen;
      die Sicherungs-Einstellungen (datastore/sicherung) sind gerätegebunden und bleiben draußen.
      Der verlässliche Sicherungsweg ist das app-eigene Backup (Phase 4). -->
 <full-backup-content>

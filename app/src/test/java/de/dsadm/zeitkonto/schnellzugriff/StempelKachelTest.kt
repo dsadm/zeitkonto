@@ -1,6 +1,8 @@
 package de.dsadm.zeitkonto.schnellzugriff
 
 import android.app.Application
+import android.app.PendingIntent
+import android.content.Intent
 import android.os.Looper
 import android.service.quicksettings.Tile
 import androidx.test.core.app.ApplicationProvider
@@ -90,6 +92,16 @@ class StempelKachelTest : ViewModelTestBasis() {
         k.onClick()
         warte { k.qsTile.state == Tile.STATE_ACTIVE }
         assertThat(status()).isEqualTo(StempelStatus.ARBEITET)
+    }
+
+    @Test
+    fun `Die Kachel teilt ihren PendingIntent nicht mit der Erinnerung`() {
+        val erinnerung = PendingIntent.getActivity(
+            app, 0, Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_KORREKTUR, true), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val kachel = StempelKachel.oeffnenPendingIntent(app, Intent(app, MainActivity::class.java))
+        assertThat(kachel).isNotEqualTo(erinnerung)
+        assertThat(shadowOf(kachel).savedIntent.hasExtra(MainActivity.EXTRA_KORREKTUR)).isFalse()
     }
 
     // Ab Android 14 nutzt die Kachel startActivityAndCollapse(PendingIntent), das Robolectric nicht nachbildet

@@ -50,8 +50,21 @@ class BackupCodecTest {
             assertThat(manipuliert.toString(Charsets.UTF_8)).contains("\"iterationen\":$zahl")
             assertThrows(UngueltigeDateiException::class.java) { BackupCodec.dekodiere(manipuliert, null, "geheim123".toCharArray()) }
         }
-        // Die eigene Einstellung (310.000) und deutlich höhere künftige Werte bleiben erlaubt
-        assertThat(BackupVerschluesselung.MAX_ITERATIONEN).isAtLeast(10 * BackupVerschluesselung.ITERATIONEN)
+        // Die eigene Einstellung (600.000) und deutlich höhere künftige Werte bleiben erlaubt
+        assertThat(BackupVerschluesselung.MAX_ITERATIONEN).isAtLeast(5 * BackupVerschluesselung.ITERATIONEN)
+    }
+
+    @Test
+    fun `Dateien mit bisheriger Iterationszahl bleiben lesbar, neue Schluessel nutzen die hoehere`() {
+        val d = datei("2026-11-30T07:00:00Z")
+        val alt = BackupVerschluesselung.ableiten("geheim123".toCharArray(), iterationen = BackupVerschluesselung.ITERATIONEN_BISHER)
+        val altDatei = BackupCodec.kodiere(d, alt)
+        assertThat(BackupVerschluesselung.huelle(altDatei).iterationen).isEqualTo(310_000)
+        assertThat(BackupCodec.dekodiere(altDatei, null, "geheim123".toCharArray()).first).isEqualTo(d)
+
+        val neu = BackupVerschluesselung.ableiten("geheim123".toCharArray())
+        assertThat(neu.iterationen).isEqualTo(600_000)
+        assertThat(BackupVerschluesselung.huelle(BackupCodec.kodiere(d, neu)).iterationen).isEqualTo(600_000)
     }
 
     @Test

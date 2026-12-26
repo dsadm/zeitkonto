@@ -1,6 +1,24 @@
 package de.dsadm.zeitkonto.ui.sicherung
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import de.dsadm.zeitkonto.data.backup.BackupEintrag
+
+/**
+ * Passwort-Eingaben nur im Arbeitsspeicher des ViewModels: Sie überstehen das Drehen, landen aber nie
+ * im gesicherten Zustand der Activity und sind nach dem Ende des Prozesses weg.
+ */
+class PasswortFelder {
+    val webDav = TextFieldState()
+    val neu = TextFieldState()
+    val wiederholung = TextFieldState()
+    val wiederherstellung = TextFieldState()
+
+    fun neuesPasswortLeeren() {
+        neu.clearText()
+        wiederholung.clearText()
+    }
+}
 
 /**
  * Was der Sicherungs-Screen auslösen kann. Der Screen kennt nur [SicherungUiState] und diese
@@ -8,6 +26,9 @@ import de.dsadm.zeitkonto.data.backup.BackupEintrag
  * Attrappe testen lässt. Datei- und Ordnerwahl laufen über die Route (Activity-Result-Launcher).
  */
 interface SicherungAktionen {
+    /** Eingaben der Passwort-Dialoge; siehe [PasswortFelder]. */
+    val passwortFelder: PasswortFelder
+
     fun meldungGelesen()
 
     // Ziel
