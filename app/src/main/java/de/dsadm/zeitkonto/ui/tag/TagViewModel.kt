@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.tag
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,7 +23,9 @@ import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
 import de.dsadm.zeitkonto.ui.common.Entwurf
+import de.dsadm.zeitkonto.ui.common.ticker
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,7 +60,7 @@ data class TagBuchung(
 
 data class TagAbwesenheit(val abwesenheit: Abwesenheit, val gewertet: Boolean)
 
-enum class EditorFehler { ENDE_FEHLT, ENDE_GLEICH_BEGINN, BEREITS_OFFEN }
+enum class EditorFehler { ENDE_FEHLT, ENDE_GLEICH_BEGINN, ENDE_VOR_BEGINN, BEREITS_OFFEN }
 
 /** Bearbeiten oder Anlegen einer Buchung; Zeiten in der Zeitzone der Buchung. */
 data class BuchungEditor(
@@ -169,7 +172,9 @@ class TagViewModel @Inject constructor(
         editor.fluss,
         formular.eingabe,
         loeschen,
-    ) { k, e, f, l ->
+        // Laufende Buchungen zählen mit der Zeit weiter
+        ticker(zeit, 60_000),
+    ) { k, e, f, l, _ ->
         // Formular-Vorschau immer aus dem aktuellen Datenstand ableiten
         berechne(k).copy(editor = e, formular = formular.anzeige(f, k), loeschen = l)
     }
@@ -281,13 +286,26 @@ class TagViewModel @Inject constructor(
         val beginnTag = if (e.beginnFolgetag && e.typ == BuchungsTyp.PAUSE) datum.plusDays(1) else datum
         val beginn = beginnTag.atTime(e.beginn).atZone(e.zone).toInstant()
         val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) beginnTag.plusDays(1) else beginnTag).atTime(t).atZone(e.zone).toInstant() }
+        // Erst als Zeitpunkte geprüft: Eine bei der Zeitumstellung übersprungene Uhrzeit rückt eine Stunde vor
+        if (ende != null && !ende.isAfter(beginn)) {
+            editor.aendern { it?.copy(fehler = EditorFehler.ENDE_VOR_BEGINN) }
+            return
+        }
         // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon
         editor.wert = e.copy(speichert = true)
         viewModelScope.launch {
-            val buchung = Zeitbuchung(e.id ?: ids.neu(), beginn, ende, e.zone, e.typ, e.notiz.trim().ifEmpty { null })
-            when (buchungen.korrigieren(buchung)) {
-                Korrektur.OK -> editor.wert = null
-                Korrektur.BEREITS_OFFEN -> editor.aendern { it?.copy(fehler = EditorFehler.BEREITS_OFFEN, speichert = false) }
+            try {
+                val buchung = Zeitbuchung(e.id ?: ids.neu(), beginn, ende, e.zone, e.typ, e.notiz.trim().ifEmpty { null })
+                when (buchungen.korrigieren(buchung)) {
+                    Korrektur.OK -> editor.wert = null
+                    Korrektur.BEREITS_OFFEN -> editor.aendern { it?.copy(fehler = EditorFehler.BEREITS_OFFEN, speichert = false) }
+                }
+            } catch (abbruch: CancellationException) {
+                throw abbruch
+            } catch (fehler: Exception) {
+                // Der Editor bleibt mit den Eingaben offen, Speichern lässt sich erneut versuchen
+                Log.e("TagViewModel", "Buchung nicht gespeichert", fehler)
+                editor.aendern { it?.copy(speichert = false) }
             }
         }
     }

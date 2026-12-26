@@ -16,6 +16,7 @@ import de.dsadm.zeitkonto.ui.einrichtung.EinrichtungViewModel
 import de.dsadm.zeitkonto.ui.einstellungen.EinstellungenViewModel
 import de.dsadm.zeitkonto.ui.kalender.KalenderViewModel
 import de.dsadm.zeitkonto.ui.tag.EditorFehler
+import de.dsadm.zeitkonto.data.repository.IdGenerator
 import de.dsadm.zeitkonto.ui.tag.TagViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -491,6 +492,34 @@ class TagViewModelTest : ViewModelTestBasis() {
         // offene Pause erhält die Mindestpause (30 min) -> 8:30 brutto, 8:00 netto
         assertThat(alle.single { it.id == "pause" }.ende).isEqualTo(um(24, 12, 30))
         assertThat(vm.uiState.warteAuf { it.ist == Duration.ofHours(8) }.saldo).isEqualTo(Duration.ZERO)
+    }
+
+    @Test
+    fun `Ende in der bei der Zeitumstellung uebersprungenen Stunde ist ein Fehler`() {
+        val vm = vm("2027-03-28")
+        vm.uiState.warteAuf { !it.laden }
+        vm.buchungNeu(BuchungsTyp.ARBEIT)
+        // 02:30 gibt es in dieser Nacht nicht und wird zu 03:30 – damit liegt 03:15 davor
+        vm.editorAendern { it.copy(beginn = LocalTime.of(2, 30), ende = LocalTime.of(3, 15)) }
+        vm.editorSpeichern()
+        val editor = vm.uiState.warteAuf { it.editor?.fehler != null }.editor!!
+        assertThat(editor.fehler).isEqualTo(EditorFehler.ENDE_VOR_BEGINN)
+        assertThat(editor.speichert).isFalse()
+        assertThat(runBlocking { buchungen.alle.first() }).isEmpty()
+    }
+
+    @Test
+    fun `Scheitert das Speichern, ist Speichern wieder moeglich`() {
+        val defekt = object : IdGenerator {
+            override fun neu(): String = error("Speichern scheitert")
+        }
+        val handle = SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-25"))
+        val vm = TagViewModel(handle, konto, buchungen, abwesenheiten, konfig, zeit, defekt).verwaltet()
+        vm.uiState.warteAuf { !it.laden }
+        vm.buchungNeu(BuchungsTyp.ARBEIT)
+        vm.uiState.warteAuf { it.editor != null }
+        vm.editorSpeichern()
+        vm.uiState.warteAuf { it.editor?.speichert == false }
     }
 
     @Test

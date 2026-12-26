@@ -210,6 +210,7 @@ private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
                     when (it) {
                         EditorFehler.ENDE_FEHLT -> R.string.fehler_ende_fehlt
                         EditorFehler.ENDE_GLEICH_BEGINN -> R.string.fehler_ende_gleich
+                        EditorFehler.ENDE_VOR_BEGINN -> R.string.fehler_ende_vor_beginn
                         EditorFehler.BEREITS_OFFEN -> R.string.fehler_bereits_offen
                     },
                 ),
