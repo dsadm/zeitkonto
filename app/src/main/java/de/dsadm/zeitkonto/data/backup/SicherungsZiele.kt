@@ -38,6 +38,9 @@ interface SicherungsZiel {
 enum class FehlerGrund {
     KEIN_ZUGRIFF, NICHT_ERREICHBAR, ZERTIFIKAT, ANMELDUNG, SERVER, DATEI, WEBDAV_PASSWORT, SCHLUESSEL, KEIN_ZIEL, UNSICHER, ZU_GROSS,
     PASSWORT_NOETIG, FALSCHES_PASSWORT, NEUERE_VERSION, UNBEKANNT,
+
+    /** Ziel im Heimnetz, aber die Berechtigung dafür fehlt (ab Android 17, siehe [Heimnetz]). */
+    HEIMNETZ,
 }
 
 class SicherungsFehler(val grund: FehlerGrund, val detail: String? = null, cause: Throwable? = null) :
@@ -185,12 +188,17 @@ class SafZiel(private val context: Context, private val ordnerUri: Uri) : Sicher
     }
 }
 
-/** WebDAV-Server (z. B. Synology-NAS, Nextcloud). Die URL zeigt auf den Sicherungsordner. */
+/**
+ * WebDAV-Server (z. B. Synology-NAS, Nextcloud). Die URL zeigt auf den Sicherungsordner.
+ * [heimnetzGesperrt] sagt nach einem Verbindungsfehler, ob der Host im Heimnetz liegt und die
+ * Berechtigung dafür fehlt (läuft im Netz-Thread, darf DNS fragen).
+ */
 class WebDavZiel(
     url: String,
     private val benutzer: String,
     private val passwort: String,
     private val client: OkHttpClient,
+    private val heimnetzGesperrt: (host: String) -> Boolean = { false },
 ) : SicherungsZiel {
     private val basis: HttpUrl = (if (url.endsWith("/")) url else "$url/").toHttpUrl()
     private val anmeldung = Credentials.basic(benutzer, passwort, Charsets.UTF_8)
@@ -203,7 +211,12 @@ class WebDavZiel(
             client.newCall(request).execute().use(block)
         } catch (e: IOException) {
             if (e is SicherungsFehler) throw e
-            throw SicherungsFehler(if (e is SSLException) FehlerGrund.ZERTIFIKAT else FehlerGrund.NICHT_ERREICHBAR, cause = e)
+            val grund = when {
+                e is SSLException -> FehlerGrund.ZERTIFIKAT
+                heimnetzGesperrt(request.url.host) -> FehlerGrund.HEIMNETZ
+                else -> FehlerGrund.NICHT_ERREICHBAR
+            }
+            throw SicherungsFehler(grund, cause = e)
         }
     }
 

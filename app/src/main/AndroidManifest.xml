@@ -7,6 +7,8 @@
     <!-- Nur für das vom Nutzer selbst konfigurierte WebDAV-Sicherungsziel; keine anderen Verbindungen -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Ab Android 17: WebDAV-Ziel im Heimnetz (z. B. NAS); nur bei Bedarf zur Laufzeit erfragt -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".ZeitkontoApp"

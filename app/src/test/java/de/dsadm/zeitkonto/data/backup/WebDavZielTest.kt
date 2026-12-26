@@ -32,6 +32,25 @@ class WebDavZielTest {
     private fun antwort(code: Int, body: String = "") = MockResponse.Builder().code(code).body(body).build()
 
     @Test
+    fun `gesperrtes Heimnetz wird als eigener Fehler gemeldet`() {
+        val url = server.url("/dav/zeitkonto").toString()
+        server.close() // Verbindung schlägt fehl wie bei fehlender Heimnetz-Berechtigung
+        val gesperrt = WebDavZiel(url, "david", "pw", OkHttpClient(), heimnetzGesperrt = { true })
+        val e = assertThrows(SicherungsFehler::class.java) { runBlocking { gesperrt.verbindungTesten() } }
+        assertThat(e.grund).isEqualTo(FehlerGrund.HEIMNETZ)
+        assertThat(FehlerInfo.aus(e).wiederholbar).isFalse()
+    }
+
+    @Test
+    fun `ohne Heimnetz-Sperre bleibt es bei nicht erreichbar`() {
+        val url = server.url("/dav/zeitkonto").toString()
+        server.close()
+        val offen = WebDavZiel(url, "david", "pw", OkHttpClient(), heimnetzGesperrt = { false })
+        val e = assertThrows(SicherungsFehler::class.java) { runBlocking { offen.verbindungTesten() } }
+        assertThat(e.grund).isEqualTo(FehlerGrund.NICHT_ERREICHBAR)
+    }
+
+    @Test
     fun `Datei hochladen mit Basic-Auth`() {
         server.enqueue(antwort(201))
         runBlocking { ziel.schreiben("zeitkonto-20261129-100000-Pixel.json", "{}".toByteArray()) }

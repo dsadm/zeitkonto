@@ -1,6 +1,6 @@
 # Datenschutzerklärung / Privacy Policy – Zeitkonto
 
-Stand / Last updated: 30.11.2026 · [Deutsch](#deutsch) · [English](#english)
+Stand / Last updated: 26.12.2026 · [Deutsch](#deutsch) · [English](#english)
 
 ---
 
@@ -50,6 +50,9 @@ Die Internet-Berechtigung nutzt die App ausschließlich für die WebDAV-Sicherun
 - **Benachrichtigungen:** für die Erinnerungen „Ausstempeln vergessen?“ und „Heute noch keine
   Zeit erfasst“.
 - **Internet / Netzwerkstatus:** nur für die WebDAV-Sicherung.
+- **Geräte im lokalen Netzwerk (ab Android 17):** nur wenn dein WebDAV-Ziel im Heimnetz liegt
+  (z. B. ein NAS). Die App fragt erst danach, wenn die Verbindung dorthin daran scheitert, und
+  verbindet sich nur mit der von dir eingetragenen Adresse.
 - **Biometrie (optional):** Die App-Sperre nutzt die Entsperrfunktion von Android. Fingerabdruck-
   oder Gesichtsdaten erhält die App nicht.
 
@@ -115,6 +118,9 @@ The app uses the internet permission solely for WebDAV backups.
 
 - **Notifications:** for the reminders “Forgot to clock out?” and “No time recorded today”.
 - **Internet / network state:** only for WebDAV backups.
+- **Devices on the local network (Android 17 and later):** only if your WebDAV target is on your
+  home network (e.g. a NAS). The app asks only when the connection fails for that reason, and it
+  connects only to the address you entered.
 - **Biometrics (optional):** The app lock uses Android's unlock function. The app never receives
   fingerprint or face data.
 

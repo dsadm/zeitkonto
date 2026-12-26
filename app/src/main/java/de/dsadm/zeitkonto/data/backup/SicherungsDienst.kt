@@ -74,14 +74,16 @@ open class SicherungsZielFabrik @Inject constructor(
             pruefeHttps(url) // auch für früher gespeicherte http-Adressen
             val passwort = k.webdavPasswortGeheim?.let { geheimnisse.entschluesseln(it) }?.toString(Charsets.UTF_8)
                 ?: throw SicherungsFehler(FehlerGrund.WEBDAV_PASSWORT)
-            WebDavZiel(url, k.webdavBenutzer.orEmpty(), passwort, client)
+            WebDavZiel(url, k.webdavBenutzer.orEmpty(), passwort, client, ::heimnetzGesperrt)
         }
     }
 
     open fun webDav(url: String, benutzer: String, passwort: String): WebDavZiel {
         pruefeHttps(url)
-        return WebDavZiel(url, benutzer, passwort, client)
+        return WebDavZiel(url, benutzer, passwort, client, ::heimnetzGesperrt)
     }
+
+    private fun heimnetzGesperrt(host: String) = Heimnetz.berechtigungFehlt(context) && Heimnetz.istLokal(host)
 
     open fun lokal(): SicherungsZiel = LokalesZiel(File(context.filesDir, "sicherheitskopien"))
 }

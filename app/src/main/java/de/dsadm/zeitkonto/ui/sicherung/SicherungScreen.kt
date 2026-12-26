@@ -1,5 +1,8 @@
 package de.dsadm.zeitkonto.ui.sicherung
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -62,6 +65,7 @@ import de.dsadm.zeitkonto.ui.common.VollbildDialog
 import de.dsadm.zeitkonto.data.backup.SicherungKonfig
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -73,6 +77,7 @@ import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.data.backup.BackupQuelle
 import de.dsadm.zeitkonto.data.backup.FehlerGrund
+import de.dsadm.zeitkonto.data.backup.Heimnetz
 import de.dsadm.zeitkonto.data.backup.FehlerInfo
 import de.dsadm.zeitkonto.data.backup.ZielTyp
 import de.dsadm.zeitkonto.ui.common.Formatierung
@@ -113,6 +118,7 @@ fun fehlerText(info: FehlerInfo): String {
             FehlerGrund.FALSCHES_PASSWORT -> R.string.sich_fehler_falsches_passwort
             FehlerGrund.NEUERE_VERSION -> R.string.sich_fehler_neuere_version
             FehlerGrund.UNBEKANNT -> R.string.sich_fehler_unbekannt
+            FehlerGrund.HEIMNETZ -> R.string.sich_fehler_heimnetz
         },
     )
     return info.detail?.let { "$text ($it)" } ?: text
@@ -301,10 +307,36 @@ private fun WebDavDialog(f: WebDavFormular, k: SicherungKonfig, aktionen: Sicher
         PasswortFeld(passwort, R.string.sich_webdav_passwort)
         Text(stringResource(R.string.sich_webdav_keystore), style = MaterialTheme.typography.bodySmall)
         f.fehler?.let { Text(fehlerText(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage()) }
+        if (f.fehler?.grund == FehlerGrund.HEIMNETZ && !f.testet) HeimnetzErlauben(onErlaubt = { aktionen.webDavSpeichern(passwort.text.toString()) })
         if (f.testet) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircularProgressIndicator(Modifier.padding(4.dp))
             Text(stringResource(R.string.sich_webdav_test))
         }
+    }
+}
+
+/**
+ * Erfragt die Heimnetz-Berechtigung ([Heimnetz]) und wiederholt danach den Vorgang ([onErlaubt]).
+ * Nach einer Ablehnung fragt Android oft nicht mehr nach – dann führt der Knopf in die App-Einstellungen.
+ */
+@Composable
+private fun HeimnetzErlauben(onErlaubt: () -> Unit) {
+    val context = LocalContext.current
+    var abgelehnt by rememberSaveable { mutableStateOf(false) }
+    val anfrage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { erlaubt ->
+        if (erlaubt) onErlaubt() else abgelehnt = true
+    }
+    if (!abgelehnt) {
+        Button(onClick = { anfrage.launch(Heimnetz.BERECHTIGUNG) }, modifier = Modifier.testTag("heimnetz_erlauben")) {
+            Text(stringResource(R.string.sich_heimnetz_erlauben))
+        }
+    } else {
+        OutlinedButton(
+            onClick = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            },
+            modifier = Modifier.testTag("heimnetz_einstellungen"),
+        ) { Text(stringResource(R.string.sich_heimnetz_einstellungen)) }
     }
 }
 
@@ -521,6 +553,7 @@ private fun StatusKarte(state: SicherungUiState, onSichern: () -> Unit, onWieder
                         modifier = Modifier.padding(start = 6.dp).testTag("letzter_fehler"),
                     )
                 }
+                if (FehlerInfo.ausText(fehler).grund == FehlerGrund.HEIMNETZ && !state.arbeitet) HeimnetzErlauben(onErlaubt = onSichern)
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onSichern, enabled = k.zielKonfiguriert && !state.arbeitet, modifier = Modifier.weight(1f).testTag("jetzt_sichern")) {
