@@ -77,6 +77,8 @@ data class HeuteUiState(
     val saldoGesamt: Duration? = null,
     /** Aktuelle Uhrzeit für die Zeitleiste; `null` = Ende der laufenden Buchung. */
     val uhrzeit: LocalTime? = null,
+    /** Ein Stempel wird gerade geschrieben: Die Stempelknöpfe sind so lange gesperrt. */
+    val stempelt: Boolean = false,
 ) {
     // Vergessene Buchungen zählen nicht als Anwesenheit: Pause und Gehen betreffen sie nie
     val kommenMoeglich: Boolean get() = status == StempelStatus.NICHT_ANWESEND
@@ -96,6 +98,9 @@ data class Gestempelt(
     /** Beim Stempeln mit beendete Buchungen (Pause beim Gehen); Rückgängig öffnet sie wieder. */
     val mitBeendet: List<Zeitbuchung> = emptyList(),
 )
+
+/** Was nach einer Stempelaktion zu zeigen ist. */
+private typealias Folge = suspend () -> Unit
 
 @HiltViewModel
 class HeuteViewModel @Inject constructor(
@@ -126,8 +131,13 @@ class HeuteViewModel @Inject constructor(
         stempel.compareAndSet(g, null)
     }
 
+    /** Sperre gegen Doppeltipps: Solange eine Stempelaktion läuft, werden weitere ignoriert. */
+    private val stempelt = MutableStateFlow(false)
+
     val uiState: StateFlow<HeuteUiState> =
-        combine(kontoRepository.konto.filterNotNull(), ticker(zeit)) { konto, jetzt -> berechne(konto, jetzt) }
+        combine(kontoRepository.konto.filterNotNull(), ticker(zeit), stempelt) { konto, jetzt, laeuft ->
+            berechne(konto, jetzt).copy(stempelt = laeuft)
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HeuteUiState())
 
@@ -177,16 +187,15 @@ class HeuteViewModel @Inject constructor(
         )
     }
 
-    fun kommen() {
-        viewModelScope.launch {
-            val konto = kontoRepository.aktuellesKonto() ?: return@launch
-            val jetzt = zeit.jetzt()
-            val vergessen = konto.heute(jetzt, zeit.zone()).vergesseneArbeit
-            if (vergessen != null) {
-                frage.value = VergessenDialog.zu(vergessen, konto, jetzt)
-            } else {
-                stempeln(StempelArt.KOMMEN) { buchungen.kommen() }
-            }
+    fun kommen() = einzeln {
+        val konto = kontoRepository.aktuellesKonto() ?: return@einzeln KEINE_FOLGE
+        val jetzt = zeit.jetzt()
+        val vergessen = konto.heute(jetzt, zeit.zone()).vergesseneArbeit
+        if (vergessen != null) {
+            frage.value = VergessenDialog.zu(vergessen, konto, jetzt)
+            KEINE_FOLGE
+        } else {
+            stempeln(StempelArt.KOMMEN) { buchungen.kommen() }
         }
     }
 
@@ -198,8 +207,10 @@ class HeuteViewModel @Inject constructor(
             frage.value = d.copy(fehler = true)
             return
         }
-        frage.value = null
-        stempeln(StempelArt.KOMMEN) { buchungen.nachKorrekturKommen(d.buchungId, ende) }
+        einzeln {
+            frage.value = null
+            stempeln(StempelArt.KOMMEN) { buchungen.nachKorrekturKommen(d.buchungId, ende) }
+        }
     }
 
     fun kommenAbbrechen() {
@@ -210,24 +221,40 @@ class HeuteViewModel @Inject constructor(
         when (status) {
             StempelStatus.IN_PAUSE -> stempeln(StempelArt.PAUSE_ENDE) { buchungen.pauseBeenden() }
             StempelStatus.ARBEITET -> stempeln(StempelArt.PAUSE_START) { buchungen.pauseStarten() }
-            StempelStatus.NICHT_ANWESEND -> meldungenKanal.send(HeuteMeldung.NICHT_ANWESEND)
+            StempelStatus.NICHT_ANWESEND -> melden(HeuteMeldung.NICHT_ANWESEND)
         }
     }
 
     fun gehen() = mitStatus { status ->
-        if (status == StempelStatus.NICHT_ANWESEND) meldungenKanal.send(HeuteMeldung.NICHT_ANWESEND) else stempeln(StempelArt.GEHEN) { buchungen.gehen() }
+        if (status == StempelStatus.NICHT_ANWESEND) melden(HeuteMeldung.NICHT_ANWESEND) else stempeln(StempelArt.GEHEN) { buchungen.gehen() }
     }
 
     /**
      * Führt [aktion] mit dem Status nach frisch gelesenem Datenstand aus. Eine vergessene Buchung
      * zählt dort nicht als Anwesenheit – Pause und Gehen dürfen sie nicht jetzt beenden.
      */
-    private fun mitStatus(aktion: suspend (StempelStatus) -> Unit) {
+    private fun mitStatus(aktion: suspend (StempelStatus) -> Folge) = einzeln {
+        val konto = kontoRepository.aktuellesKonto() ?: return@einzeln KEINE_FOLGE
+        aktion(konto.heute(zeit.jetzt(), zeit.zone()).status)
+    }
+
+    /**
+     * Führt eine Stempelaktion aus, sofern gerade keine läuft. Ihre [Folge] (Bestätigung oder Meldung)
+     * wird erst nach dem Aufheben der Sperre sichtbar: Wer darauf reagiert, kann sofort weiterstempeln.
+     */
+    private fun einzeln(aktion: suspend () -> Folge) {
+        if (!stempelt.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
-            val konto = kontoRepository.aktuellesKonto() ?: return@launch
-            aktion(konto.heute(zeit.jetzt(), zeit.zone()).status)
+            val folge = try {
+                aktion()
+            } finally {
+                stempelt.value = false
+            }
+            folge()
         }
     }
+
+    private fun melden(meldung: HeuteMeldung): Folge = { meldungenKanal.send(meldung) }
 
     /**
      * Macht einen Stempel rückgängig: neue Buchung entfernen, beendete (samt mit beendeter Pause) wieder öffnen.
@@ -251,28 +278,28 @@ class HeuteViewModel @Inject constructor(
     }
 
     fun setzeHomeoffice(an: Boolean) {
-        viewModelScope.launch { konfiguration.setzeHomeoffice(zeit.heute(), an) }
+        // Der angezeigte Tag: In der Nachtschicht ist das nach Mitternacht noch der Beginntag
+        val angezeigt = uiState.value.takeUnless { it.laden } ?: return
+        viewModelScope.launch { konfiguration.setzeHomeoffice(angezeigt.datum, an) }
     }
 
-    private fun stempeln(art: StempelArt, aktion: suspend () -> StempelErgebnis) {
-        viewModelScope.launch {
-            val meldung = when (val ergebnis = aktion()) {
-                is StempelErgebnis.Ok -> {
-                    val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
-                    stempel.value = Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet)
-                    null
-                }
-                StempelErgebnis.BereitsAnwesend -> HeuteMeldung.BEREITS_ANWESEND
-                StempelErgebnis.NichtAnwesend -> HeuteMeldung.NICHT_ANWESEND
-                StempelErgebnis.BereitsInPause -> HeuteMeldung.BEREITS_IN_PAUSE
-                StempelErgebnis.KeinePause -> HeuteMeldung.KEINE_PAUSE
+    private suspend fun stempeln(art: StempelArt, aktion: suspend () -> StempelErgebnis): Folge =
+        when (val ergebnis = aktion()) {
+            is StempelErgebnis.Ok -> {
+                val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
+                val gestempelt = Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet)
+                ({ stempel.value = gestempelt })
             }
-            meldung?.let { meldungenKanal.send(it) }
+            StempelErgebnis.BereitsAnwesend -> melden(HeuteMeldung.BEREITS_ANWESEND)
+            StempelErgebnis.NichtAnwesend -> melden(HeuteMeldung.NICHT_ANWESEND)
+            StempelErgebnis.BereitsInPause -> melden(HeuteMeldung.BEREITS_IN_PAUSE)
+            StempelErgebnis.KeinePause -> melden(HeuteMeldung.KEINE_PAUSE)
         }
-    }
 
     companion object {
         /** So lange nach dem Stempeln lässt er sich zurücknehmen (die Snackbar ist deutlich kürzer sichtbar). */
         val RUECKGAENGIG_FRIST: Duration = Duration.ofMinutes(10)
+
+        private val KEINE_FOLGE: Folge = {}
     }
 }

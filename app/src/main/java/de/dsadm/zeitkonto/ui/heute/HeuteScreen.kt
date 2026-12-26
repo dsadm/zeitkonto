@@ -538,25 +538,27 @@ private fun StempelKnoepfe(
     // Mindesthöhe statt fester Höhe: bei großer Schrift wächst der Knopf und der Text bricht um
     val hoehe = 64.dp
     val form = RoundedCornerShape(20.dp)
+    val frei = !state.stempelt
     when (state.status) {
         StempelStatus.NICHT_ANWESEND -> Button(
             onClick = onKommen,
+            enabled = frei,
             shape = form,
             modifier = modifier.fillMaxWidth().heightIn(min = hoehe).testTag("kommen"),
         ) { KnopfInhalt(Icons.AutoMirrored.Outlined.Login, stringResource(R.string.heute_kommen)) }
         StempelStatus.ARBEITET -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilledTonalButton(onClick = onPause, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("pause")) {
+            FilledTonalButton(onClick = onPause, enabled = frei, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("pause")) {
                 KnopfInhalt(Icons.Outlined.Coffee, stringResource(R.string.heute_pause))
             }
-            Button(onClick = onGehen, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("gehen")) {
+            Button(onClick = onGehen, enabled = frei, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("gehen")) {
                 KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
             }
         }
         StempelStatus.IN_PAUSE -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onPause, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("pause")) {
+            Button(onClick = onPause, enabled = frei, shape = form, modifier = Modifier.weight(3f).heightIn(min = hoehe).testTag("pause")) {
                 KnopfInhalt(Icons.Outlined.PlayArrow, stringResource(R.string.heute_pause_beenden))
             }
-            OutlinedButton(onClick = onGehen, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("gehen")) {
+            OutlinedButton(onClick = onGehen, enabled = frei, shape = form, modifier = Modifier.weight(2f).heightIn(min = hoehe).testTag("gehen")) {
                 KnopfInhalt(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.heute_gehen))
             }
         }

@@ -105,16 +105,19 @@ class ZeitbuchungRepository @Inject constructor(
             dao.loesche(buchung.id, zeit.jetzt())
             return@withTransaction true
         }
-        val alle = listOf(buchung) + mitBeendet
+        val gestempelt = listOf(buchung) + mitBeendet
         // Room speichert Millisekunden, die Uhr liefert auf dem Gerät Mikrosekunden → nur auf Millisekunden vergleichen
-        val unveraendert = alle.all { b -> dao.nachId(b.id)?.let { it.deletedAt == null && it.ende?.toEpochMilli() == b.ende?.toEpochMilli() } == true }
-        val arbeitWiederOffen = alle.any { it.typ == BuchungsTyp.ARBEIT }
-        val pauseWiederOffen = alle.any { it.typ == BuchungsTyp.PAUSE }
+        val aktuell = gestempelt.mapNotNull { b ->
+            dao.nachId(b.id)?.takeIf { it.deletedAt == null && it.ende?.toEpochMilli() == b.ende?.toEpochMilli() }
+        }
+        val arbeitWiederOffen = aktuell.any { it.typ == BuchungsTyp.ARBEIT }
+        val pauseWiederOffen = aktuell.any { it.typ == BuchungsTyp.PAUSE }
         val konflikt = (arbeitWiederOffen && offen.any { it.typ == BuchungsTyp.ARBEIT }) ||
             (pauseWiederOffen && offen.any { it.typ == BuchungsTyp.PAUSE }) ||
             (pauseWiederOffen && !arbeitWiederOffen && offen.none { it.typ == BuchungsTyp.ARBEIT })
-        if (!unveraendert || konflikt) return@withTransaction false
-        alle.forEach { speichern(it.copy(ende = null)) }
+        if (aktuell.size != gestempelt.size || konflikt) return@withTransaction false
+        // Den heutigen Stand wieder öffnen, nicht den vom Stempeln: Änderungen dazwischen bleiben erhalten
+        aktuell.forEach { speichern(it.toDomain().copy(ende = null)) }
         true
     }
 
