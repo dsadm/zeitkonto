@@ -1,7 +1,7 @@
 package de.dsadm.zeitkonto.ui.kalender
 
+import de.dsadm.zeitkonto.ui.common.laufendeTage
 import de.dsadm.zeitkonto.ui.common.ticker
-import kotlinx.coroutines.flow.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,7 +51,7 @@ data class KalenderTag(
     val ist: Duration? = null,
     /** Tagessoll; auch für künftige Tage. */
     val soll: Duration = Duration.ZERO,
-    /** Heute und noch nicht abgeschlossen: ein Minus ist „noch offen“, keine Wertung. */
+    /** Noch nicht abgeschlossen (heute bzw. Nachtschicht): ein Minus ist „noch offen“, keine Wertung. */
     val laeuft: Boolean = false,
 )
 
@@ -65,7 +65,7 @@ data class KalenderUiState(
     val feiertage: List<Pair<LocalDate, FeiertagArt>> = emptyList(),
     /** Der angezeigte Monat enthält heute („Heute“-Knopf dann überflüssig). */
     val aktuellerMonat: Boolean = true,
-    /** Saldo des heutigen Tages, wenn er in diesem Monat liegt und noch läuft; sonst `null`. */
+    /** Saldo der noch laufenden Tage dieses Monats; `null`, wenn keiner läuft. */
     val laufenderTag: Duration? = null,
 ) {
     val saldoMonat: Duration get() = istMonat - sollMonat
@@ -78,24 +78,30 @@ class KalenderViewModel @Inject constructor(
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    /** Gewählter Monat; übersteht das Beenden des Prozesses. */
-    private val monat = handle.getStateFlow(MONAT, YearMonth.from(zeit.heute()).toString()).map(YearMonth::parse)
+    /**
+     * Geblätterter Monat; übersteht das Beenden des Prozesses. `null` = der laufende: Der Tab behält sein
+     * ViewModel und soll nach einem Monats- oder Jahreswechsel nicht stehen bleiben.
+     */
+    private val gewaehlterMonat = handle.getStateFlow<String?>(MONAT, null)
 
     // Minütlich neu: Ist des laufenden Tages und die Heute-Markierung (auch über Mitternacht)
     val uiState: StateFlow<KalenderUiState> =
-        combine(kontoRepository.konto.filterNotNull(), monat, ticker(zeit, 60_000)) { konto, m, _ -> berechne(konto, m) }
+        combine(kontoRepository.konto.filterNotNull(), gewaehlterMonat, ticker(zeit, 60_000)) { konto, m, _ ->
+            berechne(konto, m?.let(YearMonth::parse) ?: YearMonth.from(zeit.heute()))
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KalenderUiState())
 
+    /** Zurück beim laufenden Monat folgt die Anzeige wieder dem Datum. */
     private fun setzeMonat(m: YearMonth) {
-        handle[MONAT] = m.toString()
+        handle[MONAT] = m.takeIf { it != YearMonth.from(zeit.heute()) }?.toString()
     }
 
     fun vorMonat() = setzeMonat(aktuell().minusMonths(1))
     fun naechsterMonat() = setzeMonat(aktuell().plusMonths(1))
     fun heute() = setzeMonat(YearMonth.from(zeit.heute()))
 
-    private fun aktuell(): YearMonth = handle.get<String>(MONAT)?.let(YearMonth::parse) ?: YearMonth.from(zeit.heute())
+    private fun aktuell(): YearMonth = gewaehlterMonat.value?.let(YearMonth::parse) ?: YearMonth.from(zeit.heute())
 
     private fun berechne(konto: Zeitkonto, m: YearMonth): KalenderUiState {
         val jetzt = zeit.jetzt()
@@ -108,7 +114,7 @@ class KalenderViewModel @Inject constructor(
         val gewertet = konto.zeitraum(start, ende, jetzt, zone)
         val gewerteteTage = gewertet.tage.associateBy { it.datum }
         val monat = gewertet.teil(m.atDay(1), m.atEndOfMonth())
-        val heuteLaeuft = konto.heute(jetzt, zone).laeuftNoch
+        val laufende = konto.laufendeTage(jetzt, zone)
         val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map { d ->
             val g = gewerteteTage[d]
             val t = g ?: konto.tag(d)
@@ -132,7 +138,7 @@ class KalenderViewModel @Inject constructor(
                 pause = t.arbeitszeit.pauseGesamt,
                 ist = g?.ist,
                 soll = t.soll.soll,
-                laeuft = d == heute && heuteLaeuft,
+                laeuft = d in laufende,
             )
         }.toList()
         val feiertage = konto.sollRechner.let { r ->
@@ -147,7 +153,8 @@ class KalenderViewModel @Inject constructor(
             istMonat = monat.ist,
             feiertage = feiertage,
             aktuellerMonat = m == YearMonth.from(heute),
-            laufenderTag = gewerteteTage[heute]?.saldo?.takeIf { heuteLaeuft && YearMonth.from(heute) == m },
+            laufenderTag = laufende.filter { YearMonth.from(it) == m }.mapNotNull { gewerteteTage[it]?.saldo }
+                .reduceOrNull(Duration::plus),
         )
     }
 

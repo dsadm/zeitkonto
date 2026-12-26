@@ -12,6 +12,7 @@ import de.dsadm.zeitkonto.domain.model.AbwesenheitsTyp
 import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
+import de.dsadm.zeitkonto.ui.common.laufendeTage
 import de.dsadm.zeitkonto.ui.common.ticker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +35,8 @@ data class TagZeile(
     val feiertag: FeiertagArt?,
     val abwesenheit: AbwesenheitsTyp?,
     val homeoffice: Boolean,
+    /** Noch nicht abgeschlossen (heute bzw. Nachtschicht): ein Minus ist „noch offen“, keine Wertung. */
+    val laeuft: Boolean = false,
 )
 
 data class WocheZeile(
@@ -53,7 +56,7 @@ data class ZeitkontoUiState(
     val laden: Boolean = true,
     /** Saldo inklusive des laufenden Tages (live). */
     val saldo: Duration = Duration.ZERO,
-    /** Saldo zum Ende des Vortags. */
+    /** Saldo zum Ende des Tages vor dem laufenden (gestern bzw. vor der Nachtschicht). */
     val saldoVortag: Duration = Duration.ZERO,
     val gleittage: Double = 0.0,
     /** Bereits eingetragene zukünftige Gleittage (0 = keine). */
@@ -65,12 +68,12 @@ data class ZeitkontoUiState(
     val wochen: List<WocheZeile> = emptyList(),
     val formular: AbwesenheitFormular? = null,
     /**
-     * Der heutige Tag läuft noch (eingestempelt oder noch nichts gebucht): Ein Minus ist dann
+     * Der laufende Tag ist noch offen (eingestempelt oder noch nichts gebucht): Ein Minus ist dann
      * noch kein Defizit, sondern offene Restzeit.
      */
     val tagOffen: Boolean = false,
 ) {
-    /** Saldo des heutigen Tages, solange er läuft; sonst `null`. */
+    /** Saldo der laufenden Tage (bei einer Nachtschicht auch ihr Tag), solange sie laufen; sonst `null`. */
     val laufenderTag: Duration? get() = if (tagOffen) saldo - saldoVortag else null
 }
 
@@ -96,7 +99,9 @@ class ZeitkontoViewModel @Inject constructor(
         val heute = jetzt.atZone(zone).toLocalDate()
         val daten = k.daten
         val stand = k.saldoJetzt(jetzt, zone)
-        val vortag = k.saldo(heute.minusDays(1))
+        // Läuft eine Nachtschicht, zählt auch ihr Tag (gestern) noch zum offenen Stand
+        val laufende = k.laufendeTage(jetzt, zone)
+        val vortag = k.saldo(k.heute(jetzt, zone).datum.minusDays(1))
         val planung = k.geplanteGleittage(heute)
         // Alle Wochen seit dem Stichtag; die LazyColumn rendert nur die sichtbaren Karten
         val wochen = k.zeitraum(daten.einstellungen.stichtag, heute, jetzt, zone).wochen().map { w ->
@@ -110,7 +115,10 @@ class ZeitkontoViewModel @Inject constructor(
                 saldo = w.saldo,
                 aktuell = w.tage.last().datum == heute,
                 tage = w.tage.map {
-                    TagZeile(it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice)
+                    TagZeile(
+                        it.datum, it.soll.soll, it.ist, it.saldo, it.soll.feiertag?.art, it.abwesenheit?.typ, it.homeoffice,
+                        laeuft = it.datum in laufende,
+                    )
                 },
             )
         }.reversed()
@@ -124,7 +132,7 @@ class ZeitkontoViewModel @Inject constructor(
             obergrenze = daten.einstellungen.saldoObergrenze,
             obergrenzeUeberschritten = stand.obergrenzeUeberschritten,
             wochen = wochen,
-            tagOffen = k.heute(jetzt, zeit.zone()).laeuftNoch,
+            tagOffen = laufende.isNotEmpty(),
         )
     }
 
