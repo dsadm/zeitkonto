@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.tag
 
+import de.dsadm.zeitkonto.ui.common.laufendeTage
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -80,14 +81,14 @@ data class BuchungEditor(
     val geaendert: Boolean = false,
     /** Beginnt nach Mitternacht: Pause oder weiterer Arbeitsblock einer Nachtschicht dieses Tages. */
     val beginnFolgetag: Boolean = false,
-    /** An diesem Tag geht eine Schicht über Mitternacht: Für Pausen gibt es dann „Beginn am Folgetag“. */
+    /** An diesem Tag geht eine Schicht über Mitternacht: Für Pausen und weitere Arbeitsblöcke gibt es dann „Beginn am Folgetag“. */
     val folgetagMoeglich: Boolean = false,
 ) {
     /** Ende vor Beginn bedeutet: Ende einen Tag nach dem Beginn. Verglichen wird auf Minuten (gestempelte Zeiten haben Sekunden). */
     val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
 
     /** Der Schalter „Beginn am Folgetag“ wird angeboten. */
-    val beginnFolgetagWaehlbar: Boolean get() = beginnFolgetag || (typ == BuchungsTyp.PAUSE && folgetagMoeglich)
+    val beginnFolgetagWaehlbar: Boolean get() = beginnFolgetag || folgetagMoeglich
 
     /** Ende in derselben Minute wie der Beginn. */
     val endeGleichBeginn: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES) == beginn.truncatedTo(ChronoUnit.MINUTES)
@@ -200,7 +201,8 @@ class TagViewModel @Inject constructor(
             soll = t.soll.soll,
             ist = t.ist,
             saldo = t.saldo,
-            laeuftNoch = konto.heute(zeit.jetzt(), zeit.zone()).let { it.datum == datum && it.laeuftNoch },
+            // Auch der neue Kalendertag während einer laufenden Nachtschicht ist noch offen
+            laeuftNoch = datum in konto.laufendeTage(zeit.jetzt(), zeit.zone()),
             feiertag = t.soll.feiertag?.art,
             arbeitszeit = t.arbeitszeit,
             buchungen = tagesBuchungen(konto).map { b ->

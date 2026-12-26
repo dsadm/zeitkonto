@@ -518,6 +518,23 @@ class TagViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Zweiten Arbeitsblock nach Mitternacht am Schichttag erfassen`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        blockierend { buchungen.speichern(Zeitbuchung("schicht", um(24, 18), um(25, 1), BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = vm("2026-11-24")
+        vm.uiState.warteAuf { it.buchungen.size == 1 }
+        vm.buchungNeu(BuchungsTyp.ARBEIT)
+        val e = vm.uiState.warteAuf { it.editor != null }.editor!!
+        assertThat(e.beginnFolgetagWaehlbar).isTrue()
+        vm.editorAendern { it.copy(beginn = LocalTime.of(1, 30), ende = LocalTime.of(3, 0), beginnFolgetag = true) }
+        vm.editorSpeichern()
+
+        // Der Block bleibt beim Schichttag: Lücke 30 min, insgesamt 8:30 netto
+        val s = vm.uiState.warteAuf { it.buchungen.size == 2 && it.editor == null }
+        assertThat(s.ist).isEqualTo(Duration.ofMinutes(8 * 60 + 30))
+    }
+
+    @Test
     fun `Ohne Nachtschicht gibt es keinen Folgetag-Beginn`() {
         val vm = vm("2026-11-24")
         vm.uiState.warteAuf { !it.laden }

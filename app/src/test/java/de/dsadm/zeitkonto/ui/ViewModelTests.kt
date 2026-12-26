@@ -118,7 +118,8 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         val kommen = vm.stempel { kommen() }
         // Der Screen wird neu aufgebaut (Drehen): Der Stempel ist weiter da
         assertThat(vm.letzterStempel.value).isEqualTo(kommen)
-        // Eine veraltete Quittung löscht einen neueren Stempel nicht
+        // Eine veraltete Quittung löscht einen neueren Stempel nicht (Gehen nach dem Doppeltipp-Nachlauf)
+        zeit.aktuell = zeit.aktuell.plusSeconds(60)
         val gehen = vm.stempel { gehen() }
         vm.stempelQuittiert(kommen)
         assertThat(vm.letzterStempel.value).isEqualTo(gehen)
@@ -333,6 +334,27 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(vm.meldungOderNichts()).isNull()
         assertThat(vm.letzterStempel.value).isEqualTo(pause)
         assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
+    }
+
+    @Test
+    fun `zweiter Tipp nach geschriebenem Stempel beendet die Pause nicht`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.stempel { kommen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 12)
+        vm.stempel { pause() }
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        // Der zweite Tipp kommt erst, nachdem der Knopf schon „Pause beenden“ zeigt – im selben Augenblick
+        zeit.aktuell = um(25, 12).plusMillis(300)
+        vm.pause()
+        assertThat(vm.meldungOderNichts()).isNull()
+        assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
+        // Nach dem Nachlauf wirkt ein Tipp wieder
+        zeit.aktuell = um(25, 12).plusSeconds(30)
+        vm.stempel { pause() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
     }
 
     @Test

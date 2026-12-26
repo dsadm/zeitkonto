@@ -261,7 +261,7 @@ private fun Kopf(state: HeuteUiState, onSaldo: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        state.saldoGesamt?.let { SaldoChip(it, if (state.tagLaeuftNoch) state.tagessaldo else null, onSaldo) }
+        state.saldoGesamt?.let { SaldoChip(it, state.saldoLaufend, onSaldo) }
     }
 }
 

@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.erinnerung
 
+import de.dsadm.zeitkonto.domain.rechner.Tageszuordnung
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -292,7 +293,8 @@ class Benachrichtigungen @Inject constructor(
         fun ueberholt(daten: KontoDaten, jetzt: Instant, zone: ZoneId): List<Int> = buildList {
             val heute = jetzt.atZone(zone).toLocalDate()
             if (!Erinnerung.erinnernNoetig(daten.buchungen, jetzt, Stempeln.grenze(daten.einstellungen))) add(ID_VERGESSEN)
-            if (daten.buchungen.any { it.datum == heute } || daten.abwesenheiten.any { it.datum == heute }) add(ID_EINTRAG_FEHLT)
+            // Wie beim Planen: Ein Block nach Mitternacht kann noch zur Nachtschicht des Vortags gehören
+            if (Tageszuordnung.jeTag(daten.buchungen).containsKey(heute) || daten.abwesenheiten.any { it.datum == heute }) add(ID_EINTRAG_FEHLT)
         }
     }
 }

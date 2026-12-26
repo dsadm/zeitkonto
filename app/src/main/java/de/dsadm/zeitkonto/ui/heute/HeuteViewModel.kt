@@ -75,6 +75,8 @@ data class HeuteUiState(
     val vergesseneTage: List<LocalDate> = emptyList(),
     /** Gesamtsaldo des Zeitkontos inklusive des laufenden Tages; `null` blendet den Saldo-Chip aus. */
     val saldoGesamt: Duration? = null,
+    /** Anteil von [saldoGesamt], der noch offen ist (laufender Tag, bei Nachtschicht samt neuem Kalendertag). */
+    val saldoLaufend: Duration? = null,
     /** Aktuelle Uhrzeit für die Zeitleiste; `null` = Ende der laufenden Buchung. */
     val uhrzeit: LocalTime? = null,
     /** Ein Stempel wird gerade geschrieben: Die Stempelknöpfe sind so lange gesperrt. */
@@ -134,6 +136,12 @@ class HeuteViewModel @Inject constructor(
     /** Sperre gegen Doppeltipps: Solange eine Stempelaktion läuft, werden weitere ignoriert. */
     private val stempelt = MutableStateFlow(false)
 
+    /**
+     * Ende der letzten Stempelaktion. Das Schreiben dauert nur Millisekunden, ein Doppeltipp etwa
+     * 200 ms: Ohne Nachlauf träfe der zweite Tipp den schon umgeschalteten Knopf („Pause beenden“).
+     */
+    @Volatile private var letzteAktion: Instant? = null
+
     val uiState: StateFlow<HeuteUiState> =
         combine(kontoRepository.konto.filterNotNull(), ticker(zeit), stempelt) { konto, jetzt, laeuft ->
             berechne(konto, jetzt).copy(stempelt = laeuft)
@@ -150,6 +158,7 @@ class HeuteViewModel @Inject constructor(
             tag.soll.soll.isZero -> if (tag.ist.isZero) 0f else 1f
             else -> (tag.ist.seconds.toFloat() / tag.soll.soll.seconds).coerceIn(0f, 1f)
         }
+        val gesamt = konto.saldoJetzt(jetzt, zone).saldo
         return HeuteUiState(
             laden = false,
             datum = stand.datum,
@@ -182,7 +191,8 @@ class HeuteViewModel @Inject constructor(
             warnungen = tag.warnungen,
             maxTagesarbeitszeit = daten.einstellungen.maxTagesarbeitszeit,
             vergesseneTage = stand.vergesseneTage,
-            saldoGesamt = konto.saldoJetzt(jetzt, zone).saldo,
+            saldoGesamt = gesamt,
+            saldoLaufend = if (stand.laeuftNoch) gesamt - konto.saldoVor(stand.datum, jetzt).saldo else null,
             uhrzeit = jetzt.atZone(zone).toLocalTime(),
         )
     }
@@ -243,6 +253,7 @@ class HeuteViewModel @Inject constructor(
      * wird erst nach dem Aufheben der Sperre sichtbar: Wer darauf reagiert, kann sofort weiterstempeln.
      */
     private fun einzeln(aktion: suspend () -> Folge) {
+        if (imNachlauf()) return
         if (!stempelt.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             val folge = try {
@@ -252,6 +263,13 @@ class HeuteViewModel @Inject constructor(
             }
             folge()
         }
+    }
+
+    /** Liegt die letzte Stempelaktion weniger als [NACHLAUF] zurück? Eine zurückgestellte Uhr sperrt nicht. */
+    private fun imNachlauf(): Boolean {
+        val letzte = letzteAktion ?: return false
+        val seit = Duration.between(letzte, zeit.jetzt())
+        return !seit.isNegative && seit < NACHLAUF
     }
 
     private fun melden(meldung: HeuteMeldung): Folge = { meldungenKanal.send(meldung) }
@@ -288,6 +306,7 @@ class HeuteViewModel @Inject constructor(
             is StempelErgebnis.Ok -> {
                 val zeitpunkt = ergebnis.buchung.ende ?: ergebnis.buchung.beginn
                 val gestempelt = Gestempelt(art, zeitpunkt.atZone(zeit.zone()).toLocalTime(), ergebnis.buchung, ergebnis.mitBeendet)
+                letzteAktion = zeit.jetzt() // Nachlauf nur nach einem geschriebenen Stempel, nicht nach einer Rückfrage
                 ({ stempel.value = gestempelt })
             }
             StempelErgebnis.BereitsAnwesend -> melden(HeuteMeldung.BEREITS_ANWESEND)
@@ -301,5 +320,8 @@ class HeuteViewModel @Inject constructor(
         val RUECKGAENGIG_FRIST: Duration = Duration.ofMinutes(10)
 
         private val KEINE_FOLGE: Folge = {}
+
+        /** So lange nach einer Stempelaktion werden weitere Tipps ignoriert (Doppeltipp). */
+        val NACHLAUF: Duration = Duration.ofSeconds(1)
     }
 }

@@ -337,7 +337,7 @@ class SicherungsDienstTest : ViewModelTestBasis() {
             d.copy(einstellungen = einstellungen.copy(verfallMonat = 4, verfallTag = 31)),
         )
         kaputt.forEach { daten ->
-            assertThrows(IllegalArgumentException::class.java) { runBlocking { dienst.importieren(datei.copy(daten = daten)) } }
+            assertThrows(UngueltigeDateiException::class.java) { runBlocking { dienst.importieren(datei.copy(daten = daten)) } }
         }
         assertThat(runBlocking { buchungen.alle.first() }.map { it.id }).containsExactly("bleibt")
     }

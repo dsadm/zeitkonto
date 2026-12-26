@@ -5,6 +5,12 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.dsadm.zeitkonto.data.db.AbwesenheitEntity
+import de.dsadm.zeitkonto.data.db.ArbeitszeitmodellEntity
+import de.dsadm.zeitkonto.data.db.EinstellungenEntity
+import de.dsadm.zeitkonto.data.db.JahreskonfigEntity
+import de.dsadm.zeitkonto.data.db.TagesinfoEntity
+import de.dsadm.zeitkonto.data.db.ZeitbuchungEntity
 import de.dsadm.zeitkonto.data.db.ZeitkontoDatabase
 import de.dsadm.zeitkonto.data.prefs.AppPreferences
 import de.dsadm.zeitkonto.data.repository.Zeitgeber
@@ -234,6 +240,7 @@ class SicherungsDienst @Inject constructor(
 
     suspend fun vorschau(e: BackupEintrag, passwort: CharArray?): BackupVorschau {
         val (datei, verschluesselt) = dekodiere(lesen(e), passwort)
+        umwandeln(datei) // ungültige Inhalte schon in der Vorschau melden, nicht erst beim Wiederherstellen
         return BackupCodec.vorschau(e, datei, verschluesselt)
     }
 
@@ -251,12 +258,7 @@ class SicherungsDienst @Inject constructor(
     suspend fun importieren(datei: BackupDatei) {
         val d = datei.daten
         // Erst vollständig umwandeln, damit ein Formatfehler nichts löscht
-        val buchungen = d.zeitbuchungen.map { it.entity() }
-        val abwesenheiten = d.abwesenheiten.map { it.entity() }
-        val tagesinfos = d.tagesinfos.map { it.entity() }
-        val modelle = d.arbeitszeitmodelle.map { it.entity() }
-        val jahre = d.jahreskonfigs.map { it.entity() }
-        val einstellungen = d.einstellungen?.entity()
+        val (buchungen, abwesenheiten, tagesinfos, modelle, jahre, einstellungen) = umwandeln(datei)
         db.withTransaction {
             db.zeitbuchungDao().leeren(); db.zeitbuchungDao().einfuegen(buchungen)
             db.abwesenheitDao().leeren(); db.abwesenheitDao().einfuegen(abwesenheiten)
@@ -267,6 +269,34 @@ class SicherungsDienst @Inject constructor(
         }
         appPrefs.setzeErinnerungAktiv(d.appEinstellungen.erinnerungAktiv)
         appPrefs.setzeEintragErinnerung(d.appEinstellungen.eintragErinnerungAktiv)
+    }
+
+    private data class Umgewandelt(
+        val buchungen: List<ZeitbuchungEntity>,
+        val abwesenheiten: List<AbwesenheitEntity>,
+        val tagesinfos: List<TagesinfoEntity>,
+        val modelle: List<ArbeitszeitmodellEntity>,
+        val jahre: List<JahreskonfigEntity>,
+        val einstellungen: EinstellungenEntity?,
+    )
+
+    /** Wandelt den Inhalt in Datenbankzeilen; ungültige Werte (Typ, Datum, Zeitzone …) → [UngueltigeDateiException]. */
+    private fun umwandeln(datei: BackupDatei): Umgewandelt {
+        val d = datei.daten
+        return try {
+            Umgewandelt(
+                d.zeitbuchungen.map { it.entity() },
+                d.abwesenheiten.map { it.entity() },
+                d.tagesinfos.map { it.entity() },
+                d.arbeitszeitmodelle.map { it.entity() },
+                d.jahreskonfigs.map { it.entity() },
+                d.einstellungen?.entity(),
+            )
+        } catch (e: IllegalArgumentException) {
+            throw UngueltigeDateiException("Invalid backup content: ${e.message}")
+        } catch (e: java.time.DateTimeException) {
+            throw UngueltigeDateiException("Invalid backup content: ${e.message}")
+        }
     }
 
     // --- Verschlüsselung einrichten ---
