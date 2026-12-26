@@ -2,7 +2,9 @@
 <!-- Android Auto Backup ab Android 12: Datenbank und App-Einstellungen einschließen;
      die Sicherungs-Einstellungen (datastore/sicherung) sind gerätegebunden und bleiben draußen. -->
 <data-extraction-rules>
-    <cloud-backup>
+    <!-- Cloud nur bei Ende-zu-Ende-verschlüsselter Gerätesicherung (Displaysperre). requireFlags an
+         <include> wertet Android in diesem Format nicht aus. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="database" path="." />
         <include domain="file" path="datastore/einstellungen.preferences_pb" />
     </cloud-backup>

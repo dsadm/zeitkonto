@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup von Android 9 bis 11: Datenbank und App-Einstellungen einschließen;
+     die Sicherungs-Einstellungen (datastore/sicherung) sind gerätegebunden und bleiben draußen.
+     In die Cloud nur bei Ende-zu-Ende-verschlüsselter Gerätesicherung. Diese Regeln gelten hier auch
+     für die Übertragung von Gerät zu Gerät, deshalb steht jeder Eintrag zweimal da (mehrere Werte
+     in einem requireFlags müssten alle zugleich zutreffen). -->
+<full-backup-content>
+    <include domain="database" path="." requireFlags="clientSideEncryption" />
+    <include domain="database" path="." requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="datastore/einstellungen.preferences_pb" requireFlags="clientSideEncryption" />
+    <include domain="file" path="datastore/einstellungen.preferences_pb" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>
