@@ -46,6 +46,28 @@ class TagScreenTest : ViewModelTestBasis() {
         compose.onNodeWithTag("editor_loeschen").performClick()
         compose.onNodeWithTag("loeschen_ok").performClick()
         assertThat(vm.uiState.warteAuf { it.buchungen.isEmpty() }.buchungen).isEmpty()
+        compose.onNodeWithTag("editor_loeschen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Abbrechen der Loeschrueckfrage behaelt den Editor mit den Eingaben`() {
+        zeit.aktuell = um(26, 9)
+        blockierend { buchungen.speichern(Zeitbuchung("a1", um(25, 8), um(25, 16, 30), BERLIN, BuchungsTyp.ARBEIT)) }
+        val vm = TagViewModel(SavedStateHandle(mapOf(TagViewModel.ARG_DATUM to "2026-11-25")), konto, buchungen, abwesenheiten, konfig, zeit, ids)
+            .verwaltet()
+        vm.uiState.warteAuf { !it.laden && it.buchungen.size == 1 }
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            ZeitkontoTheme { TagScreen(state, vm) }
+        }
+        compose.onNodeWithTag("buchung_a1").performClick()
+        compose.runOnIdle { vm.editorAendern { it.copy(notiz = "Kunde") } }
+        compose.onNodeWithTag("editor_loeschen").performClick()
+        compose.onNodeWithTag("loeschen_abbrechen").performClick()
+        compose.onNodeWithTag("editor_loeschen").assertExists()
+        val s = vm.uiState.warteAuf { it.loeschen == null }
+        assertThat(s.editor?.notiz).isEqualTo("Kunde")
+        assertThat(s.buchungen).hasSize(1)
     }
 
     @Test

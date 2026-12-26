@@ -26,6 +26,7 @@ import de.dsadm.zeitkonto.R
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.FormularFehler
 import de.dsadm.zeitkonto.ui.tag.BuchungEditor
+import de.dsadm.zeitkonto.ui.tag.Loeschanfrage
 import de.dsadm.zeitkonto.ui.tag.TagAktionen
 import de.dsadm.zeitkonto.ui.tag.TagBuchung
 import de.dsadm.zeitkonto.ui.tag.TagScreen
@@ -94,11 +95,19 @@ class TagAktionenTest {
     }
 
     @Test
-    fun `Loeschen im Editor schliesst ihn und fragt nach`() {
+    fun `Loeschen im Editor fragt nach und laesst ihn offen`() {
         val editor = BuchungEditor("a1", BuchungsTyp.ARBEIT, LocalTime.of(8, 0), LocalTime.of(16, 30), zone = BERLIN, offenErlaubt = false)
         val aktionen = zeigen(state.copy(editor = editor))
         compose.onNodeWithTag("editor_loeschen").performClick()
-        assertThat(aktionen.aufrufe).containsExactly("editorSchliessen", "loeschenAnfragen a1").inOrder()
+        assertThat(aktionen.aufrufe).containsExactly("loeschenAnfragen a1")
+    }
+
+    @Test
+    fun `Bestaetigtes Loeschen einer Buchung schliesst den Editor`() {
+        val editor = BuchungEditor("a1", BuchungsTyp.ARBEIT, LocalTime.of(8, 0), LocalTime.of(16, 30), zone = BERLIN, offenErlaubt = false)
+        val aktionen = zeigen(state.copy(editor = editor, loeschen = Loeschanfrage.Buchung("a1")))
+        compose.onNodeWithTag("loeschen_ok").performClick()
+        assertThat(aktionen.aufrufe).containsExactly("editorSchliessen", "loeschenBestaetigen").inOrder()
     }
 
     @Test
