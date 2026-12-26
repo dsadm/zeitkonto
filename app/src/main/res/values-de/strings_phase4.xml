@@ -41,7 +41,6 @@
     <string name="sich_webdav_passwort">Passwort</string>
     <string name="sich_webdav_keystore">Die Zugangsdaten werden mit dem Android Keystore verschlüsselt gespeichert.</string>
     <string name="sich_webdav_test">Verbindung wird geprüft …</string>
-    <string name="sich_webdav_speichern">Prüfen und speichern</string>
     <string name="sich_fehler_url">Die Adresse muss mit https:// beginnen – unverschlüsselte Verbindungen sind nicht erlaubt.</string>
     <string name="sich_fehler_unsicher">Nur verschlüsselte Verbindungen (https://) sind erlaubt. Bitte die WebDAV-Adresse ändern.</string>
     <string name="sich_fehler_zu_gross">Die Datei ist zu groß</string>
