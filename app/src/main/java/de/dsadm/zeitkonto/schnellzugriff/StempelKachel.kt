@@ -87,7 +87,7 @@ class StempelKachel : TileService() {
     private fun appOeffnen() {
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
+            startActivityAndCollapse(oeffnenPendingIntent(this, intent))
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
@@ -97,5 +97,16 @@ class StempelKachel : TileService() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        /**
+         * Eigener Request-Code: PendingIntents gelten ohne Blick auf die Extras als gleich; mit dem Code
+         * der Erinnerung bekäme die Kachel deren Intent (Sprung zur Korrektur).
+         */
+        const val ANFRAGE_OEFFNEN = 100
+
+        internal fun oeffnenPendingIntent(context: Context, intent: Intent): PendingIntent =
+            PendingIntent.getActivity(context, ANFRAGE_OEFFNEN, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 }
