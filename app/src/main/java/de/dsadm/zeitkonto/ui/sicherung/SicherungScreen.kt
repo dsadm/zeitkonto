@@ -55,7 +55,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -278,8 +277,8 @@ private fun Meldung(m: SicherungMeldung, onGelesen: () -> Unit) {
 
 @Composable
 private fun WebDavDialog(f: WebDavFormular, k: SicherungKonfig, aktionen: SicherungAktionen) {
-    // Passwörter bewusst nicht saveable: sie landen so nie im gesicherten Zustand der Activity
-    val passwort = remember { TextFieldState() }
+    // Passwörter bewusst nicht saveable: sie liegen im ViewModel und landen nie im gesicherten Zustand der Activity
+    val passwort = aktionen.passwortFelder.webDav
     // Vollbild statt AlertDialog: drei Felder und Hinweise brauchen Platz, und Tippen daneben verwirft nichts
     VollbildDialog(
         titel = stringResource(R.string.sich_webdav),
@@ -342,8 +341,8 @@ private fun HeimnetzErlauben(onErlaubt: () -> Unit) {
 
 @Composable
 private fun VerschluesselungDialog(fehler: PasswortFehler?, aktionen: SicherungAktionen) {
-    val pw = remember { TextFieldState() }
-    val pw2 = remember { TextFieldState() }
+    val pw = aktionen.passwortFelder.neu
+    val pw2 = aktionen.passwortFelder.wiederholung
     AlertDialog(
         onDismissRequest = { aktionen.verschluesselungDialog(false) },
         title = { Text(stringResource(R.string.sich_verschluesseln)) },
@@ -373,7 +372,7 @@ private fun PasswortFeld(state: TextFieldState, label: Int) {
 
 @Composable
 private fun WiederherstellungDialog(w: Wiederherstellung, aktionen: SicherungAktionen) {
-    val passwort = remember { TextFieldState() }
+    val passwort = aktionen.passwortFelder.wiederherstellung
     val vorschau = w.vorschau
     AlertDialog(
         onDismissRequest = aktionen::wiederherstellungSchliessen,

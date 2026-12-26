@@ -15,6 +15,7 @@ import de.dsadm.zeitkonto.data.backup.BackupEintrag
 import de.dsadm.zeitkonto.data.backup.BackupQuelle
 import de.dsadm.zeitkonto.data.backup.SicherungKonfig
 import de.dsadm.zeitkonto.data.backup.ZielTyp
+import de.dsadm.zeitkonto.ui.sicherung.PasswortFelder
 import de.dsadm.zeitkonto.ui.sicherung.SicherungAktionen
 import de.dsadm.zeitkonto.ui.sicherung.SicherungScreen
 import de.dsadm.zeitkonto.ui.sicherung.SicherungUiState
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 
 /** Zeichnet auf, welche Aktion der Sicherungs-Screen auslöst. */
 class AufzeichnendeSicherung : SicherungAktionen {
+    override val passwortFelder = PasswortFelder()
     val aufrufe = mutableListOf<String>()
     private fun merke(aufruf: String) { aufrufe.add(aufruf) }
 

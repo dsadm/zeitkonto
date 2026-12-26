@@ -1,6 +1,7 @@
 package de.dsadm.zeitkonto.ui.sicherung
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.clearText
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -117,6 +118,7 @@ class SicherungViewModel @Inject constructor(
     private val vorgang: SicherungsVorgang,
 ) : ViewModel(), SicherungAktionen {
 
+    override val passwortFelder = PasswortFelder()
     private val lokal = MutableStateFlow(SicherungUiState())
     /** Übersteht das Beenden des Prozesses. */
     private val webdav = Entwurf(savedStateHandle, WEBDAV, WebDavEntwurf.serializer(), WebDavEntwurf::aus, WebDavEntwurf::formular)
@@ -147,6 +149,7 @@ class SicherungViewModel @Inject constructor(
 
     override fun webDavOeffnen() {
         val k = uiState.value.konfig
+        passwortFelder.webDav.clearText()
         webdav.wert = WebDavFormular(url = k.webdavUrl.orEmpty(), benutzer = k.webdavBenutzer.orEmpty())
     }
 
@@ -154,6 +157,7 @@ class SicherungViewModel @Inject constructor(
         webdav.aendern { f -> f?.let(aenderung)?.copy(fehler = null, urlUngueltig = false) }
 
     override fun webDavSchliessen() {
+        passwortFelder.webDav.clearText()
         webdav.wert = null
     }
 
@@ -170,7 +174,7 @@ class SicherungViewModel @Inject constructor(
             try {
                 ziele.webDav(url, f.benutzer.trim(), passwort).verbindungTesten()
                 prefs.setzeWebDav(url, f.benutzer.trim(), geheimnisse.verschluesseln(passwort.toByteArray(Charsets.UTF_8)))
-                webdav.wert = null
+                webDavSchliessen()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -203,7 +207,10 @@ class SicherungViewModel @Inject constructor(
 
     // --- Verschlüsselung ---
 
-    override fun verschluesselungDialog(offen: Boolean) = lokal.update { it.copy(passwortDialog = offen, passwortFehler = null) }
+    override fun verschluesselungDialog(offen: Boolean) {
+        passwortFelder.neuesPasswortLeeren()
+        lokal.update { it.copy(passwortDialog = offen, passwortFehler = null) }
+    }
 
     override fun verschluesselungEinrichten(passwort: String, wiederholung: String) {
         val fehler = when {
@@ -215,6 +222,7 @@ class SicherungViewModel @Inject constructor(
             lokal.update { it.copy(passwortFehler = fehler) }
             return
         }
+        passwortFelder.neuesPasswortLeeren()
         lokal.update { it.copy(passwortDialog = false) }
         arbeiten {
             val zeichen = passwort.toCharArray()
@@ -245,6 +253,7 @@ class SicherungViewModel @Inject constructor(
     // --- Wiederherstellen ---
 
     override fun wiederherstellungOeffnen() {
+        passwortFelder.wiederherstellung.clearText()
         lokal.update { it.copy(wiederherstellung = Wiederherstellung(laedt = true)) }
         viewModelScope.launch {
             val w = try {
@@ -257,6 +266,7 @@ class SicherungViewModel @Inject constructor(
     }
 
     override fun wiederherstellungSchliessen() {
+        passwortFelder.wiederherstellung.clearText()
         wiederherstellungsPasswort?.fill('\u0000')
         wiederherstellungsPasswort = null
         lokal.update { it.copy(wiederherstellung = null) }
@@ -297,6 +307,7 @@ class SicherungViewModel @Inject constructor(
     override fun wiederherstellen() {
         val e = lokal.value.wiederherstellung?.vorschau?.eintrag ?: return
         val pw = wiederherstellungsPasswort
+        passwortFelder.wiederherstellung.clearText()
         lokal.update { it.copy(wiederherstellung = null) }
         arbeiten {
             withContext(Dispatchers.Default) { dienst.wiederherstellen(e, pw) }

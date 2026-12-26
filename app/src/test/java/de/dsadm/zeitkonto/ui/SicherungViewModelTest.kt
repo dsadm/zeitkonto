@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import android.content.Context
@@ -223,6 +224,62 @@ class SicherungViewModelTest : SicherungTestBasis() {
         assertThat(vm.uiState.warteAuf { it.konfig.verschluesselt }.konfig.schluesselGeheim).doesNotContain("lang-genug")
         vm.verschluesselungEntfernen()
         vm.uiState.warteAuf { !it.konfig.verschluesselt }
+    }
+
+    @Test
+    fun `Bestehender Schluessel behaelt seine Iterationszahl, neu eingerichtet gilt die hoehere`() {
+        zielEinrichten()
+        val alt = BackupVerschluesselung.ableiten("lang-genug".toCharArray(), iterationen = BackupVerschluesselung.ITERATIONEN_BISHER)
+        blockierend {
+            sPrefs.setzeSchluessel(geheimnisse.verschluesseln(alt.schluessel), BackupVerschluesselung.b64(alt.salt), alt.iterationen)
+        }
+        fun gesicherteIterationen(): Int {
+            val vorher = fabrik.ordner.listFiles().orEmpty().toSet()
+            zeit.aktuell = zeit.aktuell.plusSeconds(60)
+            assertThat(runBlocking { dienst.sichern(SicherungsAnlass.MANUELL) }).isInstanceOf(SicherungsErgebnis.Gesichert::class.java)
+            val neu = (fabrik.ordner.listFiles().orEmpty().toSet() - vorher).single()
+            return BackupVerschluesselung.huelle(neu.readBytes()).iterationen
+        }
+        assertThat(gesicherteIterationen()).isEqualTo(310_000)
+        blockierend { dienst.verschluesselungEinrichten("lang-genug".toCharArray()) }
+        assertThat(gesicherteIterationen()).isEqualTo(600_000)
+    }
+
+    // --- Passwortfelder ---
+
+    @Test
+    fun `Passwoerter bleiben im ViewModel und werden beim Schliessen geleert`() {
+        val handle = SavedStateHandle()
+        val vm = vm(handle)
+        vm.uiState.warteAuf { !it.laden }
+        val felder = vm.passwortFelder
+
+        vm.webDavOeffnen()
+        felder.webDav.setTextAndPlaceCursorAtEnd("geheim-webdav")
+        assertThat(handle.keys().map { handle.get<Any>(it).toString() }.joinToString()).doesNotContain("geheim-webdav")
+        vm.webDavSchliessen()
+        assertThat(felder.webDav.text.toString()).isEmpty()
+
+        vm.verschluesselungDialog(true)
+        felder.neu.setTextAndPlaceCursorAtEnd("kurz")
+        felder.wiederholung.setTextAndPlaceCursorAtEnd("kurz")
+        vm.verschluesselungEinrichten("kurz", "kurz")
+        // Eingabefehler: Dialog bleibt offen, Eingaben auch
+        assertThat(felder.neu.text.toString()).isEqualTo("kurz")
+        vm.verschluesselungDialog(false)
+        assertThat(felder.neu.text.toString()).isEmpty()
+        assertThat(felder.wiederholung.text.toString()).isEmpty()
+
+        vm.verschluesselungDialog(true)
+        felder.neu.setTextAndPlaceCursorAtEnd("lang-genug")
+        felder.wiederholung.setTextAndPlaceCursorAtEnd("lang-genug")
+        vm.verschluesselungEinrichten("lang-genug", "lang-genug")
+        assertThat(felder.neu.text.toString()).isEmpty()
+        assertThat(felder.wiederholung.text.toString()).isEmpty()
+
+        felder.wiederherstellung.setTextAndPlaceCursorAtEnd("altes-passwort")
+        vm.wiederherstellungSchliessen()
+        assertThat(felder.wiederherstellung.text.toString()).isEmpty()
     }
 
     // --- Sichern ---
