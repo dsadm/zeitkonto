@@ -127,9 +127,9 @@ fun ZeitkontoScreen(
             item { Text(stringResource(R.string.zk_keine_wochen), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (state.wochen.size >= 2) {
-            item { WochenDiagramm(state.wochen.take(DIAGRAMM_WOCHEN).reversed(), state.tagOffen) }
+            item { WochenDiagramm(state.wochen.take(DIAGRAMM_WOCHEN).reversed()) }
         }
-        items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, state.tagOffen, onTag) }
+        items(state.wochen, key = { "${it.jahr}-${it.kw}" }) { WochenKarte(it, onTag) }
     }
     state.formular?.let {
         AbwesenheitDialog(it, onFormularAendern, onFormularSpeichern, onFormularSchliessen)
@@ -370,7 +370,7 @@ private fun LegendenEintrag(farbe: Color?, schraffiert: Boolean, text: @Composab
  * schraffiert, weil sie noch nicht fertig ist. Rein grafisch – die Wochenliste darunter trägt die Zahlen.
  */
 @Composable
-private fun WochenDiagramm(wochen: List<WocheZeile>, tagOffen: Boolean) {
+private fun WochenDiagramm(wochen: List<WocheZeile>) {
     val z = LocalZusatzFarben.current
     val farben = MaterialTheme.colorScheme
     val beschreibung = pluralStringResource(R.plurals.zk_wochen_diagramm, wochen.size, wochen.size)
@@ -401,7 +401,7 @@ private fun WochenDiagramm(wochen: List<WocheZeile>, tagOffen: Boolean) {
                     if (hoehe < 1f) return@forEachIndexed
                     val farbe = when {
                         m >= 0 -> z.positiv
-                        minusNurVomLaufendenTag(w.saldo, laufenderTag(w, tagOffen)) -> achse
+                        minusNurVomLaufendenTag(w.saldo, laufenderTag(w)) -> achse
                         else -> z.negativ
                     }
                     val oben = if (m < 0) y0 else y0 - hoehe
@@ -431,7 +431,7 @@ private fun WochenDiagramm(wochen: List<WocheZeile>, tagOffen: Boolean) {
 }
 
 @Composable
-private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate) -> Unit) {
+private fun WochenKarte(woche: WocheZeile, onTag: (LocalDate) -> Unit) {
     // Die laufende Woche ist beim Öffnen aufgeklappt – meist will man genau die sehen
     var offen by rememberSaveable(woche.jahr, woche.kw) { mutableStateOf(woche.aktuell) }
     val klappText = stringResource(if (offen) R.string.zk_woche_zuklappen else R.string.zk_woche_aufklappen)
@@ -458,7 +458,7 @@ private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate)
                 Text(
                     Formatierung.dauer(woche.saldo, vorzeichen = true),
                     style = MaterialTheme.typography.titleMedium,
-                    color = saldoFarbe(woche.saldo, laufenderTag(woche, tagOffen)),
+                    color = saldoFarbe(woche.saldo, laufenderTag(woche)),
                     modifier = Modifier.padding(end = 8.dp),
                 )
                 Icon(
@@ -471,9 +471,7 @@ private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate)
                 Column(Modifier.padding(bottom = 4.dp)) {
                     woche.tage.forEach { t ->
                         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                        // Der laufende Tag wird erst nach dem Ausstempeln farbig gewertet
-                        val laeuft = tagOffen && woche.aktuell && t == woche.tage.last()
-                        TagesZeile(t, laeuft) { onTag(t.datum) }
+                        TagesZeile(t) { onTag(t.datum) }
                     }
                 }
             }
@@ -481,12 +479,12 @@ private fun WochenKarte(woche: WocheZeile, tagOffen: Boolean, onTag: (LocalDate)
     }
 }
 
-/** Saldo des heutigen Tages, wenn [woche] ihn enthält und er noch läuft – er ist immer der letzte bisher gewertete Tag. */
-private fun laufenderTag(woche: WocheZeile, tagOffen: Boolean): Duration? =
-    if (tagOffen && woche.aktuell) woche.tage.lastOrNull()?.saldo else null
+/** Saldo der noch laufenden Tage in [woche]; `null`, wenn keiner läuft. */
+private fun laufenderTag(woche: WocheZeile): Duration? =
+    woche.tage.filter { it.laeuft }.map { it.saldo }.reduceOrNull(Duration::plus)
 
 @Composable
-private fun TagesZeile(tag: TagZeile, laeuft: Boolean, onClick: () -> Unit) {
+private fun TagesZeile(tag: TagZeile, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -511,7 +509,8 @@ private fun TagesZeile(tag: TagZeile, laeuft: Boolean, onClick: () -> Unit) {
         Text(
             Formatierung.dauer(tag.saldo, vorzeichen = true),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (laeuft && tag.saldo.isNegative) MaterialTheme.colorScheme.onSurfaceVariant else saldoFarbe(tag.saldo),
+            // Der laufende Tag wird erst nach dem Ausstempeln farbig gewertet
+            color = if (tag.laeuft && tag.saldo.isNegative) MaterialTheme.colorScheme.onSurfaceVariant else saldoFarbe(tag.saldo),
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = 52.dp),
         )

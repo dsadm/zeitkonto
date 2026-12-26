@@ -30,8 +30,16 @@ import javax.inject.Inject
 
 enum class EinrichtungSchritt { WILLKOMMEN, ARBEITSZEIT, BUNDESLAND, URLAUB, ZEITKONTO, ZUSAMMENFASSUNG }
 
-enum class EinrichtungFehler {
-    WOCHENSTUNDEN, KEINE_ARBEITSTAGE, TAGESSTUNDEN, URLAUBSANSPRUCH, BEREITS_GENOMMEN, UEBERTRAG, EINTRITTSDATUM, STARTSALDO
+/** [schritt]: wo sich der Fehler beheben lässt. */
+enum class EinrichtungFehler(val schritt: EinrichtungSchritt) {
+    WOCHENSTUNDEN(EinrichtungSchritt.ARBEITSZEIT),
+    KEINE_ARBEITSTAGE(EinrichtungSchritt.ARBEITSZEIT),
+    TAGESSTUNDEN(EinrichtungSchritt.ARBEITSZEIT),
+    URLAUBSANSPRUCH(EinrichtungSchritt.URLAUB),
+    BEREITS_GENOMMEN(EinrichtungSchritt.URLAUB),
+    UEBERTRAG(EinrichtungSchritt.URLAUB),
+    EINTRITTSDATUM(EinrichtungSchritt.URLAUB),
+    STARTSALDO(EinrichtungSchritt.ZEITKONTO),
 }
 
 data class EinrichtungFormular(
@@ -187,6 +195,7 @@ class EinrichtungViewModel @Inject constructor(
                     schritt = runCatching { EinrichtungSchritt.valueOf(entwurf.schritt) }.getOrDefault(EinrichtungSchritt.WILLKOMMEN),
                     formular = ef,
                     vorschau = vorschau(ef),
+                    fehler = if (entwurf.schritt == EinrichtungSchritt.ZUSAMMENFASSUNG.name) pruefeAlle(ef) else emptySet(),
                     ausZusammenfassung = entwurf.ausZusammenfassung,
                 )
             } else {
@@ -221,12 +230,18 @@ class EinrichtungViewModel @Inject constructor(
         }
         if (s.letzterSchritt) return
         val naechster = if (s.ausZusammenfassung) EinrichtungSchritt.ZUSAMMENFASSUNG else EinrichtungSchritt.entries[s.schritt.ordinal + 1]
-        zustand.update { it.copy(schritt = naechster, fehler = emptySet(), ausZusammenfassung = false) }
+        // Die Zusammenfassung markiert gleich, was nicht (mehr) passt – etwa nach einem späteren Stichtag
+        val offen = if (naechster == EinrichtungSchritt.ZUSAMMENFASSUNG) pruefeAlle(s.formular) else emptySet()
+        zustand.update { it.copy(schritt = naechster, fehler = offen, ausZusammenfassung = false) }
     }
 
     /** Springt aus der Zusammenfassung zu einem Schritt; „Weiter“ führt danach direkt zurück. */
     fun zuSchritt(schritt: EinrichtungSchritt) {
-        zustand.update { it.copy(schritt = schritt, fehler = emptySet(), ausZusammenfassung = schritt != EinrichtungSchritt.ZUSAMMENFASSUNG) }
+        zustand.update {
+            // Markierte Fehler des Ziels bleiben sichtbar
+            val fehler = it.fehler intersect pruefe(schritt, it.formular)
+            it.copy(schritt = schritt, fehler = fehler, ausZusammenfassung = schritt != EinrichtungSchritt.ZUSAMMENFASSUNG)
+        }
     }
 
     fun zurueck() {
@@ -238,7 +253,7 @@ class EinrichtungViewModel @Inject constructor(
         val s = zustand.value
         // Vor dem Laden stünden im Formular nur Standardwerte – die dürfen nicht gespeichert werden
         if (s.laden) return
-        val alleFehler = EinrichtungSchritt.entries.flatMap { pruefe(it, s.formular) }.toSet()
+        val alleFehler = pruefeAlle(s.formular)
         if (alleFehler.isNotEmpty() || s.speichert) {
             zustand.update { it.copy(fehler = alleFehler) }
             return
@@ -265,6 +280,9 @@ class EinrichtungViewModel @Inject constructor(
             zustand.update { it.copy(speichert = false, fertig = true) }
         }
     }
+
+    private fun pruefeAlle(f: EinrichtungFormular): Set<EinrichtungFehler> =
+        EinrichtungSchritt.entries.flatMap { pruefe(it, f) }.toSet()
 
     private fun pruefe(schritt: EinrichtungSchritt, f: EinrichtungFormular): Set<EinrichtungFehler> = buildSet {
         when (schritt) {

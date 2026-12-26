@@ -102,7 +102,14 @@ class ExportViewModel @Inject constructor(
     kontoRepository: KontoRepository,
     private val zeit: Zeitgeber,
 ) : ViewModel() {
-    private val zustand = MutableStateFlow(ExportUiState(zeit.heute().year, YearMonth.from(zeit.heute())))
+    // Jahr und Monat auch im SavedStateHandle: Endet der Prozess während der Dateiauswahl, gehört zum
+    // vorgeschlagenen Dateinamen sonst ein anderer Zeitraum
+    private val zustand = MutableStateFlow(
+        ExportUiState(
+            savedStateHandle[JAHR] ?: zeit.heute().year,
+            savedStateHandle.get<String>(MONAT)?.let(YearMonth::parse) ?: YearMonth.from(zeit.heute()),
+        ),
+    )
     val uiState: StateFlow<ExportUiState> =
         combine(zustand, kontoRepository.konto.filterNotNull()) { s, k ->
             val jetzt = zeit.jetzt()
@@ -114,8 +121,20 @@ class ExportViewModel @Inject constructor(
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), zustand.value)
 
-    fun jahr(delta: Int) = zustand.update { it.copy(jahr = it.jahr + delta, status = null) }
-    fun monat(delta: Long) = zustand.update { it.copy(monat = it.monat.plusMonths(delta), status = null) }
+    fun jahr(delta: Int) {
+        zustand.update { it.copy(jahr = it.jahr + delta, status = null) }
+        merkeZeitraum()
+    }
+
+    fun monat(delta: Long) {
+        zustand.update { it.copy(monat = it.monat.plusMonths(delta), status = null) }
+        merkeZeitraum()
+    }
+
+    private fun merkeZeitraum() {
+        savedStateHandle[JAHR] = zustand.value.jahr
+        savedStateHandle[MONAT] = zustand.value.monat.toString()
+    }
 
     /**
      * Der Bericht, für den gerade die Dateiauswahl offen ist. Im SavedStateHandle, weil die App währenddessen
@@ -126,6 +145,7 @@ class ExportViewModel @Inject constructor(
 
     fun waehlen(art: ExportArt) {
         savedStateHandle[GEWAEHLT] = art.name
+        merkeZeitraum()
     }
 
     /** Ergebnis der Dateiauswahl: exportiert den zuvor gewählten Bericht; ohne Ziel (abgebrochen) nur die Wahl vergessen. */
@@ -137,6 +157,8 @@ class ExportViewModel @Inject constructor(
 
     private companion object {
         const val GEWAEHLT = "export_gewaehlt"
+        const val JAHR = "export_jahr"
+        const val MONAT = "export_monat"
     }
 
     /** Vorgeschlagener Dateiname für die Dateiauswahl; [text] liefert den übersetzten Namensanfang. */

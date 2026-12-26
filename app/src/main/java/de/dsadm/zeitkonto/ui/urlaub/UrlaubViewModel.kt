@@ -17,6 +17,7 @@ import de.dsadm.zeitkonto.domain.rechner.Zeitkonto
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormular
 import de.dsadm.zeitkonto.ui.abwesenheit.AbwesenheitFormularSteuerung
 import de.dsadm.zeitkonto.ui.common.Formatierung
+import de.dsadm.zeitkonto.ui.common.ticker
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,14 +81,18 @@ class UrlaubViewModel @Inject constructor(
     private val zeit: Zeitgeber,
 ) : ViewModel() {
 
-    /** Gewähltes Jahr; übersteht das Beenden des Prozesses. */
-    private val jahr = savedStateHandle.getStateFlow(JAHR, zeit.heute().year)
+    /**
+     * Geblättertes Jahr; übersteht das Beenden des Prozesses. `null` = das laufende: Der Tab behält sein
+     * ViewModel und soll nach Neujahr nicht beim alten Jahr stehen bleiben.
+     */
+    private val gewaehltesJahr = savedStateHandle.getStateFlow<Int?>(JAHR, null)
     private val formular = AbwesenheitFormularSteuerung(viewModelScope, savedStateHandle, kontoRepository, abwesenheiten)
     private val loeschen = MutableStateFlow<AbwesenheitsBlock?>(null)
 
     val uiState: StateFlow<UrlaubUiState> =
-        combine(kontoRepository.konto.filterNotNull(), jahr, formular.eingabe, loeschen) { konto, j, f, l ->
-            berechne(konto, j).copy(
+        // Minütlich neu, damit ohne Blättern das Jahr und „genommen/geplant“ dem Datum folgen
+        combine(kontoRepository.konto.filterNotNull(), gewaehltesJahr, formular.eingabe, loeschen, ticker(zeit, 60_000)) { konto, j, f, l, _ ->
+            berechne(konto, j ?: zeit.heute().year).copy(
                 formular = formular.anzeige(f, konto),
                 loeschenBestaetigen = l,
             )
@@ -145,11 +150,16 @@ class UrlaubViewModel @Inject constructor(
     }
 
     fun vorjahr() {
-        if (uiState.value.vorjahrMoeglich) savedStateHandle[JAHR] = jahr.value - 1
+        if (uiState.value.vorjahrMoeglich) setzeJahr(jahr() - 1)
     }
 
-    fun folgejahr() {
-        savedStateHandle[JAHR] = jahr.value + 1
+    fun folgejahr() = setzeJahr(jahr() + 1)
+
+    private fun jahr(): Int = gewaehltesJahr.value ?: zeit.heute().year
+
+    /** Zurück beim laufenden Jahr folgt die Anzeige wieder dem Datum. */
+    private fun setzeJahr(j: Int) {
+        savedStateHandle[JAHR] = j.takeIf { it != zeit.heute().year }
     }
 
     // Werte des gewählten Jahres, z. B. laut Lohnabrechnung. Texteingaben melden `false` bei ungültiger Eingabe.
@@ -174,7 +184,7 @@ class UrlaubViewModel @Inject constructor(
     }
 
     private fun aendereJahr(aenderung: (Jahreskonfig) -> Jahreskonfig) {
-        val j = jahr.value
+        val j = jahr()
         viewModelScope.launch { konfiguration.aendereJahreskonfig(j, aenderung) }
     }
 

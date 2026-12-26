@@ -154,8 +154,20 @@ fun TagScreen(state: TagUiState, aktionen: TagAktionen) {
             onDismissRequest = aktionen::loeschenAbbrechen,
             title = { Text(stringResource(R.string.tag_loeschen_titel)) },
             text = { Text(stringResource(R.string.tag_loeschen_text)) },
-            confirmButton = { TextButton(onClick = aktionen::loeschenBestaetigen, modifier = Modifier.testTag("loeschen_ok")) { Text(stringResource(R.string.loeschen)) } },
-            dismissButton = { TextButton(onClick = aktionen::loeschenAbbrechen) { Text(stringResource(R.string.abbrechen)) } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (it is Loeschanfrage.Buchung) aktionen.editorSchliessen()
+                        aktionen.loeschenBestaetigen()
+                    },
+                    modifier = Modifier.testTag("loeschen_ok"),
+                ) { Text(stringResource(R.string.loeschen)) }
+            },
+            dismissButton = {
+                TextButton(onClick = aktionen::loeschenAbbrechen, modifier = Modifier.testTag("loeschen_abbrechen")) {
+                    Text(stringResource(R.string.abbrechen))
+                }
+            },
         )
     }
 }
@@ -223,10 +235,8 @@ private fun BuchungEditorDialog(e: BuchungEditor, aktionen: TagAktionen) {
         // Löschen sitzt hier statt als Papierkorb an jeder Zeile – mit Rückfrage
         e.id?.let { id ->
             TextButton(
-                onClick = {
-                    aktionen.editorSchliessen()
-                    aktionen.buchungLoeschenAnfragen(id)
-                },
+                // Der Editor bleibt offen, bis die Rückfrage bestätigt ist – Abbrechen verliert keine Eingaben
+                onClick = { aktionen.buchungLoeschenAnfragen(id) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.testTag("editor_loeschen"),
             ) {

@@ -32,6 +32,9 @@ class AbwesenheitRepository @Inject constructor(
      * Trägt eine Abwesenheit für einen Zeitraum ein; Wochenenden, freie Wochentage und
      * Feiertage werden ausgelassen. Alle Tage erhalten dieselbe blockId.
      *
+     * Bleibt beim Ändern der Zeitraum gleich, werden nur die vorhandenen Tage geändert: Einzeln
+     * gelöschte Tage (z. B. doch gearbeitet) kommen nicht zurück.
+     *
      * Mit [ersetzt] wird die bisherige Fassung in derselben Transaktion entfernt: Es gibt nie
      * einen Zwischenstand mit beiden Fassungen oder keiner.
      * @return die angelegten Abwesenheiten (leer, wenn der Zeitraum keinen Arbeitstag enthält –
@@ -46,6 +49,15 @@ class AbwesenheitRepository @Inject constructor(
         notiz: String? = null,
         ersetzt: Ersetzung? = null,
     ): List<Abwesenheit> = db.withTransaction {
+        if (ersetzt != null) {
+            val bisher = dao.beobachteAlle().first().filter { ersetzt.trifft(it.toDomain()) }
+            if (bisher.isNotEmpty() && bisher.minOf { it.datum } == von && bisher.maxOf { it.datum } == bis) {
+                val jetzt = zeit.jetzt()
+                val geaendert = bisher.map { it to it.toDomain().copy(typ = typ, umfang = umfang, stunden = stunden, notiz = notiz) }
+                dao.speichere(geaendert.map { (alt, neu) -> neu.toEntity(alt.createdAt, jetzt) })
+                return@withTransaction geaendert.map { it.second }
+            }
+        }
         val einstellungen = db.einstellungenDao().lade()?.toDomain()
             ?: error("Einstellungen fehlen – Einrichtung nicht abgeschlossen")
         val modelle = db.arbeitszeitmodellDao().beobachteAlle().first().map { it.toDomain() }
