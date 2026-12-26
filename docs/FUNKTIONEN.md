@@ -171,7 +171,8 @@ Alle Werte stammen aus den Einstellungen; die genannten Werte sind Defaults.
   - WebDAV: URL, Benutzer, Passwort. Die Zugangsdaten werden mit dem Android Keystore verschlüsselt.
     Nur `https://`; Weiterleitungen von https auf http werden nicht verfolgt.
 - **Verschlüsselung (optional):**
-  - AES-256-GCM, der Schlüssel wird per PBKDF2-HMAC-SHA256 abgeleitet (310.000 Iterationen, eigener Salt).
+  - AES-256-GCM, der Schlüssel wird per PBKDF2-HMAC-SHA256 abgeleitet (600.000 Iterationen, eigener Salt;
+    früher eingerichtete Schlüssel behalten 310.000, bis die Verschlüsselung neu eingerichtet wird).
     Dateien mit mehr als 5 Mio. Iterationen werden als ungültig abgelehnt, damit eine manipulierte Datei
     die App nicht stundenlang rechnen lässt.
   - Zeitpunkt und Gerät stehen lesbar in der Hülle und sind als authentifizierte Daten geschützt.

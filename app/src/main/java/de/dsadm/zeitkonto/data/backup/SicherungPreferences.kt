@@ -32,7 +32,7 @@ data class SicherungKonfig(
     /** Abgeleiteter Backup-Schlüssel, per Keystore verschlüsselt; `null` = ohne Verschlüsselung. */
     val schluesselGeheim: String? = null,
     val schluesselSalt: String? = null,
-    val schluesselIterationen: Int = BackupVerschluesselung.ITERATIONEN,
+    val schluesselIterationen: Int = BackupVerschluesselung.ITERATIONEN_BISHER,
     val letzteSicherung: Instant? = null,
     val letzterFehler: String? = null,
     val letzterFehlerAm: Instant? = null,
@@ -90,7 +90,7 @@ class SicherungPreferences @Inject constructor(@param:SicherungSpeicher private 
             versionen = p[K.VERSIONEN]?.takeIf { it in 1..999 } ?: 30,
             schluesselGeheim = p[K.SCHLUESSEL],
             schluesselSalt = p[K.SALT],
-            schluesselIterationen = p[K.ITERATIONEN] ?: BackupVerschluesselung.ITERATIONEN,
+            schluesselIterationen = p[K.ITERATIONEN] ?: BackupVerschluesselung.ITERATIONEN_BISHER,
             letzteSicherung = p[K.LETZTE]?.let(Instant::ofEpochMilli),
             letzterFehler = p[K.FEHLER],
             letzterFehlerAm = p[K.FEHLER_AM]?.let(Instant::ofEpochMilli),
