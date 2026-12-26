@@ -21,6 +21,7 @@ import de.dsadm.zeitkonto.ui.heute.HeuteViewModel
 import de.dsadm.zeitkonto.ui.heute.StempelArt
 import de.dsadm.zeitkonto.ui.urlaub.UrlaubViewModel
 import de.dsadm.zeitkonto.ui.zeitkonto.ZeitkontoViewModel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -64,13 +65,13 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         val vm = vm()
         vm.uiState.warteAuf { !it.laden }
         vm.kommen()
-        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET && !it.stempelt }
         zeit.aktuell = um(25, 12)
         vm.pause()
-        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE }
+        vm.uiState.warteAuf { it.status == StempelStatus.IN_PAUSE && !it.stempelt }
         zeit.aktuell = um(25, 12, 30)
         vm.pause()
-        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET && !it.stempelt }
         zeit.aktuell = um(25, 17)
         vm.gehen()
         val s = vm.uiState.warteAuf { it.status == StempelStatus.NICHT_ANWESEND && it.buchungen.size == 2 }
@@ -264,7 +265,9 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         assertThat(s.gehenMoeglich).isFalse()
         assertThat(s.kommenMoeglich).isTrue()
         vm.gehen()
+        assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.NICHT_ANWESEND)
         vm.pause()
+        assertThat(vm.naechsteMeldung()).isEqualTo(HeuteMeldung.NICHT_ANWESEND)
         assertThat(runBlocking { buchungen.offene.first() }.single().id).isEqualTo("alt")
     }
 
@@ -301,6 +304,76 @@ class HeuteViewModelTest : ViewModelTestBasis() {
         vm.kommenAbbrechen()
         assertThat(vm.kommenFrage.value).isNull()
         assertThat(runBlocking { buchungen.offene.first() }.map { it.id }).containsExactly("alt")
+    }
+
+    @Test
+    fun `Homeoffice in der Nachtschicht gilt fuer den angezeigten Tag`() {
+        blockierend { buchungen.speichern(Zeitbuchung("nacht", um(25, 22), null, BERLIN, BuchungsTyp.ARBEIT)) }
+        zeit.aktuell = um(26, 2)
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.setzeHomeoffice(true)
+        val s = vm.uiState.warteAuf { it.homeoffice }
+        assertThat(s.datum).isEqualTo(LocalDate.of(2026, 11, 25))
+    }
+
+    @Test
+    fun `Doppeltipp auf Pause startet genau eine Pause`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.stempel { kommen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 12)
+        val pause = vm.stempel {
+            pause()
+            pause()
+        }
+        assertThat(pause.art).isEqualTo(StempelArt.PAUSE_START)
+        assertThat(vm.meldungOderNichts()).isNull()
+        assertThat(vm.letzterStempel.value).isEqualTo(pause)
+        assertThat(offene().map { it.typ }).containsExactly(BuchungsTyp.ARBEIT, BuchungsTyp.PAUSE)
+    }
+
+    @Test
+    fun `Doppeltipp auf Kommen und Gehen meldet keinen Fehler`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8)
+        vm.stempel {
+            kommen()
+            kommen()
+        }
+        assertThat(vm.meldungOderNichts()).isNull()
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 16)
+        vm.stempel {
+            gehen()
+            gehen()
+        }
+        assertThat(vm.meldungOderNichts()).isNull()
+    }
+
+    private fun HeuteViewModel.meldungOderNichts() = runBlocking { withTimeoutOrNull(500) { meldungen.first() } }
+
+    @Test
+    fun `Rueckgaengig behaelt zwischenzeitliche Aenderungen an der Buchung`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        zeit.aktuell = um(25, 8).plusNanos(111_222_333)
+        vm.stempel { kommen() }
+        vm.uiState.warteAuf { it.status == StempelStatus.ARBEITET }
+        zeit.aktuell = um(25, 16).plusNanos(444_555_666)
+        val gehen = vm.stempel { gehen() }
+        // Zwischen Stempeln und Rückgängig: Beginn und Notiz bearbeiten
+        blockierend {
+            val b = buchungen.alle.first().single()
+            buchungen.korrigieren(b.copy(beginn = um(25, 7, 30), notiz = "Kunde"))
+        }
+        vm.rueckgaengig(gehen)
+        val offen = runBlocking { withTimeout(10_000) { buchungen.offene.first { it.isNotEmpty() } } }.single()
+        assertThat(offen.beginn).isEqualTo(um(25, 7, 30))
+        assertThat(offen.notiz).isEqualTo("Kunde")
     }
 
     @Test
