@@ -59,16 +59,20 @@ object ArbeitszeitRechner {
     /**
      * Berechnet die Arbeitszeit aus den Buchungen eines Tages. Offene Buchungen werden nur
      * berücksichtigt, wenn [jetzt] angegeben ist (Live-Anzeige für heute); sonst zählen sie 0.
+     * Eine offene Pause läuft nur mit, solange auch eine Arbeitsbuchung offen ist; sonst wurde sie
+     * vergessen und zählt wie an früheren Tagen nicht (es greift die Mindestpause).
      * Dauern werden über Instants berechnet, Tage mit Zeitumstellung (23 h / 25 h) sind damit korrekt.
      */
     fun berechne(buchungen: List<Zeitbuchung>, regel: PausenRegel, jetzt: Instant? = null): Arbeitszeit {
         if (buchungen.isEmpty()) return Arbeitszeit.LEER
         val offen = buchungen.any { it.offen }
+        val arbeitOffen = buchungen.any { it.offen && it.typ == BuchungsTyp.ARBEIT }
 
         fun intervalle(typ: BuchungsTyp): List<Pair<Instant, Instant>> = buchungen
             .filter { it.typ == typ }
             .mapNotNull { b ->
-                val ende = b.ende ?: jetzt ?: return@mapNotNull null
+                val live = jetzt.takeIf { typ == BuchungsTyp.ARBEIT || arbeitOffen }
+                val ende = b.ende ?: live ?: return@mapNotNull null
                 if (ende.isAfter(b.beginn)) b.beginn to ende else null
             }
 

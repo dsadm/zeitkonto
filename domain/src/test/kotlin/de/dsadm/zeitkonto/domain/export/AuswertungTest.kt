@@ -197,4 +197,15 @@ class AuswertungTest {
         assertEquals(steuer.tage.single { it.datum == d("2026-03-04") }.arbeitszeit, export[1].arbeitszeit)
         assertEquals(h(8), export[1].arbeitszeit)
     }
+
+    @Test
+    fun `Monatsabschluss waehrend einer Nachtschicht ueber den Monatswechsel`() {
+        // Sa 31.10. 22:00 gekommen, jetzt So 01.11. 02:00
+        val e = TestDaten.einstellungen(d("2026-10-01"))
+        val konto = Zeitkonto(KontoDaten(e, listOf(modell), listOf(buchung(d("2026-10-31"), "22:00", null))))
+        val jetzt = d("2026-11-01").atTime(2, 0).atZone(BERLIN).toInstant()
+        val m = Auswertung.monatsabschluss(konto, YearMonth.of(2026, 11), jetzt, BERLIN)
+        assertEquals(konto.saldo(d("2026-10-30")).saldo + h(4), m.saldoVormonat)
+        assertEquals(konto.saldoJetzt(jetzt, BERLIN).saldo, m.saldoEnde)
+    }
 }

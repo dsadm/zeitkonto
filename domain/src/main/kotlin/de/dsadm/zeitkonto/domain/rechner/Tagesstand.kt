@@ -28,7 +28,7 @@ data class Tagesstand(
     val seit: Instant?,
     /** Wann das Soll (abzüglich Gutschrift) erreicht ist, wenn die laufende Arbeit weiterläuft. */
     val gehenUm: ZonedDateTime?,
-    /** Beginntage vergessener offener Buchungen. */
+    /** Tage, zu denen vergessene offene Buchungen zählen. */
     val vergesseneTage: List<LocalDate>,
     /** Die vergessene Arbeitsbuchung, deren Ende vor dem nächsten Kommen erfragt wird. */
     val vergesseneArbeit: Zeitbuchung? = null,
@@ -44,7 +44,7 @@ data class Tagesstand(
 
     internal companion object {
         fun berechne(konto: Zeitkonto, alleBuchungen: List<Zeitbuchung>, jetzt: Instant, zone: ZoneId): Tagesstand {
-            val datum = konto.laufendeSchicht(jetzt)?.datum ?: jetzt.atZone(zone).toLocalDate()
+            val datum = konto.schichttag(jetzt) ?: jetzt.atZone(zone).toLocalDate()
             val tag = konto.tag(datum, jetzt)
             val vergessene = Stempeln.vergesseneBuchungen(alleBuchungen, jetzt, konto.grenze)
             val vergesseneIds = vergessene.map { it.id }.toSet()
@@ -70,7 +70,7 @@ data class Tagesstand(
                 status = status,
                 seit = laufend?.beginn,
                 gehenUm = gehen,
-                vergesseneTage = vergessene.map { it.datum }.distinct().sorted(),
+                vergesseneTage = vergessene.map { konto.zuordnungstag(it) }.distinct().sorted(),
                 vergesseneArbeit = vergessene.filter { it.typ == BuchungsTyp.ARBEIT }.minByOrNull { it.beginn },
             )
         }

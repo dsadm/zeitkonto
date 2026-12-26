@@ -130,4 +130,20 @@ class EintragErinnerungTest {
         val ohneModell = KontoDaten(TestDaten.einstellungen(start), emptyList())
         assertNull(EintragErinnerung.naechsterZeitpunkt(zdt("2026-11-25T08:00"), ohneModell))
     }
+
+    @Test
+    fun `Zweiter Block nach Mitternacht zaehlt nicht als Eintrag des Folgetags`() {
+        val b = listOf(buchung(d("2026-11-25"), "18:00", "01:00"), buchung(d("2026-11-26"), "01:30", "03:00"))
+        assertTrue(EintragErinnerung.erinnernNoetig(d("2026-11-26"), daten(buchungen = b)))
+        assertFalse(EintragErinnerung.erinnernNoetig(d("2026-11-25"), daten(buchungen = b)))
+        // Für das übliche Ende zählt die Schicht bis 27 Uhr zum Mittwoch
+        val wochen = (0L..2L).flatMap { w ->
+            listOf(
+                buchung(d("2026-11-04").plusWeeks(w), "18:00", "01:00"),
+                buchung(d("2026-11-05").plusWeeks(w), "01:30", "03:00"),
+            )
+        }
+        assertEquals(Duration.ofHours(27), EintragErinnerung.ueblichesEnde(DayOfWeek.WEDNESDAY, wochen, d("2026-12-02")))
+        assertNull(EintragErinnerung.ueblichesEnde(DayOfWeek.THURSDAY, wochen, d("2026-12-02")))
+    }
 }
