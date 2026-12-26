@@ -69,10 +69,20 @@ object AbwesenheitFormularLogik {
         }
         val stunden = if (formular.stundenErfassbar) runCatching { Formatierung.parseStunden(formular.stundenText) }.getOrNull() else null
         // Dieselben Regeln wie nach dem Speichern: Vorrang (z. B. Krank), halbe Sondertage, ersetzte Fassung
-        val v = konto.vorschau(AbwesenheitsEntwurf(von, bis, formular.typ, formular.umfang, stunden), formular.ersetzt)
+        fun rechne(a: LocalDate, b: LocalDate) =
+            konto.vorschau(AbwesenheitsEntwurf(a, b, formular.typ, formular.umfang, stunden), formular.ersetzt)
+        // Gleicher Zeitraum beim Ändern: Es bleiben genau die vorhandenen Tage (siehe Repository)
+        val bisher = formular.ersetzt?.let { e -> konto.daten.abwesenheiten.filter(e::trifft).map { it.datum } }.orEmpty()
+        val vorschau = if (bisher.minOrNull() == von && bisher.maxOrNull() == bis) {
+            val jeTag = bisher.map { rechne(it, it) }
+            AbwesenheitVorschau(bisher.size, jeTag.sumOf { it.urlaubstage }, jeTag.fold(Duration.ZERO) { s, v -> s + v.freiesSoll })
+        } else {
+            val v = rechne(von, bis)
+            AbwesenheitVorschau(v.tage.size, v.urlaubstage, v.freiesSoll)
+        }
         return formular.copy(
-            vorschau = AbwesenheitVorschau(v.tage.size, v.urlaubstage, v.freiesSoll),
-            fehler = fehler ?: if (v.tage.isEmpty()) FormularFehler.KEINE_ARBEITSTAGE else null,
+            vorschau = vorschau,
+            fehler = fehler ?: if (vorschau.arbeitstage == 0) FormularFehler.KEINE_ARBEITSTAGE else null,
         )
     }
 

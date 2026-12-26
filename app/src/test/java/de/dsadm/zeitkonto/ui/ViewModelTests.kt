@@ -432,6 +432,27 @@ class ExportViewModelTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Gewaehltes Jahr und gewaehlter Monat ueberstehen das Prozessende`() {
+        val handle = SavedStateHandle()
+        val vorher = vm(handle)
+        vorher.jahr(-1)
+        vorher.monat(-2)
+        val nachher = vm(handle).uiState.value
+        assertThat(nachher.jahr).isEqualTo(2025)
+        assertThat(nachher.monat).isEqualTo(java.time.YearMonth.of(2026, 9))
+    }
+
+    @Test
+    fun `Waehrend der Dateiauswahl bleibt der Zeitraum auch ohne Blaettern erhalten`() {
+        val handle = SavedStateHandle()
+        vm(handle).waehlen(ExportArt.HOMEOFFICE_CSV)
+        zeit.aktuell = zeit.aktuell.plus(Duration.ofDays(60))
+        val nachher = vm(handle).uiState.value
+        assertThat(nachher.jahr).isEqualTo(2026)
+        assertThat(nachher.monat).isEqualTo(java.time.YearMonth.of(2026, 11))
+    }
+
+    @Test
     fun `Abgebrochene Dateiauswahl exportiert nichts und vergisst die Wahl`() {
         val handle = SavedStateHandle()
         val vm = vm(handle)
@@ -573,6 +594,29 @@ class UrlaubViewModelTest : ViewModelTestBasis() {
         assertThat(s.bloecke.single().schluessel).isNotEqualTo(alt.schluessel)
         assertThat(s.bloecke.single().notiz).isEqualTo("Ski")
         assertThat(s.konto?.rest).isEqualTo(27.0)
+    }
+
+    @Test
+    fun `Geloeschter Tag im Block bleibt beim Aendern der Notiz geloescht`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        blockierend { abwesenheiten.eintragen(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 18), AbwesenheitsTyp.URLAUB) }
+        blockierend {
+            val mittwoch = abwesenheiten.alle.first().single { it.datum == LocalDate.of(2026, 12, 16) }
+            abwesenheiten.loeschen(mittwoch.id)
+        }
+        val alt = vm.uiState.warteAuf { it.bloecke.singleOrNull()?.anzahlTage == 4 }.bloecke.single()
+
+        vm.bearbeiten(alt)
+        vm.formularAendern { it.copy(notiz = "Berge") }
+        val f = vm.uiState.warteAuf { it.formular?.vorschau != null && it.formular?.notiz == "Berge" }.formular!!
+        assertThat(f.vorschau?.arbeitstage).isEqualTo(4)
+        assertThat(f.vorschau?.urlaubstage).isEqualTo(4.0)
+        vm.formularSpeichern()
+
+        val s = vm.uiState.warteAuf { it.formular == null && it.bloecke.singleOrNull()?.notiz == "Berge" }
+        assertThat(s.bloecke.single().anzahlTage).isEqualTo(4)
+        assertThat(s.konto?.rest).isEqualTo(26.0)
     }
 
     @Test
