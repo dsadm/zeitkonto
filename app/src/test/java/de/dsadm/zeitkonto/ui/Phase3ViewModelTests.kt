@@ -95,6 +95,24 @@ class EinrichtungViewModelTest : ViewModelTestBasis(einrichten = false) {
     }
 
     @Test
+    fun `Stichtag im Folgejahr markiert den Urlaubsschritt, auch nach dem Sprung dorthin`() {
+        val vm = vm()
+        vm.uiState.warteAuf { !it.laden }
+        vm.aendern { it.copy(eintrittImJahr = true, eintrittsdatum = LocalDate.of(2026, 11, 1)) }
+        vm.zuSchritt(EinrichtungSchritt.ZEITKONTO)
+        vm.aendern { it.copy(stichtag = LocalDate.of(2027, 1, 4)) }
+        vm.weiter()
+        val summe = vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.ZUSAMMENFASSUNG }
+        assertThat(summe.fehler).containsExactly(EinrichtungFehler.EINTRITTSDATUM)
+        assertThat(summe.fehler.map { it.schritt }).containsExactly(EinrichtungSchritt.URLAUB)
+
+        vm.abschliessen()
+        vm.zuSchritt(EinrichtungSchritt.URLAUB)
+        val urlaub = vm.uiState.warteAuf { it.schritt == EinrichtungSchritt.URLAUB }
+        assertThat(urlaub.fehler).containsExactly(EinrichtungFehler.EINTRITTSDATUM)
+    }
+
+    @Test
     fun `Assistent komplett durchlaufen und speichern`() {
         val vm = vm()
         val start = vm.uiState.warteAuf { !it.laden }

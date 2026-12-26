@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
@@ -398,13 +399,22 @@ private fun Zusammenfassung(state: EinrichtungUiState, onAendern: (EinrichtungSc
                     .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val fehler = state.fehler.filter { it.schritt == schritt }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     zeilen.forEach { (label, wert) -> Zeile(label, wert) }
+                    fehler.forEach {
+                        Text(
+                            stringResource(it.meldung),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("fehler_${schritt.name.lowercase()}"),
+                        )
+                    }
                 }
                 Icon(
-                    Icons.Outlined.Edit,
+                    if (fehler.isEmpty()) Icons.Outlined.Edit else Icons.Outlined.ErrorOutline,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (fehler.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(start = 12.dp).size(18.dp),
                 )
             }
@@ -415,6 +425,17 @@ private fun Zusammenfassung(state: EinrichtungUiState, onAendern: (EinrichtungSc
         Text(stringResource(R.string.einr_fehler_vorhanden), color = MaterialTheme.colorScheme.error, modifier = Modifier.fehlerAnsage())
     }
 }
+
+/** Text eines Fehlers, wie ihn auch der zugehörige Schritt am Feld zeigt. */
+private val EinrichtungFehler.meldung: Int
+    get() = when (this) {
+        EinrichtungFehler.WOCHENSTUNDEN, EinrichtungFehler.TAGESSTUNDEN -> R.string.fehler_stunden
+        EinrichtungFehler.KEINE_ARBEITSTAGE -> R.string.fehler_keine_arbeitstage_gewaehlt
+        EinrichtungFehler.URLAUBSANSPRUCH, EinrichtungFehler.BEREITS_GENOMMEN -> R.string.fehler_tage
+        EinrichtungFehler.UEBERTRAG -> R.string.fehler_tage_vorzeichen
+        EinrichtungFehler.EINTRITTSDATUM -> R.string.fehler_eintrittsdatum
+        EinrichtungFehler.STARTSALDO -> R.string.fehler_saldo
+    }
 
 @Composable
 private fun Zeile(label: String, wert: String) {
