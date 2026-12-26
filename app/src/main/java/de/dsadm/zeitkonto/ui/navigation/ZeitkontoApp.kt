@@ -44,6 +44,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -125,11 +126,27 @@ fun ZeitkontoApp(
     vergessen: VergessenDialog?,
     onVergessenBeenden: (LocalTime) -> Unit,
     onVergessenSpaeter: () -> Unit,
+    // Nach Abschluss wechselt der Zustand automatisch auf BEREIT; austauschbar für Tests ohne Hilt
+    einrichtung: @Composable () -> Unit = { EinrichtungRoute(onFertig = {}) },
+) {
+    // Wurzelfläche: Sie setzt die Textfarbe des Designs – Einrichtung und Lesefehler haben kein eigenes
+    // Scaffold und wären im dunklen Design sonst schwarz auf fast schwarz.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        AppInhalt(zustand, vergessen, onVergessenBeenden, onVergessenSpaeter, einrichtung)
+    }
+}
+
+@Composable
+private fun AppInhalt(
+    zustand: AppZustand,
+    vergessen: VergessenDialog?,
+    onVergessenBeenden: (LocalTime) -> Unit,
+    onVergessenSpaeter: () -> Unit,
+    einrichtung: @Composable () -> Unit,
 ) {
     when (zustand) {
         AppZustand.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        // Nach Abschluss wechselt der Zustand automatisch auf BEREIT
-        AppZustand.EINRICHTUNG -> EinrichtungRoute(onFertig = {})
+        AppZustand.EINRICHTUNG -> einrichtung()
         AppZustand.LESEFEHLER -> Lesefehler()
         AppZustand.BEREIT -> {
             HauptNavigation()
