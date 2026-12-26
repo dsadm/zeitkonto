@@ -17,8 +17,6 @@
     <string name="einst_pausenstufe_kurz">über %1$s → %2$d min</string>
     <string name="einst_obergrenze_wert">Warnung ab %1$s Std.</string>
     <string name="einst_eintritt_leer">Nicht gesetzt</string>
-    <string name="einst_tag_eins">1 Tag</string>
-    <string name="einst_tage">%1$s Tage</string>
     <string name="einst_wert_automatisch">%1$s · automatisch</string>
     <string name="einst_wert_manuell">%1$s · manuell</string>
     <string name="einst_jahr_hinweis">Weicht ein Wert ab (z. B. laut Lohnabrechnung), tippe ihn an.</string>

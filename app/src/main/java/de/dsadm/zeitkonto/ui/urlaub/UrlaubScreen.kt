@@ -243,8 +243,9 @@ private fun KontoKarte(state: UrlaubUiState, konto: UrlaubsKonto, onBearbeiten: 
                     modifier = Modifier.alignByBaseline().testTag("rest"),
                 )
                 Text(
-                    stringResource(
-                        if (konto.rest == 1.0) R.string.url_tag_frei_von else R.string.url_tage_frei_von,
+                    pluralStringResource(
+                        R.plurals.url_tage_frei_von,
+                        Formatierung.pluralAnzahl(konto.rest),
                         Formatierung.tage(verfuegbar),
                     ),
                     style = MaterialTheme.typography.titleMedium,

@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.kalender
 
+import de.dsadm.zeitkonto.ui.common.wieAngezeigt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -233,7 +234,7 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
     val form = RoundedCornerShape(10.dp)
     val zelle = zellenFarben(tag)
     // An Abwesenheits- und Feiertagen ist ±0:00 der Normalfall – nur Abweichungen zeigen
-    val saldo = tag.saldo?.takeIf { tag.imMonat && !(it.isZero && (tag.abwesenheit != null || tag.feiertag != null)) }
+    val saldo = tag.saldo?.takeIf { tag.imMonat && !(it.wieAngezeigt().isZero && (tag.abwesenheit != null || tag.feiertag != null)) }
     val beschreibung = listOfNotNull(
         Formatierung.datumLang(tag.datum),
         tag.feiertag?.let { stringResource(it.bezeichnung) },
@@ -306,7 +307,7 @@ private fun TagZelle(tag: KalenderTag, gewaehlt: Boolean, modifier: Modifier, on
                     color = when {
                         zelle != null -> zelle.second
                         // Heute ist ein Minus noch offen, keine Wertung
-                        it.isNegative && !tag.laeuft -> LocalZusatzFarben.current.negativ
+                        it.wieAngezeigt().isNegative && !tag.laeuft -> LocalZusatzFarben.current.negativ
                         else -> farben.onSurfaceVariant
                     },
                     maxLines = 1,

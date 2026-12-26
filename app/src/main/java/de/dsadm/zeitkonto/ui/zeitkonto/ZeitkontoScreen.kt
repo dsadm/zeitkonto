@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.zeitkonto
 
+import de.dsadm.zeitkonto.ui.common.wieAngezeigt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -182,7 +183,7 @@ private fun SaldoKarte(state: ZeitkontoUiState, onGleittagPlanen: () -> Unit) {
             }
 
             // Beitrag des laufenden Tages (Saldo jetzt minus Stand Ende gestern)
-            val delta = state.saldo - state.saldoVortag
+            val delta = (state.saldo - state.saldoVortag).wieAngezeigt()
             // Eingestempelt ist ein Minus normal (Tag läuft noch) – dann neutral statt rot
             val laeuftNoch = state.tagOffen && delta.isNegative
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("saldo_delta")) {
@@ -267,7 +268,7 @@ private fun SaldoSkala(state: ZeitkontoUiState, modifier: Modifier = Modifier) {
             if (saldo > 0f) add(Strecke(maxOf(0f, bleibt), saldo, z.positiv, true))
         }
     }
-    val spur = farben.surfaceContainerHigh
+    val spur = farben.surfaceContainerHighest
     val nullStrich = farben.onSurface
     val grenzStrich = farben.error
     Column(modifier.fillMaxWidth()) {
@@ -329,20 +330,24 @@ private fun PlanungsLegende(state: ZeitkontoUiState) {
     val z = LocalZusatzFarben.current
     val farben = MaterialTheme.colorScheme
     // Im Plus ist „bleibt“ der gefüllte Teil; im Minus ist alles Verplante schraffiert, dann ohne Farbfeld
-    val bleibtFarbe = if (state.saldoNachPlanung.isNegative || state.saldoNachPlanung.isZero) null else z.positiv
-    val verplantFarbe = if (state.saldo.isNegative || state.saldo.isZero) z.negativ else z.positiv
+    val nachPlanung = state.saldoNachPlanung.wieAngezeigt()
+    val bleibtFarbe = if (nachPlanung.isNegative || nachPlanung.isZero) null else z.positiv
+    val verplantFarbe = if (state.saldo.toMinutes() <= 0) z.negativ else z.positiv
     Row(Modifier.fillMaxWidth().testTag("saldo_nach_planung"), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         LegendenEintrag(bleibtFarbe, schraffiert = false) {
             Text(
                 stringResource(R.string.zk_bleibt, Formatierung.dauer(state.saldoNachPlanung, vorzeichen = true)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (state.saldoNachPlanung.isNegative) farben.error else farben.onSurfaceVariant,
+                color = if (nachPlanung.isNegative) farben.error else farben.onSurfaceVariant,
             )
         }
         LegendenEintrag(verplantFarbe, schraffiert = true) {
             Text(
-                if (state.geplanteGleittage == 1.0) stringResource(R.string.zk_ein_tag_verplant)
-                else stringResource(R.string.zk_tage_verplant, Formatierung.tage(state.geplanteGleittage)),
+                pluralStringResource(
+                    R.plurals.zk_tage_verplant,
+                    Formatierung.pluralAnzahl(state.geplanteGleittage),
+                    Formatierung.tage(state.geplanteGleittage),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = farben.onSurfaceVariant,
             )
@@ -486,7 +491,8 @@ private fun laufenderTag(woche: WocheZeile): Duration? =
 @Composable
 private fun TagesZeile(tag: TagZeile, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClickLabel = stringResource(R.string.kal_tag_oeffnen), onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -510,7 +516,7 @@ private fun TagesZeile(tag: TagZeile, onClick: () -> Unit) {
             Formatierung.dauer(tag.saldo, vorzeichen = true),
             style = MaterialTheme.typography.bodyMedium,
             // Der laufende Tag wird erst nach dem Ausstempeln farbig gewertet
-            color = if (tag.laeuft && tag.saldo.isNegative) MaterialTheme.colorScheme.onSurfaceVariant else saldoFarbe(tag.saldo),
+            color = if (tag.laeuft && tag.saldo.wieAngezeigt().isNegative) MaterialTheme.colorScheme.onSurfaceVariant else saldoFarbe(tag.saldo),
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = 52.dp),
         )

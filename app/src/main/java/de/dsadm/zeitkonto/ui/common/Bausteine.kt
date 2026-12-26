@@ -1,5 +1,8 @@
 package de.dsadm.zeitkonto.ui.common
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,13 +92,31 @@ fun abwesenheitsFarben(typ: AbwesenheitsTyp): Pair<Color, Color> {
     }
 }
 
+/**
+ * „(+1)“ liest TalkBack als „plus eins“ – vorgelesen wird stattdessen „(Folgetag)“; ein Saldo wie
+ * „+1:00“ bleibt unberührt.
+ */
+@Composable
+fun mitGesprochenemFolgetag(text: String): String = text.replace("(+1)", stringResource(R.string.tag_folgetag))
+
+/** Zeigt [angezeigt], lässt Bedienhilfen aber [gesprochen] lesen (nur, wenn sich beides unterscheidet). */
+fun Modifier.vorgelesenAls(angezeigt: String, gesprochen: String): Modifier =
+    if (angezeigt == gesprochen) this else clearAndSetSemantics { text = AnnotatedString(gesprochen) }
+
+/**
+ * Auf ganze Minuten gekürzt – so, wie [Formatierung.dauer] den Wert anzeigt. Gestempelte Zeiten haben
+ * Sekunden; ein Saldo von −20 s erscheint als „0:00“ und darf dann auch nicht als Minus gefärbt werden.
+ */
+fun Duration.wieAngezeigt(): Duration = Duration.ofMinutes(toMinutes())
+
 /** Plus dezent grün, Minus dezent rot, null neutral. */
 @Composable
 fun saldoFarbe(saldo: Duration): Color {
     val z = LocalZusatzFarben.current
+    val angezeigt = saldo.wieAngezeigt()
     return when {
-        saldo.isNegative -> z.negativ
-        saldo.isZero -> MaterialTheme.colorScheme.onSurface
+        angezeigt.isNegative -> z.negativ
+        angezeigt.isZero -> MaterialTheme.colorScheme.onSurface
         else -> z.positiv
     }
 }
@@ -106,7 +127,7 @@ fun saldoFarbe(saldo: Duration): Color {
  * läuft, sonst `null`. War die Summe schon ohne den heutigen Tag im Minus, bleibt sie eine echte Wertung.
  */
 fun minusNurVomLaufendenTag(saldo: Duration, laufenderTag: Duration?): Boolean =
-    laufenderTag != null && saldo.isNegative && !(saldo - laufenderTag).isNegative
+    laufenderTag != null && saldo.wieAngezeigt().isNegative && !(saldo - laufenderTag).wieAngezeigt().isNegative
 
 /** Wie [saldoFarbe], aber neutral, solange das Minus nur vom laufenden Tag kommt. */
 @Composable

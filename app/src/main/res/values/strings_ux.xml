@@ -29,8 +29,6 @@
 
     <!-- UX pass: Vacation -->
     <string name="url_uebersicht">Overview %1$d</string>
-    <string name="url_tage_frei_von">days left of %1$s</string>
-    <string name="url_tag_frei_von">day left of %1$s</string>
     <string name="url_frei">Left</string>
     <string name="url_eintragen_kurz">Add</string>
     <string name="url_info_geplant">planned</string>
@@ -132,4 +130,16 @@
     </plurals>
     <string name="lesefehler_titel">The data could not be read.</string>
     <string name="lesefehler_text">Your entries have not been deleted. Please update the app – a newer version usually reads them again.</string>
+    <plurals name="tage_wert">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <plurals name="url_tage_frei_von">
+        <item quantity="one">day left of %1$s</item>
+        <item quantity="other">days left of %1$s</item>
+    </plurals>
+    <plurals name="zk_tage_verplant">
+        <item quantity="one">%1$s day planned</item>
+        <item quantity="other">%1$s days planned</item>
+    </plurals>
 </resources>

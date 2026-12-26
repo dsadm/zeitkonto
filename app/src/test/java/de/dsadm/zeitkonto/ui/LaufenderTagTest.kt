@@ -32,6 +32,15 @@ class LaufenderTagTest {
     }
 
     @Test
+    fun `Sekunden unter einer Minute sind weder Minus noch Defizit`() {
+        fun s(sekunden: Long) = Duration.ofSeconds(sekunden)
+        // Angezeigt wird „0:00“
+        assertThat(minusNurVomLaufendenTag(s(-20), h(-5))).isFalse()
+        // Vorher −0:00 (−20 s), heute −5 h: das angezeigte Minus kommt allein vom laufenden Tag
+        assertThat(minusNurVomLaufendenTag(h(-5).plusSeconds(-20), h(-5))).isTrue()
+    }
+
+    @Test
     fun `Zeitkonto kennt den Beitrag des laufenden Tages`() {
         val offen = ZeitkontoUiState(saldo = h(-3), saldoVortag = h(2), tagOffen = true)
         assertThat(offen.laufenderTag).isEqualTo(h(-5))

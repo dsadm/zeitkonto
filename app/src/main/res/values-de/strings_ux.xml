@@ -29,8 +29,6 @@
 
     <!-- UX-Überarbeitung: Urlaub -->
     <string name="url_uebersicht">Übersicht %1$d</string>
-    <string name="url_tage_frei_von">Tage frei von %1$s</string>
-    <string name="url_tag_frei_von">Tag frei von %1$s</string>
     <string name="url_frei">Frei</string>
     <string name="url_eintragen_kurz">Eintragen</string>
     <string name="url_info_geplant">geplant</string>
@@ -132,4 +130,16 @@
     </plurals>
     <string name="lesefehler_titel">Die Daten lassen sich nicht lesen.</string>
     <string name="lesefehler_text">Deine Einträge sind nicht gelöscht. Bitte aktualisiere die App – eine neuere Version liest sie in der Regel wieder.</string>
+    <plurals name="tage_wert">
+        <item quantity="one">%1$s Tag</item>
+        <item quantity="other">%1$s Tage</item>
+    </plurals>
+    <plurals name="url_tage_frei_von">
+        <item quantity="one">Tag frei von %1$s</item>
+        <item quantity="other">Tage frei von %1$s</item>
+    </plurals>
+    <plurals name="zk_tage_verplant">
+        <item quantity="one">%1$s Tag verplant</item>
+        <item quantity="other">%1$s Tage verplant</item>
+    </plurals>
 </resources>

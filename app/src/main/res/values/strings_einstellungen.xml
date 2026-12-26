@@ -17,8 +17,6 @@
     <string name="einst_pausenstufe_kurz">over %1$s → %2$d min</string>
     <string name="einst_obergrenze_wert">Warning from %1$s h</string>
     <string name="einst_eintritt_leer">Not set</string>
-    <string name="einst_tag_eins">1 day</string>
-    <string name="einst_tage">%1$s days</string>
     <string name="einst_wert_automatisch">%1$s · automatic</string>
     <string name="einst_wert_manuell">%1$s · manual</string>
     <string name="einst_jahr_hinweis">If a value differs (e.g. according to your payslip), tap it.</string>

@@ -481,8 +481,7 @@ internal fun verteilung(stunden: Map<DayOfWeek, Duration>): String {
 /** „1 Tag“, „0,5 Tage“, „30 Tage“. */
 @Composable
 internal fun tageText(wert: Double): String =
-    if (wert == 1.0) stringResource(R.string.einst_tag_eins)
-    else stringResource(R.string.einst_tage, Formatierung.tage(wert))
+    pluralStringResource(R.plurals.tage_wert, Formatierung.pluralAnzahl(wert), Formatierung.tage(wert))
 
 /**
  * „Über Zeitkonto“: Logo mit Wortmarke, Version, ein Augenzwinkern, Anleitung und wer die App gebaut hat.
@@ -698,6 +697,7 @@ fun ModellEingabeFelder(eingabe: ModellEingabe, fehler: Boolean, onAendern: (Mod
                 label = { Text(wochentagKurz(tag)) },
                 singleLine = true,
                 isError = fehler,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

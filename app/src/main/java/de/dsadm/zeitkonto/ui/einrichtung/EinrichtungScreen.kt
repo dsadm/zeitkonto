@@ -215,6 +215,7 @@ private fun Arbeitszeit(state: EinrichtungUiState, aktionen: EinrichtungAktionen
                 label = { Text(wochentagKurz(tag)) },
                 singleLine = true,
                 isError = EinrichtungFehler.TAGESSTUNDEN in state.fehler,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

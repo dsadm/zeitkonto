@@ -2,6 +2,12 @@ package de.dsadm.zeitkonto.ui
 
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performImeAction
+import java.time.DayOfWeek
+import de.dsadm.zeitkonto.ui.common.vorgelesenAls
+import de.dsadm.zeitkonto.ui.common.mitGesprochenemFolgetag
+import de.dsadm.zeitkonto.ui.common.WochentagAuswahl
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +131,28 @@ class TalkBackSemantikTest {
         compose.onNodeWithTag("text_ok").performClick()
         compose.onNode(hasText("Bitte eine Zahl eingeben"), useUnmergedTree = true)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun `Wochentag-Chips nennen den vollen Namen`() {
+        compose.setContent { ZeitkontoTheme { WochentagAuswahl(setOf(DayOfWeek.MONDAY), {}) } }
+        compose.onNodeWithTag("tag_MONDAY").assert(hasContentDescription("Montag")).assertIsSelected()
+    }
+
+    @Test
+    fun `Folgetag wird als Wort vorgelesen, ein Saldo nicht veraendert`() {
+        compose.setContent {
+            ZeitkontoTheme {
+                val zeitraum = "22:00 – 06:00 (+1)"
+                Column {
+                    Text(zeitraum, Modifier.vorgelesenAls(zeitraum, mitGesprochenemFolgetag(zeitraum)))
+                    Text(mitGesprochenemFolgetag("+1:00"))
+                }
+            }
+        }
+        compose.onNodeWithText("22:00 – 06:00 (Folgetag)").assertExists()
+        compose.onAllNodesWithText("(+1)", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("+1:00").assertExists()
     }
 
     @Test

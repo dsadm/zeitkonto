@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.tag
 
+import de.dsadm.zeitkonto.ui.common.vorgelesenAls
+import de.dsadm.zeitkonto.ui.common.mitGesprochenemFolgetag
 import androidx.compose.foundation.clickable
 import java.time.Duration
 import de.dsadm.zeitkonto.ui.common.saldoFarbe
@@ -352,6 +354,8 @@ private fun BuchungsZeile(b: TagBuchung, onClick: () -> Unit) {
     val beginn = Formatierung.uhrzeit(b.beginn) + if (b.beginnFolgetag) " (+1)" else ""
     val ende = b.ende?.let { Formatierung.uhrzeit(it) + if (b.endeFolgetag) " (+1)" else "" } ?: stringResource(R.string.tag_offen)
     val typ = stringResource(if (b.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause)
+    val zeitraum = stringResource(R.string.buchung_zeitraum, beginn, ende)
+    val vorlesetext = mitGesprochenemFolgetag(zeitraum)
     Row(
         Modifier.fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.tag_buchung_bearbeiten), onClick = onClick)
@@ -366,7 +370,7 @@ private fun BuchungsZeile(b: TagBuchung, onClick: () -> Unit) {
             modifier = Modifier.size(20.dp),
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.buchung_zeitraum, beginn, ende), style = MaterialTheme.typography.bodyLarge)
+            Text(zeitraum, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.vorgelesenAls(zeitraum, vorlesetext))
             Text(
                 listOfNotNull(typ, b.notiz).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,

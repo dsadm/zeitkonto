@@ -1,5 +1,7 @@
 package de.dsadm.zeitkonto.ui.common
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.clickable
@@ -169,11 +171,13 @@ fun <T> AuswahlDialog(
 fun WochentagAuswahl(gewaehlt: Set<DayOfWeek>, onUmschalten: (DayOfWeek) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         DayOfWeek.entries.forEach { tag ->
+            // TalkBack liest den vollen Namen statt „Mo“, „Di“ …
+            val name = Formatierung.wochentag(tag, TextStyle.FULL)
             FilterChip(
                 selected = tag in gewaehlt,
                 onClick = { onUmschalten(tag) },
                 label = { Text(wochentagKurz(tag), style = MaterialTheme.typography.labelSmall) },
-                modifier = Modifier.weight(1f).testTag("tag_${tag.name}"),
+                modifier = Modifier.weight(1f).semantics { contentDescription = name }.testTag("tag_${tag.name}"),
             )
         }
     }

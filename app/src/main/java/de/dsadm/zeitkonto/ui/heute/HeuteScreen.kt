@@ -1,5 +1,8 @@
 package de.dsadm.zeitkonto.ui.heute
 
+import de.dsadm.zeitkonto.ui.common.wieAngezeigt
+import de.dsadm.zeitkonto.ui.common.vorgelesenAls
+import de.dsadm.zeitkonto.ui.common.mitGesprochenemFolgetag
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.Canvas
@@ -268,10 +271,11 @@ private fun Kopf(state: HeuteUiState, onSaldo: () -> Unit) {
 @Composable
 private fun SaldoChip(saldo: Duration, laufenderTag: Duration?, onClick: () -> Unit) {
     val farben = MaterialTheme.colorScheme
+    val angezeigt = saldo.wieAngezeigt()
     val (grund, schrift) = when {
         // Kommt das Minus nur vom laufenden Tag, ist es noch offen: neutral statt rot
-        saldo.isZero || minusNurVomLaufendenTag(saldo, laufenderTag) -> farben.surfaceContainerHighest to farben.onSurface
-        saldo.isNegative -> farben.errorContainer to farben.onErrorContainer
+        angezeigt.isZero || minusNurVomLaufendenTag(saldo, laufenderTag) -> farben.surfaceContainerHighest to farben.onSurface
+        angezeigt.isNegative -> farben.errorContainer to farben.onErrorContainer
         else -> farben.tertiaryContainer to farben.onTertiaryContainer
     }
     val hinweis = stringResource(R.string.heute_zum_zeitkonto)
@@ -439,7 +443,7 @@ private fun Zeitleiste(state: HeuteUiState, modifier: Modifier = Modifier) {
     val ende = maxOf(spannen.maxOf { it.bis }, soll ?: 0f, jetzt ?: 0f).coerceAtLeast(anfang + 1f)
 
     val farben = MaterialTheme.colorScheme
-    val spur = farben.surfaceContainerHigh
+    val spur = farben.surfaceContainerHighest
     val arbeit = farben.primary
     val pause = farben.onSurfaceVariant.copy(alpha = 0.55f)
     val markierung = farben.onSurface
@@ -583,6 +587,8 @@ private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen
     // „(+1)“ wie in der Tagesansicht: nach Mitternacht, zur Schicht des angezeigten Tages
     fun mitTag(zeit: LocalTime, tag: Int) = Formatierung.uhrzeit(zeit) + if (tag > 0) " (+$tag)" else ""
     val ende = zeile.ende?.let { mitTag(it, zeile.endeTag) } ?: stringResource(R.string.buchung_laeuft)
+    val zeitraum = stringResource(R.string.buchung_zeitraum, mitTag(zeile.beginn, zeile.beginnTag), ende)
+    val vorlesetext = mitGesprochenemFolgetag(zeitraum)
     val loeschenText = stringResource(R.string.heute_buchung_loeschen)
     val wisch = rememberSwipeToDismissBoxState()
     SwipeToDismissBox(
@@ -603,7 +609,7 @@ private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen
         Row(
             Modifier.fillMaxWidth()
                 .background(de.dsadm.zeitkonto.ui.theme.LocalZusatzFarben.current.flaeche)
-                .clickable(onClick = onOeffnen)
+                .clickable(onClickLabel = stringResource(R.string.kal_tag_oeffnen), onClick = onOeffnen)
                 .semantics {
                     if (!zeile.laeuft) customActions = listOf(CustomAccessibilityAction(loeschenText) { onLoeschen(); true })
                 }
@@ -618,7 +624,7 @@ private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.buchung_zeitraum, mitTag(zeile.beginn, zeile.beginnTag), ende), style = MaterialTheme.typography.bodyLarge)
+                Text(zeitraum, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.vorgelesenAls(zeitraum, vorlesetext))
                 Text(typ, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(Formatierung.dauer(zeile.dauer), style = MaterialTheme.typography.titleMedium)

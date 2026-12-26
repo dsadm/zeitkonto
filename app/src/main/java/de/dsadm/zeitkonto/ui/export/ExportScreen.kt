@@ -1,5 +1,6 @@
 package de.dsadm.zeitkonto.ui.export
 
+import de.dsadm.zeitkonto.ui.einstellungen.tageText
 import de.dsadm.zeitkonto.ui.common.fehlerAnsage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.size
@@ -383,7 +384,7 @@ private fun AbschlussVorschau(m: Monatsabschluss) {
         }
         Kennzahl(saldoText, Formatierung.dauer(m.saldoEnde, vorzeichen = true), hervorheben = true, farbe = saldoFarbe(m.saldoEnde))
         m.abwesenheiten.forEach { (typ, tage) ->
-            Kennzahl(stringResource(typ.bezeichnung), stringResource(if (tage == 1.0) R.string.ber_tag else R.string.ber_tage, Formatierung.tage(tage)))
+            Kennzahl(stringResource(typ.bezeichnung), tageText(tage))
         }
         if (m.homeofficeTage > 0) Kennzahl(stringResource(R.string.ber_homeofficetage), m.homeofficeTage.toString())
     }

@@ -21,12 +21,16 @@ import androidx.compose.ui.unit.sp
 /*
  * Farbwelt „Hellblau“: kühles Blau als einziger Akzent auf hellem, leicht bläulichem Grund.
  * Feste Palette (kein Dynamic Color), damit App, Widget und Logo zusammenpassen.
- * Kontraste: Text auf Flächen ≥ 7:1, Akzent mit Beschriftung ≥ 4.5:1 (WCAG AA).
+ * Kontraste (WCAG AA): Haupttext (onSurface) auf Flächen ≥ 7:1, Nebentext und Akzent ≥ 4.5:1.
+ * Dialoge liegen auf surfaceContainerHigh – dort müssen Textknöpfe (primary ≥ 4.5:1) und
+ * Feldrahmen (outline ≥ 3:1) noch lesbar sein, deshalb ist die Stufe hell so hell wie surfaceContainer.
  * Plus/Minus bleiben grün/rot (ZusatzFarben), Tertiär (grün) für Gleittage.
  */
 
 private val BlauHell = Color(0xFF1E6FBF)
 private val BlauDunkel = Color(0xFF8CC4FF)
+/** Akzent auf der hellen Snackbar im Dunkelmodus: [BlauHell] erreicht dort nur 4,17:1. */
+private val BlauAufHell = Color(0xFF175CA3)
 
 val HellesSchema: ColorScheme = lightColorScheme(
     primary = BlauHell,
@@ -56,8 +60,8 @@ val HellesSchema: ColorScheme = lightColorScheme(
     surfaceDim = Color(0xFFD6DDE6),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFEEF3F9),
-    surfaceContainer = Color(0xFFE8EEF5),
-    surfaceContainerHigh = Color(0xFFE2E9F1),
+    surfaceContainer = Color(0xFFEBF1F7),
+    surfaceContainerHigh = Color(0xFFEBF1F7),
     surfaceContainerHighest = Color(0xFFDCE4ED),
     outline = Color(0xFF7D8A99),
     outlineVariant = Color(0xFFCDD6E1),
@@ -102,7 +106,7 @@ val DunklesSchema: ColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF3C4651),
     inverseSurface = Color(0xFFE2E8EF),
     inverseOnSurface = Color(0xFF27313D),
-    inversePrimary = BlauHell,
+    inversePrimary = BlauAufHell,
     scrim = Color(0xFF000000),
 )
 

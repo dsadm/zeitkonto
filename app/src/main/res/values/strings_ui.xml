@@ -61,8 +61,6 @@
     <string name="zk_einheit">h</string>
     <string name="zk_heute">%1$s today</string>
     <string name="zk_heute_null">today ±0:00</string>
-    <string name="zk_tage_verplant">%1$s days planned</string>
-    <string name="zk_ein_tag_verplant">1 day planned</string>
     <string name="zk_obergrenze_kurz">Limit %1$s</string>
     <string name="zk_ueber_obergrenze">%1$s over the limit of %2$s.</string>
     <string name="zk_ueber_obergrenze_geplant">Your planned flex days bring you back under it.</string>

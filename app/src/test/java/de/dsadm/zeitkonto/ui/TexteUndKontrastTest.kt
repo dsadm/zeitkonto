@@ -1,6 +1,9 @@
 package de.dsadm.zeitkonto.ui
 
 import android.content.Context
+import java.time.Duration
+import de.dsadm.zeitkonto.ui.common.saldoFarbe
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.assertIsDisplayed
@@ -51,6 +54,51 @@ class TexteUndKontrastTest {
         )) {
             assertWithMessage(name).that(kontrast(farbe, grund)).isAtLeast(4.5)
         }
+    }
+
+    @Test
+    fun `Dialoge - Textknoepfe und Feldrahmen sind lesbar, hell und dunkel`() {
+        for ((name, schema) in listOf("hell" to HellesSchema, "dunkel" to DunklesSchema)) {
+            assertWithMessage("$name Text").that(kontrast(schema.primary, schema.surfaceContainerHigh)).isAtLeast(4.5)
+            assertWithMessage("$name Rahmen").that(kontrast(schema.outline, schema.surfaceContainerHigh)).isAtLeast(3.0)
+        }
+    }
+
+    @Test
+    fun `Snackbar-Aktion ist lesbar, hell und dunkel`() {
+        for ((name, schema) in listOf("hell" to HellesSchema, "dunkel" to DunklesSchema)) {
+            assertWithMessage(name).that(kontrast(schema.inversePrimary, schema.inverseSurface)).isAtLeast(4.5)
+        }
+    }
+
+    @Test
+    fun `Tage in Einstellungen, Urlaub und Zeitkonto in Einzahl und Mehrzahl`() {
+        fun text(id: Int, wert: Double) =
+            context.resources.getQuantityString(id, Formatierung.pluralAnzahl(wert), Formatierung.tage(wert))
+        assertThat(text(R.plurals.tage_wert, 1.0)).isEqualTo("1 Tag")
+        assertThat(text(R.plurals.tage_wert, 0.5)).isEqualTo("0,5 Tage")
+        assertThat(text(R.plurals.url_tage_frei_von, 1.0)).isEqualTo("Tag frei von 1")
+        assertThat(text(R.plurals.url_tage_frei_von, 1.5)).isEqualTo("Tage frei von 1,5")
+        assertThat(text(R.plurals.zk_tage_verplant, 1.0)).isEqualTo("1 Tag verplant")
+        assertThat(text(R.plurals.zk_tage_verplant, 1.5)).isEqualTo("1,5 Tage verplant")
+    }
+
+    @Test
+    fun `Saldofarbe folgt den angezeigten Minuten, Sekunden zaehlen nicht`() {
+        val farben = mutableMapOf<Long, Color>()
+        var neutral = Color.Unspecified
+        compose.setContent {
+            ZeitkontoTheme(dunkel = false) {
+                neutral = MaterialTheme.colorScheme.onSurface
+                for (sekunden in listOf(-60L, -20L, 0L, 20L, 60L)) farben[sekunden] = saldoFarbe(Duration.ofSeconds(sekunden))
+            }
+        }
+        compose.waitForIdle()
+        assertThat(farben.getValue(-20)).isEqualTo(neutral)
+        assertThat(farben.getValue(20)).isEqualTo(neutral)
+        assertThat(farben.getValue(0)).isEqualTo(neutral)
+        assertThat(farben.getValue(-60)).isEqualTo(ZusatzHell.negativ)
+        assertThat(farben.getValue(60)).isEqualTo(ZusatzHell.positiv)
     }
 
     @Test
