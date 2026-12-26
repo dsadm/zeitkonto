@@ -15,6 +15,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.LocalDate
+import java.time.MonthDay
+import java.time.ZoneId
 
 /*
  * Backup-Datei (JSON). Bewusst eigene DTOs statt der Room-Entities, damit sich das Dateiformat
@@ -141,11 +143,17 @@ object BackupJson {
 private fun Instant.text() = toString()
 private fun String.instant(): Instant = Instant.parse(this)
 
+/** Eine unbekannte Zeitzone ließe sich speichern, aber danach nicht mehr lesen. */
+private fun geprueft(zeitzone: String): String {
+    require(runCatching { ZoneId.of(zeitzone) }.isSuccess) { "Unknown time zone: $zeitzone" }
+    return zeitzone
+}
+
 private fun zeit(c: Instant, u: Instant, d: Instant?) = Zeitstempel(c.text(), u.text(), d?.text())
 
 fun ZeitbuchungEntity.dto() = ZeitbuchungDto(id, beginn.text(), ende?.text(), zeitzone, typ.name, notiz, zeit(createdAt, updatedAt, deletedAt))
 fun ZeitbuchungDto.entity() = ZeitbuchungEntity(
-    id, beginn.instant(), ende?.instant(), zeitzone, BuchungsTyp.valueOf(typ), notiz,
+    id, beginn.instant(), ende?.instant(), geprueft(zeitzone), BuchungsTyp.valueOf(typ), notiz,
     zeit.createdAt.instant(), zeit.updatedAt.instant(), zeit.deletedAt?.instant(),
 )
 
@@ -187,27 +195,30 @@ fun EinstellungenEntity.dto() = EinstellungenDto(
     maxTagesarbeitszeitMinuten, saldoObergrenzeMinuten, startsaldoMinuten, stichtag.toString(), urlaubsanspruchJahr,
     eintrittsdatum?.toString(), verfallMonat, verfallTag, verfallHinweisVorlaufTage, zeit(createdAt, updatedAt, deletedAt),
 )
-fun EinstellungenDto.entity() = EinstellungenEntity(
-    bundesland = Bundesland.valueOf(bundesland),
-    mariaeHimmelfahrtBayern = mariaeHimmelfahrtBayern,
-    augsburgerFriedensfest = augsburgerFriedensfest,
-    fronleichnamSachsenThueringen = fronleichnamSachsenThueringen,
-    sondertagregel = Sondertagregel.valueOf(sondertagregel),
-    pausenautomatik = pausenautomatik,
-    pause1AbMinuten = pause1AbMinuten,
-    pause1Minuten = pause1Minuten,
-    pause2AbMinuten = pause2AbMinuten,
-    pause2Minuten = pause2Minuten,
-    maxTagesarbeitszeitMinuten = maxTagesarbeitszeitMinuten,
-    saldoObergrenzeMinuten = saldoObergrenzeMinuten,
-    startsaldoMinuten = startsaldoMinuten,
-    stichtag = LocalDate.parse(stichtag),
-    urlaubsanspruchJahr = urlaubsanspruchJahr,
-    eintrittsdatum = eintrittsdatum?.let(LocalDate::parse),
-    verfallMonat = verfallMonat,
-    verfallTag = verfallTag,
-    verfallHinweisVorlaufTage = verfallHinweisVorlaufTage,
-    createdAt = zeit.createdAt.instant(),
-    updatedAt = zeit.updatedAt.instant(),
-    deletedAt = zeit.deletedAt?.instant(),
-)
+fun EinstellungenDto.entity(): EinstellungenEntity {
+    require(runCatching { MonthDay.of(verfallMonat, verfallTag) }.isSuccess) { "Invalid expiry date: $verfallMonat/$verfallTag" }
+    return EinstellungenEntity(
+        bundesland = Bundesland.valueOf(bundesland),
+        mariaeHimmelfahrtBayern = mariaeHimmelfahrtBayern,
+        augsburgerFriedensfest = augsburgerFriedensfest,
+        fronleichnamSachsenThueringen = fronleichnamSachsenThueringen,
+        sondertagregel = Sondertagregel.valueOf(sondertagregel),
+        pausenautomatik = pausenautomatik,
+        pause1AbMinuten = pause1AbMinuten,
+        pause1Minuten = pause1Minuten,
+        pause2AbMinuten = pause2AbMinuten,
+        pause2Minuten = pause2Minuten,
+        maxTagesarbeitszeitMinuten = maxTagesarbeitszeitMinuten,
+        saldoObergrenzeMinuten = saldoObergrenzeMinuten,
+        startsaldoMinuten = startsaldoMinuten,
+        stichtag = LocalDate.parse(stichtag),
+        urlaubsanspruchJahr = urlaubsanspruchJahr,
+        eintrittsdatum = eintrittsdatum?.let(LocalDate::parse),
+        verfallMonat = verfallMonat,
+        verfallTag = verfallTag,
+        verfallHinweisVorlaufTage = verfallHinweisVorlaufTage,
+        createdAt = zeit.createdAt.instant(),
+        updatedAt = zeit.updatedAt.instant(),
+        deletedAt = zeit.deletedAt?.instant(),
+    )
+}

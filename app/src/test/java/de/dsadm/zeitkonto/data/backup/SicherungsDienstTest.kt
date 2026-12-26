@@ -325,6 +325,24 @@ class SicherungsDienstTest : ViewModelTestBasis() {
     }
 
     @Test
+    fun `Ungueltige Zeitzone oder Verfallsdatum wird abgelehnt, bevor etwas geloescht wird`() {
+        val text = javaClass.getResource("/backup/backup-schema1.json")!!.readBytes()
+        val datei = runBlocking { dienst.dekodiere(text, null) }.first
+        buchung("bleibt", 24)
+        val d = datei.daten
+        val einstellungen = d.einstellungen!!
+        val kaputt = listOf(
+            d.copy(zeitbuchungen = d.zeitbuchungen.map { it.copy(zeitzone = "Europa/Nirgendwo") }),
+            d.copy(einstellungen = einstellungen.copy(verfallMonat = 13)),
+            d.copy(einstellungen = einstellungen.copy(verfallMonat = 4, verfallTag = 31)),
+        )
+        kaputt.forEach { daten ->
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { dienst.importieren(datei.copy(daten = daten)) } }
+        }
+        assertThat(runBlocking { buchungen.alle.first() }.map { it.id }).containsExactly("bleibt")
+    }
+
+    @Test
     fun `Import einer Datei im Schema 1 von einem anderen Geraet`() {
         val text = javaClass.getResource("/backup/backup-schema1.json")!!.readBytes()
         val (datei, verschluesselt) = runBlocking { dienst.dekodiere(text, null) }
