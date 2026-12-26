@@ -73,7 +73,7 @@
     <string name="sich_fehler_webdav_passwort">WebDAV password not available – please enter it again.</string>
     <string name="sich_fehler_schluessel">Backup key not available – please set up encryption again.</string>
     <string name="sich_fehler_unbekannt">Unknown error.</string>
-    <string name="sich_fehler_heimnetz">No access to your home network: Zeitkonto needs permission to reach devices on the local network.</string>
+    <string name="sich_fehler_heimnetz">No access to your home network: Zeitkonto needs the “Nearby devices” permission for this.</string>
     <string name="sich_heimnetz_erlauben">Allow access</string>
     <string name="sich_heimnetz_einstellungen">Open app settings</string>
 

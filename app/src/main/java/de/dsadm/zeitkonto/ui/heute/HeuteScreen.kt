@@ -423,9 +423,11 @@ private fun Zeitleiste(state: HeuteUiState, modifier: Modifier = Modifier) {
     val zeilen = state.buchungen
     if (zeilen.isEmpty()) return
     fun minuten(t: LocalTime) = t.toSecondOfDay() / 60f
+    // Nach Mitternacht (Nachtschicht) geht die Zeitleiste über 24 Uhr hinaus weiter
+    fun beginnMinuten(z: BuchungZeile) = minuten(z.beginn) + z.beginnTag * 24 * 60
     val spannen = zeilen.map { z ->
-        val von = minuten(z.beginn)
-        var bis = z.ende?.let(::minuten) ?: (von + z.dauer.seconds / 60f)
+        val von = beginnMinuten(z)
+        var bis = z.ende?.let { minuten(it) + z.endeTag * 24 * 60 } ?: (von + z.dauer.seconds / 60f)
         if (bis < von) bis += 24 * 60
         Spanne(z.typ, von, bis, z.laeuft)
     }
@@ -481,7 +483,7 @@ private fun Zeitleiste(state: HeuteUiState, modifier: Modifier = Modifier) {
         }
         Row {
             val stil = MaterialTheme.typography.labelSmall
-            Text(Formatierung.uhrzeit(zeilen.minBy { minuten(it.beginn) }.beginn), style = stil, color = farben.onSurfaceVariant)
+            Text(Formatierung.uhrzeit(zeilen.minBy(::beginnMinuten).beginn), style = stil, color = farben.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
             val rechts = when {
                 state.gehenUm != null && soll != null && jetzt != null && soll > jetzt ->
@@ -578,7 +580,9 @@ private fun KnopfInhalt(icon: ImageVector, text: String) {
 @Composable
 private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen: () -> Unit) {
     val typ = stringResource(if (zeile.typ == BuchungsTyp.ARBEIT) R.string.buchung_arbeit else R.string.buchung_pause)
-    val ende = zeile.ende?.let(Formatierung::uhrzeit) ?: stringResource(R.string.buchung_laeuft)
+    // „(+1)“ wie in der Tagesansicht: nach Mitternacht, zur Schicht des angezeigten Tages
+    fun mitTag(zeit: LocalTime, tag: Int) = Formatierung.uhrzeit(zeit) + if (tag > 0) " (+$tag)" else ""
+    val ende = zeile.ende?.let { mitTag(it, zeile.endeTag) } ?: stringResource(R.string.buchung_laeuft)
     val loeschenText = stringResource(R.string.heute_buchung_loeschen)
     val wisch = rememberSwipeToDismissBoxState()
     SwipeToDismissBox(
@@ -614,7 +618,7 @@ private fun BuchungsZeile(zeile: BuchungZeile, onOeffnen: () -> Unit, onLoeschen
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.buchung_zeitraum, Formatierung.uhrzeit(zeile.beginn), ende), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.buchung_zeitraum, mitTag(zeile.beginn, zeile.beginnTag), ende), style = MaterialTheme.typography.bodyLarge)
                 Text(typ, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(Formatierung.dauer(zeile.dauer), style = MaterialTheme.typography.titleMedium)

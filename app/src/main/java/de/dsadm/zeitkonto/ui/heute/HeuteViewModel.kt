@@ -44,6 +44,9 @@ data class BuchungZeile(
     val ende: LocalTime?,
     val dauer: Duration,
     val laeuft: Boolean,
+    /** Tage nach dem angezeigten Tag, an dem Beginn bzw. Ende liegen (Nachtschicht: 1 nach Mitternacht). */
+    val beginnTag: Int = 0,
+    val endeTag: Int = 0,
 )
 
 data class HeuteUiState(
@@ -178,6 +181,8 @@ class HeuteViewModel @Inject constructor(
                     ende = b.endeZoned?.withZoneSameInstant(zone)?.toLocalTime(),
                     dauer = Duration.between(b.beginn, ende).coerceAtLeast(Duration.ZERO),
                     laeuft = b.offen,
+                    beginnTag = tageNach(stand.datum, b.beginnZoned.withZoneSameInstant(zone).toLocalDate()),
+                    endeTag = b.endeZoned?.let { tageNach(stand.datum, it.withZoneSameInstant(zone).toLocalDate()) } ?: 0,
                 )
             },
             pauseGesamt = tag.arbeitszeit.pauseGesamt,
@@ -314,6 +319,8 @@ class HeuteViewModel @Inject constructor(
             StempelErgebnis.BereitsInPause -> melden(HeuteMeldung.BEREITS_IN_PAUSE)
             StempelErgebnis.KeinePause -> melden(HeuteMeldung.KEINE_PAUSE)
         }
+
+    private fun tageNach(tag: LocalDate, datum: LocalDate) = java.time.temporal.ChronoUnit.DAYS.between(tag, datum).toInt()
 
     companion object {
         /** So lange nach dem Stempeln lässt er sich zurücknehmen (die Snackbar ist deutlich kürzer sichtbar). */

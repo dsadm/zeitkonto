@@ -73,7 +73,7 @@
     <string name="sich_fehler_webdav_passwort">WebDAV-Passwort nicht verfügbar – bitte erneut eingeben.</string>
     <string name="sich_fehler_schluessel">Backup-Schlüssel nicht verfügbar – bitte Verschlüsselung neu einrichten.</string>
     <string name="sich_fehler_unbekannt">Unbekannter Fehler.</string>
-    <string name="sich_fehler_heimnetz">Kein Zugriff aufs Heimnetz: Zeitkonto braucht die Berechtigung für Geräte im lokalen Netzwerk.</string>
+    <string name="sich_fehler_heimnetz">Kein Zugriff aufs Heimnetz: Zeitkonto braucht dafür die Berechtigung „Geräte in der Nähe“.</string>
     <string name="sich_heimnetz_erlauben">Zugriff erlauben</string>
     <string name="sich_heimnetz_einstellungen">App-Einstellungen öffnen</string>
 
