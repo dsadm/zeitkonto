@@ -322,6 +322,18 @@ class KalenderViewModelTest : ViewModelTestBasis() {
         assertThat(dez.wochen.first().first().datum).isEqualTo(LocalDate.of(2026, 11, 30))
         assertThat(dez.feiertage.map { it.first.dayOfMonth }).containsExactly(25, 26).inOrder()
     }
+
+    @Test
+    fun `Kommen und Gehen einer Nachtschicht mit zwei Bloecken`() {
+        blockierend {
+            buchungen.speichern(Zeitbuchung("erster", um(24, 18), um(25, 1), BERLIN, BuchungsTyp.ARBEIT))
+            buchungen.speichern(Zeitbuchung("zweiter", um(25, 1, 30), um(25, 3), BERLIN, BuchungsTyp.ARBEIT))
+        }
+        val vm = KalenderViewModel(SavedStateHandle(), konto, zeit).verwaltet()
+        val tag = vm.uiState.warteAuf { !it.laden }.wochen.flatten().first { it.datum == LocalDate.of(2026, 11, 24) }
+        assertThat(tag.kommen).isEqualTo(LocalTime.of(18, 0))
+        assertThat(tag.gehen).isEqualTo(LocalTime.of(3, 0))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -463,6 +475,27 @@ class TagViewModelTest : ViewModelTestBasis() {
         assertThat(vm.uiState.warteAuf { it.editor != null }.editor?.beginnFolgetag).isTrue()
         vm.editorSchliessen()
         assertThat(vm("2026-11-25").uiState.warteAuf { !it.laden }.buchungen).isEmpty()
+    }
+
+    @Test
+    fun `Zweiter Block nach Mitternacht bleibt beim Bearbeiten an seinem Datum`() {
+        modellAb(LocalDate.of(2026, 11, 1))
+        blockierend {
+            buchungen.speichern(Zeitbuchung("erster", um(24, 18), um(25, 1), BERLIN, BuchungsTyp.ARBEIT))
+            buchungen.speichern(Zeitbuchung("zweiter", um(25, 1, 30), um(25, 3), BERLIN, BuchungsTyp.ARBEIT))
+        }
+        val vm = vm("2026-11-24")
+        val s = vm.uiState.warteAuf { it.buchungen.size == 2 }
+        assertThat(s.buchungen.last().beginnFolgetag).isTrue()
+        vm.buchungBearbeiten("zweiter")
+        val e = vm.uiState.warteAuf { it.editor != null }.editor!!
+        assertThat(e.beginnFolgetag).isTrue()
+        assertThat(e.beginnFolgetagWaehlbar).isTrue()
+        vm.editorSpeichern()
+        vm.uiState.warteAuf { it.editor == null }
+        val zweiter = runBlocking { buchungen.alle.first().single { it.id == "zweiter" } }
+        assertThat(zweiter.beginn).isEqualTo(um(25, 1, 30))
+        assertThat(zweiter.ende).isEqualTo(um(25, 3))
     }
 
     @Test

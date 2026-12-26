@@ -27,10 +27,13 @@ object EintragErinnerung {
     const val SUCHE_TAGE = 60L
 
     /** Erinnern, wenn am [datum] ein Soll besteht und noch nichts eingetragen ist. */
-    fun erinnernNoetig(datum: LocalDate, daten: KontoDaten, soll: SollRechner = sollRechner(daten)): Boolean =
+    fun erinnernNoetig(datum: LocalDate, daten: KontoDaten): Boolean =
+        erinnernNoetig(datum, daten, sollRechner(daten), Tageszuordnung.jeTag(daten.buchungen).keys)
+
+    private fun erinnernNoetig(datum: LocalDate, daten: KontoDaten, soll: SollRechner, gebuchteTage: Set<LocalDate>): Boolean =
         !datum.isBefore(daten.einstellungen.stichtag) &&
             soll.soll(datum).arbeitstag &&
-            daten.buchungen.none { it.datum == datum } &&
+            datum !in gebuchteTage &&
             daten.abwesenheiten.none { it.datum == datum }
 
     /**
@@ -40,9 +43,10 @@ object EintragErinnerung {
      */
     fun ueblichesEnde(wochentag: DayOfWeek, buchungen: List<Zeitbuchung>, vor: LocalDate): Duration? {
         val enden = buchungen
-            .filter { it.typ == BuchungsTyp.ARBEIT && !it.offen && it.datum.dayOfWeek == wochentag && it.datum.isBefore(vor) }
-            .groupBy { it.datum }
+            .filter { it.typ == BuchungsTyp.ARBEIT && !it.offen }
+            .let { Tageszuordnung.jeTag(it) }
             .entries
+            .filter { (datum, _) -> datum.dayOfWeek == wochentag && datum.isBefore(vor) }
             .sortedByDescending { it.key }
             .take(ANZAHL_TAGE)
             .map { (datum, tag) -> tag.maxOf { Duration.between(datum.atStartOfDay(it.zeitzone), it.endeZoned!!) } }
@@ -70,9 +74,10 @@ object EintragErinnerung {
     fun naechsterZeitpunkt(jetzt: ZonedDateTime, daten: KontoDaten): ZonedDateTime? {
         val soll = sollRechner(daten)
         val heute = jetzt.toLocalDate()
+        val gebuchteTage = Tageszuordnung.jeTag(daten.buchungen).keys
         for (i in 0..SUCHE_TAGE) {
             val datum = heute.plusDays(i)
-            if (!erinnernNoetig(datum, daten, soll)) continue
+            if (!erinnernNoetig(datum, daten, soll, gebuchteTage)) continue
             val zeitpunkt = ZonedDateTime.of(datum, uhrzeit(datum, daten.buchungen), jetzt.zone)
             if (zeitpunkt.isAfter(jetzt)) return zeitpunkt
         }

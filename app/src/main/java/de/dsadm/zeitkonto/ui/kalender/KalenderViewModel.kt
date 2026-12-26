@@ -127,8 +127,9 @@ class KalenderViewModel @Inject constructor(
                 offeneBuchung = b.any { it.offen },
                 saldo = if (g != null && (g.soll.soll > Duration.ZERO || g.ist > Duration.ZERO)) g.saldo else null,
                 arbeitstag = t.soll.arbeitstag,
-                kommen = arbeit.minOfOrNull { it.beginnZoned.toLocalTime() },
-                gehen = if (arbeit.any { it.offen }) null else arbeit.mapNotNull { it.endeZoned?.toLocalTime() }.maxOrNull(),
+                // Nach Zeitpunkt, nicht nach Uhrzeit: Blöcke einer Nachtschicht liegen auch nach Mitternacht
+                kommen = arbeit.minByOrNull { it.beginn }?.beginnZoned?.toLocalTime(),
+                gehen = if (arbeit.any { it.offen }) null else arbeit.maxByOrNull { it.ende!! }?.endeZoned?.toLocalTime(),
                 pause = t.arbeitszeit.pauseGesamt,
                 ist = g?.ist,
                 soll = t.soll.soll,

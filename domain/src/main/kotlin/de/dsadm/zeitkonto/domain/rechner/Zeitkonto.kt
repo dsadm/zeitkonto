@@ -120,6 +120,9 @@ class Zeitkonto(val daten: KontoDaten) {
     val grenze: Duration = Stempeln.grenze(daten.einstellungen)
 
     private val buchungenJeTag = Tageszuordnung.jeTag(daten.buchungen, grenze)
+    private val zuordnung: Map<String, LocalDate> by lazy {
+        buchungenJeTag.flatMap { (tag, liste) -> liste.map { it.id to tag } }.toMap()
+    }
     private val abwesenheitenJeTag = daten.abwesenheiten.groupBy { it.datum }
     private val homeofficeTage = daten.tagesinfos.filter { it.homeoffice }.map { it.datum }.toSet()
 
@@ -144,6 +147,12 @@ class Zeitkonto(val daten: KontoDaten) {
     /** Die zu [jetzt] laufende Arbeitsbuchung, auch vom Vortag (Nachtschicht); siehe [Stempeln.laufendeSchicht]. */
     fun laufendeSchicht(jetzt: Instant): Zeitbuchung? = Stempeln.laufendeSchicht(daten.buchungen, jetzt, grenze)
 
+    /** Der Tag, zu dem [buchung] zählt (siehe [Tageszuordnung]). */
+    fun zuordnungstag(buchung: Zeitbuchung): LocalDate = zuordnung[buchung.id] ?: buchung.datum
+
+    /** Der Tag der zu [jetzt] laufenden Schicht; `null`, wenn keine läuft. */
+    fun schichttag(jetzt: Instant): LocalDate? = laufendeSchicht(jetzt)?.let { zuordnungstag(it) }
+
     /** Offene Buchungen, die zu [jetzt] als „Ausstempeln vergessen?“ gelten. */
     fun vergesseneBuchungen(jetzt: Instant): List<Zeitbuchung> = Stempeln.vergesseneBuchungen(daten.buchungen, jetzt, grenze)
 
@@ -152,7 +161,7 @@ class Zeitkonto(val daten: KontoDaten) {
      * zählt bis [jetzt]. Alle anderen Tage sind abgeschlossen.
      */
     fun laeuft(datum: LocalDate, jetzt: Instant, zone: ZoneId): Boolean =
-        datum == jetzt.atZone(zone).toLocalDate() || datum == laufendeSchicht(jetzt)?.datum
+        datum == jetzt.atZone(zone).toLocalDate() || datum == schichttag(jetzt)
 
     /** Bewertet [datum] – live bis [jetzt], wenn der Tag noch läuft ([laeuft]). */
     fun tag(datum: LocalDate, jetzt: Instant, zone: ZoneId): TagesErgebnis =
@@ -170,7 +179,7 @@ class Zeitkonto(val daten: KontoDaten) {
         val start = if (abStichtag) maxOf(von, einstellungen.stichtag) else von
         val ende = minOf(bis, heute)
         if (ende.isBefore(start)) return Zeitraum(emptyList())
-        val schichttag = laufendeSchicht(jetzt)?.datum
+        val schichttag = schichttag(jetzt)
         return Zeitraum(
             generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }
                 .map { tag(it, if (it == heute || it == schichttag) jetzt else null) }
@@ -187,8 +196,8 @@ class Zeitkonto(val daten: KontoDaten) {
      */
     fun vorgeschlagenesEnde(offen: Zeitbuchung): Instant = Erinnerung.vorgeschlagenesEnde(
         offen = offen,
-        buchungenDesTages = buchungen(offen.datum),
-        tagessoll = tag(offen.datum).soll.soll,
+        buchungenDesTages = buchungen(zuordnungstag(offen)),
+        tagessoll = tag(zuordnungstag(offen)).soll.soll,
         regel = einstellungen.pausenRegel,
     )
 
@@ -215,7 +224,7 @@ class Zeitkonto(val daten: KontoDaten) {
      */
     fun saldoJetzt(jetzt: Instant, zone: ZoneId): SaldoStand {
         val heute = jetzt.atZone(zone).toLocalDate()
-        val ab = minOf(heute, laufendeSchicht(jetzt)?.datum ?: heute)
+        val ab = minOf(heute, schichttag(jetzt) ?: heute)
         var saldo = saldo(ab.minusDays(1)).saldo
         var d = maxOf(ab, einstellungen.stichtag)
         while (!d.isAfter(heute)) {
@@ -223,6 +232,20 @@ class Zeitkonto(val daten: KontoDaten) {
             d = d.plusDays(1)
         }
         return stand(saldo, heute)
+    }
+
+    /**
+     * Saldo zu Beginn des Tages [datum] (höchstens heute), also der Vortrag. Läuft die Schicht eines
+     * früheren Tages noch, zählt ihr Tag wie in [saldoJetzt] live bis [jetzt].
+     */
+    fun saldoVor(datum: LocalDate, jetzt: Instant): SaldoStand {
+        val bis = datum.minusDays(1)
+        var saldo = saldo(bis).saldo
+        val schichttag = schichttag(jetzt)
+        if (schichttag != null && schichttag.isBefore(datum) && !schichttag.isBefore(einstellungen.stichtag)) {
+            saldo += tag(schichttag, jetzt).saldo - tag(schichttag).saldo
+        }
+        return stand(saldo, bis)
     }
 
     private fun stand(saldo: Duration, bis: LocalDate): SaldoStand {

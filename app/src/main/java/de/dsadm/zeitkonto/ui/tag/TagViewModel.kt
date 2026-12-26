@@ -47,7 +47,7 @@ data class TagBuchung(
     val typ: BuchungsTyp,
     val beginn: LocalTime,
     val ende: LocalTime?,
-    /** Beginn liegt am Folgetag (Pause nach Mitternacht in einer Nachtschicht). */
+    /** Beginn liegt am Folgetag (Pause oder weiterer Arbeitsblock nach Mitternacht in einer Nachtschicht). */
     val beginnFolgetag: Boolean = false,
     /** Ende liegt am Folgetag (Buchung über Mitternacht). */
     val endeFolgetag: Boolean,
@@ -75,7 +75,7 @@ data class BuchungEditor(
     val speichert: Boolean = false,
     /** Etwas wurde geändert: Schließen fragt erst nach. */
     val geaendert: Boolean = false,
-    /** Pause beginnt nach Mitternacht innerhalb einer Nachtschicht dieses Tages. */
+    /** Beginnt nach Mitternacht: Pause oder weiterer Arbeitsblock einer Nachtschicht dieses Tages. */
     val beginnFolgetag: Boolean = false,
     /** An diesem Tag geht eine Schicht über Mitternacht: Für Pausen gibt es dann „Beginn am Folgetag“. */
     val folgetagMoeglich: Boolean = false,
@@ -84,7 +84,7 @@ data class BuchungEditor(
     val endeFolgetag: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES).isBefore(beginn.truncatedTo(ChronoUnit.MINUTES))
 
     /** Der Schalter „Beginn am Folgetag“ wird angeboten. */
-    val beginnFolgetagWaehlbar: Boolean get() = typ == BuchungsTyp.PAUSE && (folgetagMoeglich || beginnFolgetag)
+    val beginnFolgetagWaehlbar: Boolean get() = beginnFolgetag || (typ == BuchungsTyp.PAUSE && folgetagMoeglich)
 
     /** Ende in derselben Minute wie der Beginn. */
     val endeGleichBeginn: Boolean get() = ende != null && ende.truncatedTo(ChronoUnit.MINUTES) == beginn.truncatedTo(ChronoUnit.MINUTES)
@@ -278,7 +278,7 @@ class TagViewModel @Inject constructor(
             editor.aendern { it?.copy(fehler = fehler) }
             return
         }
-        val beginnTag = if (e.beginnFolgetag && e.typ == BuchungsTyp.PAUSE) datum.plusDays(1) else datum
+        val beginnTag = if (e.beginnFolgetag) datum.plusDays(1) else datum
         val beginn = beginnTag.atTime(e.beginn).atZone(e.zone).toInstant()
         val ende: Instant? = e.ende?.let { t -> (if (e.endeFolgetag) beginnTag.plusDays(1) else beginnTag).atTime(t).atZone(e.zone).toInstant() }
         // Synchron sperren, bevor die Coroutine startet: ein zweiter Tipp sieht die Sperre schon

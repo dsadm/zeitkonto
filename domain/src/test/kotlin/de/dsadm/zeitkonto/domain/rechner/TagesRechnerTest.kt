@@ -143,4 +143,39 @@ class TagesRechnerTest {
         assertEquals(h(8, 30), t.ist) // 9 h brutto, 15 min gestempelt, aufgefüllt auf 30 min (netto ≤ 9 h)
         assertEquals(Duration.ofMinutes(15), t.arbeitszeit.pauseAutomatisch)
     }
+
+    @Test
+    fun `Vorrang der Abwesenheiten je benachbartem Paar`() {
+        val reihenfolge = listOf(
+            AbwesenheitsTyp.KRANK,
+            AbwesenheitsTyp.KIND_KRANK,
+            AbwesenheitsTyp.SONDERURLAUB,
+            AbwesenheitsTyp.URLAUB,
+            AbwesenheitsTyp.GLEITTAG,
+            AbwesenheitsTyp.DIENSTREISE,
+            AbwesenheitsTyp.SCHULUNG,
+        )
+        assertEquals(reihenfolge.toSet(), AbwesenheitsTyp.entries.toSet())
+        for ((hoch, niedrig) in reihenfolge.zipWithNext()) {
+            // Reihenfolge der Eingabe darf keine Rolle spielen
+            val eintraege = listOf(abwesenheit(mittwoch, niedrig), abwesenheit(mittwoch, hoch))
+            for (liste in listOf(eintraege, eintraege.reversed())) {
+                val t = rechner.bewerte(mittwoch, emptyList(), liste)
+                assertEquals(hoch, t.abwesenheit?.typ, "$hoch vor $niedrig")
+                assertEquals(listOf(niedrig), t.verdraengteAbwesenheiten.map { it.typ }, "$hoch vor $niedrig")
+                assertEquals(mapOf(hoch to 1.0), t.tageJeTyp, "$hoch vor $niedrig")
+            }
+        }
+    }
+
+    @Test
+    fun `Gestempelte Arbeit an einem ganzen Kranktag kommt hinzu`() {
+        val t = rechner.bewerte(
+            mittwoch,
+            listOf(buchung(mittwoch, "08:00", "10:00")),
+            listOf(abwesenheit(mittwoch, AbwesenheitsTyp.KRANK)),
+        )
+        assertEquals(h(10), t.ist)
+        assertEquals(h(2), t.saldo)
+    }
 }

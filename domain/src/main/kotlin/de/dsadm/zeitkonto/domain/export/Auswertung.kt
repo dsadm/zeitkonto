@@ -177,7 +177,7 @@ object Auswertung {
         val erster = monat.atDay(1)
         val heute = jetzt.atZone(zone).toLocalDate()
         // Zukünftige Monate: Vortrag = heutiger Stand (künftige Tage ohne Buchung wären sonst Minus)
-        val vortrag = if (erster.isAfter(heute)) konto.saldoJetzt(jetzt, zone).saldo else konto.saldo(erster.minusDays(1)).saldo
+        val vortrag = if (erster.isAfter(heute)) konto.saldoJetzt(jetzt, zone).saldo else konto.saldoVor(erster, jetzt).saldo
         val zeitraum = konto.zeitraum(erster, monat.atEndOfMonth(), jetzt, zone)
         val tage = tage(konto, zeitraum)
         // Je Art summiert; ein halb kranker, halb freier Tag zählt je 0,5

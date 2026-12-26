@@ -96,4 +96,95 @@ class NachtschichtTest {
         assertEquals(h(8), stand.tag.arbeitszeit.brutto)
         assertEquals(h(9), konto(buchung(samstag, "22:00", "06:00")).tag(samstag).arbeitszeit.brutto)
     }
+
+    @Test
+    fun `Zweiter Block nach Mitternacht gehoert zur Schicht`() {
+        val erster = buchung(mittwoch, "18:00", "01:00")
+        val zweiter = buchung(donnerstag, "01:30", "03:00")
+        val k = konto(erster, zweiter)
+        assertEquals(listOf(erster, zweiter), k.buchungen(mittwoch))
+        assertTrue(k.buchungen(donnerstag).isEmpty())
+        // Die Lücke zählt als Pause: 8:30 netto ohne weiteren Abzug
+        assertEquals(h(8, 30), k.tag(mittwoch).ist)
+        assertEquals(Duration.ZERO, k.tag(donnerstag).ist)
+    }
+
+    @Test
+    fun `Pausenregel gilt fuer die ganze Schicht`() {
+        val k = konto(buchung(mittwoch, "20:00", "02:00"), buchung(donnerstag, "02:15", "05:00"))
+        assertEquals(h(8, 30), k.tag(mittwoch).ist)
+    }
+
+    @Test
+    fun `Laeuft der zweite Block, zeigt Heute den Schichttag`() {
+        val zweiter = buchung(donnerstag, "01:30", null)
+        val k = konto(buchung(mittwoch, "18:00", "01:00"), zweiter)
+        val jetzt = um(donnerstag, "02:00")
+        val stand = k.heute(jetzt, zone)
+        assertEquals(mittwoch, stand.datum)
+        assertEquals(StempelStatus.ARBEITET, stand.status)
+        assertEquals(zweiter.beginn, stand.seit)
+        assertEquals(h(7, 30), stand.tag.ist)
+        assertTrue(k.laeuft(mittwoch, jetzt, zone))
+        val zeitraum = k.zeitraum(mittwoch, donnerstag, jetzt, zone)
+        assertEquals(h(7, 30), zeitraum.tage.first().ist)
+        assertEquals(zeitraum.saldo, k.saldoJetzt(jetzt, zone).saldo - k.saldo(mittwoch.minusDays(1)).saldo)
+    }
+
+    @Test
+    fun `Pause im zweiten Block gehoert zur Schicht`() {
+        val pause = buchung(donnerstag, "02:00", null, BuchungsTyp.PAUSE)
+        val k = konto(buchung(mittwoch, "18:00", "01:00"), buchung(donnerstag, "01:30", null), pause)
+        val stand = k.heute(um(donnerstag, "02:10"), zone)
+        assertEquals(mittwoch, stand.datum)
+        assertEquals(StempelStatus.IN_PAUSE, stand.status)
+        assertTrue(pause in stand.buchungen)
+    }
+
+    @Test
+    fun `Auch ein dritter Block gehoert zur Schicht`() {
+        val k = konto(
+            buchung(mittwoch, "18:00", "01:00"),
+            buchung(donnerstag, "01:30", "03:00"),
+            buchung(donnerstag, "04:00", "05:00"),
+        )
+        assertEquals(3, k.buchungen(mittwoch).size)
+        assertTrue(k.buchungen(donnerstag).isEmpty())
+    }
+
+    @Test
+    fun `Bis zwei Stunden nach dem Schichtende, danach beginnt ein neuer Tag`() {
+        val schicht = buchung(mittwoch, "18:00", "01:00")
+        assertEquals(2, konto(schicht, buchung(donnerstag, "03:00", "04:00")).buchungen(mittwoch).size)
+        assertEquals(1, konto(schicht, buchung(donnerstag, "03:01", "04:00")).buchungen(mittwoch).size)
+        val frueh = buchung(donnerstag, "06:00", "14:00")
+        val k = konto(schicht, frueh)
+        assertEquals(listOf(frueh), k.buchungen(donnerstag))
+        assertEquals(donnerstag, konto(schicht, buchung(donnerstag, "06:00", null)).heute(um(donnerstag, "07:00"), zone).datum)
+    }
+
+    @Test
+    fun `Ohne Schicht ueber Mitternacht bleiben die Bloecke an ihren Tagen`() {
+        val k = konto(buchung(mittwoch, "18:00", "23:30"), buchung(donnerstag, "00:15", "03:00"))
+        assertEquals(1, k.buchungen(mittwoch).size)
+        assertEquals(1, k.buchungen(donnerstag).size)
+    }
+
+    @Test
+    fun `Vergessener zweiter Block wird am Schichttag korrigiert`() {
+        val zweiter = buchung(donnerstag, "01:30", null)
+        val k = konto(buchung(mittwoch, "18:00", "01:00"), zweiter)
+        val stand = k.heute(um(donnerstag, "15:00"), zone)
+        assertEquals(listOf(mittwoch), stand.vergesseneTage)
+        // 7 h bis 01:00 und 30 min Lücke: Das Soll von 8 h ist eine Stunde nach dem zweiten Kommen erreicht
+        assertEquals(um(donnerstag, "02:30"), k.vorgeschlagenesEnde(zweiter))
+    }
+
+    @Test
+    fun `Offene Pause laeuft nach dem Gehen nicht weiter`() {
+        val k = konto(buchung(mittwoch, "08:00", "17:00"), buchung(mittwoch, "12:00", null, BuchungsTyp.PAUSE))
+        val live = k.tag(mittwoch, um(mittwoch, "18:00"))
+        assertEquals(h(8, 30), live.ist)
+        assertEquals(k.tag(mittwoch).ist, live.ist)
+    }
 }
