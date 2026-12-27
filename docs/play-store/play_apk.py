@@ -58,7 +58,15 @@ def main() -> None:
 
     ende = time.time() + a.warten
     while True:
-        liste = json.loads(holen(f"{API}/generatedApks/{a.version_code}")).get("generatedApks", [])
+        try:
+            liste = json.loads(holen(f"{API}/generatedApks/{a.version_code}")).get("generatedApks", [])
+        except urllib.error.HTTPError as e:
+            # Direkt nach dem Hochladen antwortet Play mitunter mit 503, bis die APKs erzeugt sind.
+            if e.code != 503 or time.time() >= ende:
+                raise
+            print("Play noch nicht bereit (503), warte …")
+            time.sleep(30)
+            continue
         universal = [g for g in liste if g.get("generatedUniversalApk")]
         if universal or time.time() >= ende:
             break
